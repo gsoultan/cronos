@@ -13,11 +13,11 @@ import (
 	"sync"
 	"testing"
 
+	_ "github.com/gsoultan/caduceus/stdlib"
 	store "github.com/gsoultan/cronos/internal/adapter/store/sql"
 	"github.com/gsoultan/cronos/internal/app/publish"
 	"github.com/gsoultan/cronos/internal/core/history"
 	"github.com/gsoultan/cronos/internal/core/identity"
-	_ "github.com/gsoultan/caduceus/stdlib"
 )
 
 /*
