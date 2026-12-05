@@ -208,6 +208,8 @@ func Routes(d Deps) http.Handler {
 	// and the same allowance as the render it belongs to: a view is a render
 	// of less of the world.
 	mux.Handle("/v1/embed/reports/{name}/map", perReader(NewEmbedMaps(embed)))
+	// The rows behind a mark an embedded reader clicked: a render of one bar.
+	mux.Handle("/v1/embed/reports/{name}/rows", perReader(NewEmbedRows(embed)))
 	// The element itself, for a host page to load. Code rather than a read of
 	// anything, so no token — see Script.
 	if len(d.Script) > 0 {
@@ -224,6 +226,7 @@ func Routes(d Deps) http.Handler {
 	portalReports := NewPortalReports(embed, author, d.Log).WithGrants(granting)
 	mux.Handle("/v1/reports/{name}", perReader(portalReports))
 	mux.Handle("/v1/reports/{name}/map", perReader(NewPortalMaps(portalReports)))
+	mux.Handle("/v1/reports/{name}/rows", perReader(NewPortalRows(portalReports)))
 
 	// Sending renders a document and hands it to a delivery channel, so it is
 	// limited like a render rather than not at all: the cost is a typesetter

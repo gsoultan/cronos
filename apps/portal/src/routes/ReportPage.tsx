@@ -23,7 +23,7 @@ import {
 import { currency, monthLabel } from '../lib/format'
 import { useRowWorker } from '../lib/useRowWorker'
 import { useReport } from '../lib/useReport'
-import { mapView, type RunFilters } from '../lib/api'
+import { mapView, markRows, type RunFilters } from '../lib/api'
 import { useCatalog } from '../lib/useCatalog'
 import { LiveReport } from '../components/LiveReport'
 import { ReportFilters } from '../components/ReportFilters'
@@ -245,6 +245,7 @@ function ServerReport({ name, filters, onFilter, query }: {
 
       <LiveReport view={query.data} applied={Object.keys(filters)}
         mapView={(ask, signal) => mapView(name, ask, filters, signal)}
+        rows={(ask, signal) => markRows(name, ask, filters, signal)}
         filter={(key, v) => {
           // A region clicked, or a map's view: applied as the filter bar
           // would apply it, which re-runs the report.
