@@ -45,7 +45,9 @@ export function lineBlock(b: ChartBlock, area: boolean, height = PLOT_HEIGHT): H
         c.y(Math.max(y.min, 0)), !!b.groups)
       return top
     })
-    crosshair(c, xs, groups, tops, buckets, tips)
+    // A small multiple is one series' chart, so its crosshair stands for that
+    // series as well as the category under it.
+    crosshair(c, xs, groups, tops, buckets, tips, b.groups && groups.length === 1 ? groups[0]?.label : undefined)
     c.nameReferences()
     if (!entered) c.svg.classList.add('enter')
     entered = true
@@ -108,7 +110,8 @@ function trace(points: [number, number][]): string {
  * has no area to hover, and the question a line chart is asked is "what was
  * every series then", not "what was this dot".
  */
-function crosshair(c: Cartesian, xs: number[], groups: Group[], tops: number[][], buckets: Bar[], tips: Tips) {
+function crosshair(c: Cartesian, xs: number[], groups: Group[], tops: number[][], buckets: Bar[], tips: Tips,
+  only?: string) {
   const { x, y, w, h } = c.plot
   const rule = svg('line', { class: 'rule', x1: 0, x2: 0, y1: y, y2: n(y + h), visibility: 'hidden' })
   const focus = svg('g', { class: 'focus' })
@@ -126,7 +129,7 @@ function crosshair(c: Cartesian, xs: number[], groups: Group[], tops: number[][]
     rule.setAttribute('visibility', 'visible')
     // What a click here means: the category under the rule.
     const under = buckets[i]
-    if (under) stands(hit, under.label)
+    if (under) stands(hit, under.label, only)
     focus.replaceChildren(...groups.flatMap((g, k) => {
       const v = tops[k]?.[i]
       if (v === undefined) return []
