@@ -126,13 +126,13 @@ export function BlockPalette({ onAdd, fields = [] }: Props) {
               {suggestions.map((s) => (
                 <button key={s.kind} type="button" onClick={() => onAdd(s.kind, s.seed)}
                   className="flex cursor-pointer items-center gap-1.5 rounded-md border
-                             border-accent-wash bg-accent-wash/30 p-1.5 text-left
+                             border-accent-wash bg-accent-wash p-1.5 text-left
                              hover:border-accent">
                   <span className="grid h-7 w-9 shrink-0 place-items-center rounded bg-surface">
                     <KindThumb kind={s.kind} className="h-6 w-8" />
                   </span>
                   <span className="min-w-0">
-                    <span className="line-clamp-2 text-micro leading-tight font-semibold text-ink">{s.title}</span>
+                    <span className="block truncate text-micro font-semibold text-ink">{s.title}</span>
                     <span className="block truncate text-micro text-ink-secondary">{s.why}</span>
                   </span>
                 </button>
@@ -180,7 +180,7 @@ function Tile({ entry: p, onAdd }: { entry: PaletteEntry; onAdd: Props['onAdd'] 
           aria-description={p.use} data-kind={p.kind}
           className="flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-md border
                      border-line bg-surface px-1 pt-1 pb-1.5 text-ink hover:border-accent
-                     hover:bg-accent-wash/40 focus-visible:border-accent max-lg:w-24 max-lg:shrink-0">
+                     hover:bg-accent-wash focus-visible:border-accent max-lg:w-24 max-lg:shrink-0">
           <span className="grid h-10 w-full place-items-center rounded bg-sunken">
             <KindThumb kind={p.kind} className="h-8 w-14" />
           </span>
@@ -195,7 +195,7 @@ function Tile({ entry: p, onAdd }: { entry: PaletteEntry; onAdd: Props['onAdd'] 
         <p className="mt-1 text-small text-ink-secondary">{p.use}</p>
         <p className="mt-2 flex flex-wrap gap-1">
           {p.needs.map((n) => (
-            <span key={n} className="rounded-full bg-accent-wash/60 px-2 py-0.5 text-caption text-accent-hover">
+            <span key={n} className="rounded-full bg-accent-wash px-2 py-0.5 text-caption text-accent">
               {n}
             </span>
           ))}
