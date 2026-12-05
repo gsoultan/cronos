@@ -196,6 +196,11 @@ $SCOPE$[hidden] { display: none }
   padding: 16px;
   min-width: 0;
 }
+/* Small multiples: the panels inside a panel, without its frame, three
+   across where there is room for three and fewer where there is not. */
+.facets { display: grid; gap: 12px 20px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)) }
+.facets .panel { grid-column: auto; border: 0; padding: 0; background: none; box-shadow: none }
+.facets .panel h3 { font-size: 12px; margin-bottom: 4px }
 .panel h3 {
   margin: 0 0 10px;
   font-size: 14px;
@@ -235,6 +240,29 @@ th {
   color: var(--cr-ink-muted);
 }
 td.r, th.r { text-align: right }
+/* A data bar sits behind its figure, from the left, as long as its share of
+   the column's largest: the figure stays the thing read, the bar the thing
+   compared. */
+td.barred { position: relative; min-width: 120px }
+td.barred .databar {
+  position: absolute; left: 4px; top: 5px; bottom: 5px; border-radius: 2px;
+  background: color-mix(in srgb, var(--cr-series-1, #2a78d6) 20%, transparent);
+}
+td.barred .databar.neg { background: color-mix(in srgb, var(--cr-serious, #e34948) 20%, transparent) }
+td.barred .figure { position: relative }
+/* A shaded pivot's cells sit edge to edge, as a heatmap's do. */
+td.shaded { border-bottom-color: var(--cr-surface, #fff); font-weight: 550 }
+.dumbbell-link { stroke: var(--cr-line); stroke-width: 3; stroke-linecap: round }
+.dumbbell-from { fill: var(--cr-surface); stroke: var(--cr-ink-muted); stroke-width: 2 }
+.dumbbell-to { stroke: var(--cr-surface); stroke-width: 1.5 }
+.swatch.from-swatch { background: var(--cr-surface) !important; box-shadow: inset 0 0 0 2px var(--cr-ink-muted) }
+.today { stroke: var(--cr-ink); stroke-width: 1.25; stroke-dasharray: 4 3 }
+.today-label { fill: var(--cr-ink); font-size: 11px; font-weight: 600 }
+.milestone { stroke: var(--cr-surface); stroke-width: 1.5 }
+${[1, 2, 3, 4, 5, 6].map((s) => `td.shaded.ramp-${s} { background: var(--cr-ramp-${s}); color: var(--cr-on-ramp-${s}) }`).join('\n')}
+td.sparked { padding-top: 3px; padding-bottom: 3px; line-height: 0 }
+.rowspark .trace { fill: none; stroke: var(--cr-ink-muted); stroke-width: 1.25; stroke-linejoin: round; stroke-linecap: round }
+.rowspark .end { fill: var(--cr-series-1, #2a78d6) }
 tr:last-child td { border-bottom: 0 }
 .scroll { overflow-x: auto; margin: 0 -16px; padding: 0 16px }
 
@@ -319,6 +347,9 @@ tr:last-child td { border-bottom: 0 }
    nothing is firmer, because every bar stands on it. */
 .gridline { stroke: var(--cr-line); stroke-width: 1; shape-rendering: crispEdges }
 .gridline.base, .gridline.zero { stroke: color-mix(in srgb, var(--cr-ink-muted) 55%, transparent) }
+.reference { stroke: var(--cr-ink); stroke-width: 1.25; stroke-dasharray: 5 4; opacity: .7 }
+.reference-chip { fill: var(--cr-surface); opacity: .92 }
+.reference-label { font-size: 11px; font-weight: 600; fill: var(--cr-ink); font-variant-numeric: tabular-nums }
 
 .line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round }
 .area { stroke: none }
@@ -365,6 +396,14 @@ tr:last-child td { border-bottom: 0 }
 
 /* A stat's line: its shape under the figure, washed, each period's point
    there to be pointed at and seen only then, the latest one always. */
+/* A stat against its target: a bar to the target, and the share in words. */
+.goal { margin-top: 10px }
+.goal-track { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--cr-line) }
+.goal-fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--cr-series-1, #2a78d6) }
+.goal-fill.done { background: var(--cr-good) }
+.goal-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--cr-ink) }
+.goal-said { margin: 6px 0 0; font-size: 12px; color: var(--cr-ink-muted); font-variant-numeric: tabular-nums }
+.goal-said b { color: var(--cr-ink); font-weight: 600 }
 .spark { margin-top: 8px; max-width: 100% }
 /* A chart wider than its panel at the smallest it can be drawn — a year of
    days — scrolls sideways rather than shrinking its squares to specks. */

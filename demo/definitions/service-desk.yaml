@@ -45,12 +45,13 @@ spec:
           label: Satisfaction (1–5)
           value: {field: csat, aggregate: avg}
           trend: {field: opened_at, grain: month}
+          target: {value: 4.5, label: Target}
 
         - kind: chart
           chart: gauge
-          title: Closed within SLA (%)
+          title: Closed within SLA
           y: {field: within_sla, aggregate: avg}
-          target: {value: 85, label: Goal}
+          target: {value: 0.85, label: Goal}
 
         # Mondays are the weekend's tickets arriving at once.
         - kind: chart
@@ -73,14 +74,32 @@ spec:
           x: {field: opened_at, grain: month}
           series: {field: priority}
           y: {field: id, aggregate: count}
+          references: [{stat: avg, label: Monthly average}]
 
         - kind: chart
           chart: bullet
-          title: Within SLA by team (%)
+          title: Within SLA by team
           x: {field: team}
           y: {field: within_sla, aggregate: avg}
-          target: {value: 85, label: Goal}
+          target: {value: 0.85, label: Goal}
           bands: [0.85, 0.95]
+
+        # From the hours promised to the hours it took: the line between the
+        # dots is how far each priority runs over, or comes in under.
+        - kind: chart
+          chart: dumbbell
+          title: Resolution against SLA, by priority
+          x: {field: priority}
+          metrics:
+            - {field: sla_h, aggregate: avg, label: SLA}
+            - {field: resolution_h, aggregate: avg, label: Took}
+
+        # Four reasons of sixteen are half the work: where to start.
+        - kind: chart
+          chart: pareto
+          title: Why customers write
+          x: {field: reason}
+          y: {field: id, aggregate: count}
 
         # The long tail is the story: most tickets close fast, a few run on
         # for days.
@@ -134,9 +153,9 @@ spec:
           value: {field: id, aggregate: count}
         - kind: chart
           chart: gauge
-          title: Closed within SLA (%)
+          title: Closed within SLA
           y: {field: within_sla, aggregate: avg}
-          target: {value: 85, label: Goal}
+          target: {value: 0.85, label: Goal}
         - kind: chart
           chart: column
           title: Tickets by month and priority
@@ -144,13 +163,26 @@ spec:
           x: {field: opened_at, grain: month}
           series: {field: priority}
           y: {field: id, aggregate: count}
+          references: [{stat: avg, label: Monthly average}]
         - kind: chart
           chart: bullet
-          title: Within SLA by team (%)
+          title: Within SLA by team
           x: {field: team}
           y: {field: within_sla, aggregate: avg}
-          target: {value: 85, label: Goal}
+          target: {value: 0.85, label: Goal}
           bands: [0.85, 0.95]
+        - kind: chart
+          chart: dumbbell
+          title: Resolution against SLA, by priority
+          x: {field: priority}
+          metrics:
+            - {field: sla_h, aggregate: avg, label: SLA}
+            - {field: resolution_h, aggregate: avg, label: Took}
+        - kind: chart
+          chart: pareto
+          title: Why customers write
+          x: {field: reason}
+          y: {field: id, aggregate: count}
         - kind: chart
           chart: boxplot
           title: Resolution time by priority (h)

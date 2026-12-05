@@ -32,11 +32,15 @@ func Printable(view View) []document.Chart {
 }
 
 func chartOf(b Block) document.Chart {
+	if b.Facets && len(b.Groups) > 1 {
+		return facetsOf(b)
+	}
 	// Marks starts empty rather than nil: a nil slice marshals as null, which
 	// the template reads as `none` and cannot call `.len()` on — so a chart
 	// that carries a note instead of marks took the whole document down.
 	c := document.Chart{Title: b.Title, Kind: b.Chart, Marks: []document.Mark{}}
 	drawOn(&c, b)
+	referencesOn(&c, b)
 	// A word with nothing to say — a category with no name, a figure with no
 	// formatting — is left off rather than sent: the document refuses a text
 	// mark it cannot draw, and a blank name is not worth a failed burst.
@@ -60,6 +64,10 @@ func drawOn(c *document.Chart, b Block) {
 		c.Square = true
 	case b.Bullets != nil:
 		bullets(c, b)
+	case b.Spans != nil:
+		printTimeline(c, b)
+	case b.Dumbbells != nil:
+		printDumbbell(c, b)
 	case b.Bins != nil:
 		printBins(c, b)
 	case b.Boxes != nil:
