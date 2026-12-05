@@ -11,14 +11,14 @@ import { BlockPalette, PALETTE } from '../components/builder/BlockPalette'
 import { FiltersEditor } from '../components/builder/FiltersEditor'
 import { LayoutCanvas } from '../components/builder/LayoutCanvas'
 import { BlockInspector } from '../components/builder/BlockInspector'
+import { BlockHeader } from '../components/builder/BlockHeader'
+import { build, convert, spanFor } from '../lib/blocks'
 import { OutputPicker } from './OutputPicker'
 import { useDatasets } from '../lib/useDatasets'
-import { METERED, PAIRED, PLOTS } from '../lib/types'
 import type { Dataset, ReportFilter, Tile, TileKind } from '../lib/types'
 import type { Template } from '../lib/templates'
 import { required, slug, toSlug } from '../lib/validators'
 import { useFocusMode } from '../lib/useSidebar'
-import { detectMap } from '../lib/maps'
 
 interface Props {
   onDone: () => void
@@ -34,46 +34,6 @@ const nextId = () => `b${++seq}`
    list of things a canvas can hold, and a second copy of it is a copy that
    goes stale the first time somebody adds an entry to only one. */
 const KINDS = new Set<string>(PALETTE.map((p) => p.kind))
-
-/**
- * How wide a block opens.
- *
- * A number, a pie and a donut are read as one figure and tile at a quarter; a
- * table wants the full row; everything that has an axis needs width for it.
- */
-/** The measures a metered kind opens with. */
-function seed(kind: TileKind, visible: Dataset['fields']): Tile['metrics'] {
-  const measures = visible.filter((f) => f.role === 'measure')
-  const first = measures[0]?.name
-  if (!first) return []
-  if (kind !== 'combo') return [{ field: first, aggregate: 'sum' }]
-  return [
-    { field: first, aggregate: 'sum', draw: 'bar' },
-    { field: measures[1]?.name ?? first, aggregate: 'sum', draw: 'line' },
-  ]
-}
-
-/**
- * A pivot opens as the one most are: a date across the top by month, and
- * something that is not a date down the side. Seeded like any other block it
- * crossed the first two dimensions, and a date down the side is a column a day.
- */
-function pivotAxes(visible: Dataset['fields']): Partial<Tile> {
-  const dims = visible.filter((f) => f.role === 'dimension')
-  const across = dims.find((f) => f.type === 'date') ?? dims[0]
-  const side = dims.find((f) => f !== across && f.type !== 'date') ?? dims.find((f) => f !== across)
-  return {
-    groupBy: across?.name, grain: across?.type === 'date' ? 'month' : undefined,
-    series: side?.name,
-  }
-}
-
-function spanFor(kind: TileKind): number {
-  if (kind === 'stat' || kind === 'gauge') return 3
-  if (kind === 'pie' || kind === 'donut') return 4
-  if (kind === 'table' || kind === 'pivot' || kind === 'map' || kind === 'treemap' || kind === 'heatmap') return 12
-  return 6
-}
 
 /**
  * A loaded report's blocks, as tiles the canvas can draw.
@@ -122,6 +82,9 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
   const [filters, setFilters] = useState<ReportFilter[]>(() => stored?.filters ?? [])
   const [outputs, setOutputs] = useState<string[]>(['interactive'])
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  /* Which half of a block's settings is showing. Kept across selections, so
+     somebody restyling several blocks stays on Look. */
+  const [part, setPart] = useState<'data' | 'look'>('data')
 
   const { publish, error: publishError, busy } = usePublish()
 
@@ -161,59 +124,19 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
      kind's own defaults below. */
   function add(kind: TileKind, chosen?: Partial<Tile>) {
     const preset = PALETTE.find((p) => p.kind === kind)!
-    const visible = fields.filter((f) => !f.hidden)
-    const block: Tile = {
-      id: nextId(),
-      kind,
-      title: preset.label,
-      span: spanFor(kind),
-      // A histogram counts rows unless told otherwise, and bins the number
-      // it keeps where a plot keeps its horizontal measure, below.
-      field: kind === 'histogram' ? undefined : visible.find((f) => f.role === 'measure')?.name,
-      // A number and a gauge are one figure for the whole set, so they are
-      // grouped by nothing — nor is a histogram, which bins rather than
-      // groups. A gauge used to be seeded with a grouping it hid, and the
-      // server refused the report the canvas wrote from it.
-      groupBy: kind === 'stat' || kind === 'gauge' || kind === 'histogram'
-        ? undefined
-        : visible.find((f) => f.role === 'dimension')?.name,
-      // A box plot reads every row's value, so it folds with nothing.
-      aggregate: kind === 'boxplot' ? undefined : 'sum',
-      // A plot needs two measures before it draws anything, so the second one
-      // is seeded too — with the same field when the dataset has only one,
-      // which is a chart the author can see and fix rather than a blank panel.
-      xField: PLOTS.includes(kind) || kind === 'histogram'
-        ? visible.find((f) => f.role === 'measure')?.name
-        : undefined,
-      sizeField: kind === 'bubble' ? visible.find((f) => f.role === 'measure')?.name : undefined,
-      // A map reads what the dataset's names say it can — coordinates, a
-      // geometry — so the author starts from their data on a map, and from
-      // dots where nothing is recognisable. Every field: coordinates are
-      // usually hidden, being no use in a table.
-      map: kind === 'map' ? detectMap(fields) : undefined,
-      // A combo needs two measures before it is a combo at all, and a funnel
-      // needs at least one stage — seeded so the canvas shows something the
-      // author can correct rather than an empty panel they have to guess at.
-      metrics: METERED.includes(kind) ? seed(kind, visible) : undefined,
-      // A bullet reads its measure against a second where the dataset has
-      // one, so it opens as a comparison rather than as 100% of itself.
-      target: kind === 'gauge'
-        ? { field: visible.find((f) => f.role === 'measure')?.name }
-        : kind === 'bullet'
-          ? { field: (visible.filter((f) => f.role === 'measure')[1] ?? visible.find((f) => f.role === 'measure'))?.name }
-          : undefined,
-      // A heatmap's second dimension is the other axis of the grid, not an
-      // optional split, so it is seeded rather than left for the inspector.
-      series: PAIRED.includes(kind)
-        ? visible.filter((f) => f.role === 'dimension')[1]?.name
-          ?? visible.find((f) => f.role === 'dimension')?.name
-        : undefined,
-      columns: kind === 'table' ? visible.slice(0, 5).map((f) => f.name) : undefined,
-      ...(kind === 'pivot' ? pivotAxes(visible) : {}),
-      ...chosen,
-    }
+    const block: Tile = { id: nextId(), ...build(kind, preset.label, fields), ...chosen }
     setBlocks((bs) => [...bs, block])
     setSelectedId(block.id)   // new blocks open their settings, so nothing is a mystery
+    setPart('data')
+  }
+
+  /* A block made another kind, in place: same position, same id, so the
+     canvas keeps it selected and the author sees the new drawing at once. */
+  function reshape(kind: TileKind) {
+    if (!selected) return
+    const label = PALETTE.find((p) => p.kind === kind)!.label
+    setBlocks((bs) => bs.map((b) => (b.id === selected.id
+      ? convert(b, kind, label, datasetFor(b).fields) : b)))
   }
 
   /* Every dataset the report actually reads, default first. A filter binds a
@@ -314,14 +237,23 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
                      p-4 lg:w-[320px]">
           {selected ? (
             <>
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <h2 className="text-lead font-semibold text-ink">Block</h2>
-                <button type="button" onClick={() => setSelectedId(null)}
-                  className="cursor-pointer text-small text-ink-muted underline">
-                  Report settings
-                </button>
+              <button type="button" onClick={() => setSelectedId(null)}
+                className="mb-3 cursor-pointer text-small text-ink-muted hover:text-ink">
+                ← Report settings
+              </button>
+              <BlockHeader block={selected} fields={datasetFor(selected).fields} onConvert={reshape} />
+              <div role="tablist" aria-label="Block settings"
+                className="my-4 flex gap-1 border-b border-line">
+                {(['data', 'look'] as const).map((p) => (
+                  <button key={p} type="button" role="tab" aria-selected={part === p}
+                    onClick={() => setPart(p)} data-testid={`inspector-${p}`}
+                    className={`-mb-px cursor-pointer border-b-2 px-2.5 py-1.5 text-body ${part === p
+                      ? 'border-accent font-semibold text-ink' : 'border-transparent text-ink-secondary hover:text-ink'}`}>
+                    {p === 'data' ? 'Data' : 'Look'}
+                  </button>
+                ))}
               </div>
-              <BlockInspector block={selected} fields={datasetFor(selected).fields}
+              <BlockInspector block={selected} fields={datasetFor(selected).fields} part={part}
                 datasets={datasets} defaultDataset={dataset!.name} onChange={patch} />
             </>
           ) : (
@@ -342,7 +274,11 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
                 <form.Field name="folder">
                   {(f) => (
                     <Field label="Folder">
-                      <Select data={['Finance', 'Operations', 'Executive']} value={f.state.value}
+                      {/* The report's own folder is always an option. A report filed
+                          under Sales opened with an empty box here, as if it
+                          had none. */}
+                      <Select data={[...new Set(['Finance', 'Operations', 'Executive', f.state.value].filter(Boolean))]}
+                        value={f.state.value}
                         allowDeselect={false} onChange={(v) => f.handleChange(v ?? 'Finance')} />
                     </Field>
                   )}
