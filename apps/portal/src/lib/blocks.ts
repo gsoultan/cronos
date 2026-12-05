@@ -6,6 +6,11 @@ function seed(kind: TileKind, visible: Field[]): Tile['metrics'] {
   const measures = visible.filter((f) => f.role === 'measure')
   const first = measures[0]?.name
   if (!first) return []
+  // A dumbbell runs from one measure to another, and the server refuses one
+  // with a single metric: opened with one, it could never be saved as it was.
+  if (kind === 'dumbbell') {
+    return [{ field: first, aggregate: 'sum' }, { field: measures[1]?.name ?? first, aggregate: 'sum' }]
+  }
   if (kind !== 'combo') return [{ field: first, aggregate: 'sum' }]
   return [
     { field: first, aggregate: 'sum', draw: 'bar' },

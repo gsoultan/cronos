@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Dataset, Tile } from '../../lib/types'
 import { BlockPreview } from './BlockPreview'
-import { TEMPLATES, type Template } from '../../lib/templates'
 import { KindThumb, PALETTE } from './BlockPalette'
 import { FIELD_DRAG } from './BuildPanel'
 
@@ -14,7 +13,6 @@ interface Props {
   selectedId: string | null
   onSelect: (id: string | null) => void
   onChange: (blocks: Tile[]) => void
-  onApplyTemplate: (template: Template) => void
   /** The end-of-canvas button: open the way to add a block. */
   onAddHere?: () => void
   /** A field dragged from the Fields list and let go over the canvas. */
@@ -34,7 +32,7 @@ interface Props {
  * back to the report-level settings.
  */
 export function LayoutCanvas({
-  blocks, dataset, datasetFor, selectedId, onSelect, onChange, onApplyTemplate, onAddHere, onDropField,
+  blocks, dataset, datasetFor, selectedId, onSelect, onChange, onAddHere, onDropField,
 }: Props) {
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
@@ -90,42 +88,6 @@ export function LayoutCanvas({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
-
-  /* The empty canvas is the one place a starting point is worth offering, so it
-     does the offering instead of describing the emptiness. Templates preset
-     outputs and a layout; they are not a second kind of thing. */
-  if (blocks.length === 0) {
-    return (
-      <div className="grid h-full place-items-center rounded-lg border border-dashed
-                      border-line bg-sunken px-6 py-10">
-        <div className="w-full max-w-[720px] text-center">
-          <p className="text-lead font-semibold text-ink">Start from something</p>
-          <p className="mx-auto mt-2 max-w-[48ch] text-small text-ink-secondary">
-            Each of these is a report — they differ only in what they output and how
-            they are laid out. Change anything afterwards.
-          </p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            {TEMPLATES.map((t) => (
-              <button key={t.id} type="button" onClick={() => onApplyTemplate(t)}
-                data-testid={`template-${t.id}`}
-                className="grid cursor-pointer gap-1 rounded-lg border border-line bg-surface
-                           p-4 text-left text-ink hover:border-accent hover:bg-accent-wash">
-                <span aria-hidden className="text-title leading-none text-accent">{t.icon}</span>
-                <span className="font-semibold">{t.label}</span>
-                <span className="text-small text-ink-secondary">{t.hint}</span>
-                <span className="mt-1 text-micro tracking-[0.04em] text-ink-muted uppercase">
-                  {t.outputs.join(' · ')}
-                </span>
-              </button>
-            ))}
-          </div>
-          <p className="mt-6 text-small text-ink-muted">
-            Or add blocks one at a time from the strip on the left.
-          </p>
-        </div>
-      </div>
-    )
-  }
 
   return (
     <div data-testid="layout-canvas"
