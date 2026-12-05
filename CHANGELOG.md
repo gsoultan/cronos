@@ -32,7 +32,84 @@ grain, or a calendar's day, sets the `date` filter to that bucket's first and
 last day. Nothing has to be declared, because the filters' `bind` already says
 it. A chart with no filter bound to what it groups by looks and behaves as
 before. Embedding hosts hear about it as the same `cronos:filter` event a map
-click sends. The embed bundle grows by 1.6 KB gzip, to 38.3 KB.
+click sends. The embed bundle is now minified whole rather than only renamed, which more than pays for this: 37.4 KB gzip, against 39.8 before it.
+
+**Maps in their number format.** A map's figures, which were always plain, now
+take the format of its measure's field: tooltips, labels and the key, on screen
+and in print, and an overlay its own dataset's. A map whose measure has
+`format: currency` or `percent` reads differently after upgrading. The demo's
+on-time share is a percentage, and is printed in the parcel network PDF.
+
+**Dumbbell charts.** `chart: dumbbell` with two `metrics` draws each category as
+an open dot where it ran from and a filled one where it ran to, joined by a
+line, with where it ended and the signed change beside it, in the portal, the
+embed, the PDF and the builder. The demo's customer service report gains
+resolution against SLA by priority.
+
+**Timelines: today and milestones.** `today: true` on a timeline draws a dashed
+line at the present day, and a row that starts and ends on one day is drawn as a
+diamond milestone, in the portal, the embed, the PDF and the builder. Any other
+chart with `today:` is refused. The demo's change programme gains both.
+
+**Small multiples.** `facet: true` on a line, area or column chart split by
+`series` draws a small chart a series on one shared scale, in the portal, the
+embed, the PDF and the builder. The demo's sales report gains revenue by
+channel, month by month.
+
+**Stats against a target.** A stat's `target:` (a fixed `value` or a `field`)
+draws a bar to the target under the figure and says how far along it is, in
+the portal and the embed, and the builder offers it. The portal's stat tiles
+now also draw the trend line a stat's `trend:` asks for. The demo's revenue,
+satisfaction and hiring tiles have targets.
+
+**Shaded pivots.** `shade: true` under a pivot's `pivot:` colours each cell on
+the heatmap's ramp by where its figure falls among the others, leaving the
+totals plain, in the portal, the embed, the PDF and the builder. The demo's
+headcount by department and level, and billing by status and month, are
+shaded.
+
+**Data bars and sparklines.** A table's `bars:` draws a bar behind each figure
+in the columns it names, as long as its share of the column's largest, and a
+pivot across dates with `sparkline: true` draws each row's line in a "Trend"
+column beside its name. Both appear in the portal, the embed and the PDF, and
+the builder offers them. The demo's sales orders, depots and customers gain
+bars, and the management P&L gains a trend for every line.
+
+**Timelines.** `chart: timeline` draws each category of `x` as a bar between
+its `start` and `end` dates along a calendar, coloured by `series`, in the
+browser and the PDF: a roadmap or a project plan, where several rows of a
+category (its phases) are one bar from the first start to the last end. The
+demo's management P&L gains the year's change programme from a new
+`initiatives` dataset.
+
+**Pareto charts.** `chart: pareto` ranks the categories of `x` largest first
+as columns, with a line of their running share of the whole on a 0–100%
+scale, in the browser, the PDF and the builder's palette. The demo's service
+desk report gains one of why customers write, from a new `reason` on its
+tickets.
+
+**Reference lines.** A chart's `references:` draws up to three dashed lines
+across its value scale, each a fixed `value` ("Target") or a `stat` of what
+is drawn (`avg`, `median`, `min`, `max`), named with its figure in the
+measure's format, in the browser and the PDF. The scale widens to reach a
+line above or below the marks. On line, area, column, combo, waterfall, box
+plot, scatter and bubble charts. See "Reference lines" in
+[docs/report-format.md](docs/report-format.md).
+
+**A field's format is applied.** `format: currency` was accepted, documented
+and in the example dataset, and nothing applied it: a revenue field read
+"982,158.38" on every tile, bar, axis and table. A field's `format` now
+decides how its figures are written on stats and their trends, every chart
+type except maps, their scales, tables, pivots and the PDF. `currency` takes a
+new `currency:` ISO 4217 code ("€6.2M", "€982,158" on a chart, "€982,158.38"
+in a table); `percent` writes a fraction ("87.3%") and its trend moves in
+points; a new `decimals:` fixes the places kept. A field with no format reads
+exactly as before. **Upgrading:** a dataset whose field has a `format` other
+than `number`, `currency`, `percent` or `preformatted`, a `currency` that is
+not three capitals, or a `currency` on a field that is not `format: currency`
+is now refused when stored — before, each was ignored. A `percent` field
+holding 0–100 rather than a fraction will read a hundred times too large;
+divide it in the query.
 
 **Four business reports in the demo.** `demo/seed.sql` adds a year of an
 invented outdoor-gear company — orders, a wholesale pipeline, a management

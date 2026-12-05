@@ -17,7 +17,12 @@ func read(blk definition.Block, ds definition.Dataset, rows Rows, cov *Coverage)
 	var err error
 	switch blk.Kind {
 	case definition.StatBlock:
-		out.Value, err = readStat(rows)
+		var target *float64
+		out.Value, out.figure, target, err = readStat(rows)
+		if blk.Target.Fixed() {
+			target = blk.Target.Value
+		}
+		out.Goal = goalOf(blk.Target, out.figure, target)
 	case definition.ChartBlock:
 		out.Chart = string(blk.Chart)
 		err = readChart(&out, blk, ds, rows)
@@ -70,6 +75,12 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 		var y Axis
 		out.Tracks, y, out.Axis2, err = readCombo(blk, rows)
 		out.YAxis = &y
+	case blk.Chart == definition.TimelineChart:
+		out.Spans, out.XAxis, err = readTimeline(blk, rows)
+	case blk.Chart == definition.DumbbellChart:
+		out.Dumbbells, out.Ends, out.XAxis, err = readDumbbells(blk, rows)
+	case blk.Chart == definition.ParetoChart:
+		out.Tracks, out.YAxis, out.Axis2, err = readPareto(blk, ds, rows)
 	case blk.Chart == definition.FunnelChart:
 		out.Stages, err = readFunnel(blk, rows)
 	case blk.Chart == definition.WaterfallChart:
@@ -102,6 +113,7 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 func (out *Block) readSplit(blk definition.Block, rows Rows) error {
 	var err error
 	out.Stacked, out.Percent = blk.Stacked.On(), blk.Stacked.Shares()
+	out.Facets = blk.Facet
 	out.Groups, err = readGroups(rows, blk.X.Grain)
 	if err == nil && out.Stacked {
 		out.Totals = totals(out.Groups)
@@ -222,23 +234,39 @@ func (b *Block) heights() []float64 {
 	return values
 }
 
-// readStat takes the single cell the aggregate produced.
-func readStat(rows Rows) (string, error) {
+// readStat takes the single cell the aggregate produced, as text and as the
+// number it was, so the measure's format can write it again — and the target
+// beside it, when the statement folded one from a field.
+func readStat(rows Rows) (string, *float64, *float64, error) {
 	if !rows.Next() {
 		// No row at all, which an aggregate should not do — but a stat that
 		// renders nothing looks like a number that happens to be blank.
-		return "—", nil
+		return "—", nil, nil, nil
 	}
-	var v any
-	if err := rows.Scan(&v); err != nil {
-		return "", err
+	names, err := rows.Columns()
+	if err != nil {
+		return "", nil, nil, err
 	}
-	n, ok := number(v)
+	cells := make([]any, len(names))
+	into := make([]any, len(names))
+	for i := range cells {
+		into[i] = &cells[i]
+	}
+	if err := rows.Scan(into...); err != nil {
+		return "", nil, nil, err
+	}
+	var target *float64
+	if len(cells) > 1 {
+		if t, ok := number(cells[1]); ok {
+			target = &t
+		}
+	}
+	n, ok := number(cells[0])
 	if !ok {
 		// Nothing matched. Zero would be a claim; an em dash is the absence.
-		return "—", nil
+		return "—", nil, target, nil
 	}
-	return compact(n), nil
+	return compact(n), &n, target, nil
 }
 
 // readSeries reads (bucket, value) pairs.
@@ -262,8 +290,17 @@ func readTable(blk definition.Block, ds definition.Dataset, rows Rows) ([]Column
 		return nil, nil, err
 	}
 	cols := headings(blk, ds, names)
+	formats := make([]numberFormat, len(names))
+	for i := range names {
+		formats[i] = plainFormat
+		if i < len(blk.Columns) {
+			formats[i] = formatOf(ds, blk.Columns[i])
+		}
+	}
 
 	out := [][]string{}
+	// The figures under the cells, kept only when a column draws bars.
+	var figures [][]*float64
 	for rows.Next() {
 		cells := make([]any, len(names))
 		into := make([]any, len(names))
@@ -275,9 +312,15 @@ func readTable(blk definition.Block, ds definition.Dataset, rows Rows) ([]Column
 		}
 		row := make([]string, len(cells))
 		for i, c := range cells {
-			row[i] = cell(c)
+			row[i] = tableCell(formats[i], c)
 		}
 		out = append(out, row)
+		if len(blk.Bars) > 0 {
+			figures = append(figures, figuresOf(cells))
+		}
+	}
+	if len(blk.Bars) > 0 {
+		dataBars(cols, blk, figures)
 	}
 	return cols, out, nil
 }

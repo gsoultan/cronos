@@ -22,7 +22,7 @@ const VALUE_PX = 11
  * whole, each part is its share of its bucket, worked out here from the parts
  * on show, so hiding one gives the others its room rather than leaving a gap.
  */
-export function columnBlock(b: ChartBlock): HTMLElement {
+export function columnBlock(b: ChartBlock, height = PLOT_HEIGHT): HTMLElement {
   const panel = chartPanel(b.title)
   const groups: Group[] = b.groups ?? [{ label: b.title, slot: 0, bars: b.series ?? [] }]
   const buckets = groups[0]?.bars ?? []
@@ -35,13 +35,14 @@ export function columnBlock(b: ChartBlock): HTMLElement {
   let entered = false
   const redraw = sized(at, (width) => {
     const m = measure(at)
-    const c = cartesian({ width, height: PLOT_HEIGHT, m, y, categories: buckets.map((x) => x.label), headroom: 18 })
+    const c = cartesian({ width, height, m, y, categories: buckets.map((x) => x.label), headroom: 18, references: b.references })
     const words = svg('g', { class: 'labels' })
     const live = groups.filter((_, i) => shown[i])
     const all = live.length === groups.length
     if (b.stacked && groups.length > 1) stacks(c, words, b, live, all, tips, m)
-    else lanes(c, words, y, live, groups.length > 1, tips, m)
+    else lanes(c, words, y, live, groups.length > 1, tips, m, !!b.groups)
     c.svg.append(words)
+    c.nameReferences()
     if (!entered) c.svg.classList.add('enter')
     entered = true
     at.replaceChildren(c.svg)
@@ -52,7 +53,8 @@ export function columnBlock(b: ChartBlock): HTMLElement {
 }
 
 /** Each series in a lane of its own inside every band. */
-function lanes(c: Cartesian, words: SVGGElement, y: Axis, live: Group[], named: boolean, tips: Tips, m: Measure) {
+function lanes(c: Cartesian, words: SVGGElement, y: Axis, live: Group[], named: boolean, tips: Tips, m: Measure,
+  split = named) {
   const count = Math.max(live.length, 1)
   // Where nothing is on the scale, or the end of it nearest nothing.
   const zero = c.y(Math.min(Math.max(0, y.min), y.max))
@@ -68,7 +70,7 @@ function lanes(c: Cartesian, words: SVGGElement, y: Axis, live: Group[], named: 
       const left = band.x + (band.w - lane * count) / 2 + k * lane
       const top = c.y(v.value)
       stands(column(c, left + 1, Math.min(top, zero), Math.max(lane - 2, 1), Math.abs(zero - top), v.value, g.slot,
-        tips, named ? `${g.label} · ${v.label}` : v.label, v.formatted), v.label, named ? g.label : undefined)
+        tips, named ? `${g.label} · ${v.label}` : v.label, v.formatted), v.label, split ? g.label : undefined)
       if (m(v.formatted, VALUE_PX) <= lane + 6) figure(words, left + lane / 2, v.value < 0 ? Math.max(top, zero) + 14 : Math.min(top, zero) - 5, v.formatted)
     })
   })

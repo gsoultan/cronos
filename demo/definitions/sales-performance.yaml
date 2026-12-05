@@ -41,6 +41,7 @@ spec:
           label: Revenue
           value: {field: revenue, aggregate: sum}
           trend: {field: ordered_at, grain: month}
+          target: {value: 6500000, label: Annual target}
         - kind: stat
           label: Gross margin
           value: {field: margin, aggregate: sum}
@@ -66,6 +67,8 @@ spec:
           metrics:
             - {field: revenue, aggregate: sum, label: Revenue, draw: bar}
             - {field: margin, aggregate: sum, label: Gross margin, draw: line}
+          # The annual target, a twelfth a month.
+          references: [{value: 541667, label: Monthly target}]
 
         - kind: chart
           chart: column
@@ -96,6 +99,16 @@ spec:
           title: Revenue by region and month
           x: {field: ordered_at, grain: month}
           series: {field: region}
+          y: {field: revenue, aggregate: sum}
+
+        # Small multiples: a line a channel, side by side on one scale, where
+        # three lines across one plot crossed each other every month.
+        - kind: chart
+          chart: area
+          title: Revenue by channel, month by month
+          facet: true
+          x: {field: ordered_at, grain: month}
+          series: {field: channel}
           y: {field: revenue, aggregate: sum}
 
         - kind: chart
@@ -142,6 +155,7 @@ spec:
         - kind: table
           title: Largest orders
           columns: [ordered_at, region, channel, category, rep, units, revenue, margin]
+          bars: [revenue, margin]
           sort:
             - {field: revenue, dir: desc}
           pageSize: 25
@@ -161,6 +175,8 @@ spec:
           metrics:
             - {field: revenue, aggregate: sum, label: Revenue, draw: bar}
             - {field: margin, aggregate: sum, label: Gross margin, draw: line}
+          # The annual target, a twelfth a month.
+          references: [{value: 541667, label: Monthly target}]
         - kind: chart
           chart: column
           title: Revenue by channel
@@ -191,6 +207,16 @@ spec:
           title: Revenue by region and month
           x: {field: ordered_at, grain: month}
           series: {field: region}
+          y: {field: revenue, aggregate: sum}
+
+        # Small multiples: a line a channel, side by side on one scale, where
+        # three lines across one plot crossed each other every month.
+        - kind: chart
+          chart: area
+          title: Revenue by channel, month by month
+          facet: true
+          x: {field: ordered_at, grain: month}
+          series: {field: channel}
           y: {field: revenue, aggregate: sum}
         - kind: pivot
           title: Revenue by category and month

@@ -44,6 +44,10 @@ type Block struct {
 	// rather than side by side — `true`, or `percent` for each part as its
 	// share of the bucket. Refused on the types ChartType.Stacks rejects.
 	Stacked Stacking `json:"stacked,omitempty" yaml:"stacked,omitempty"`
+	// Facet draws a line, area or column chart split by series as small
+	// multiples: one small chart per series, side by side on the one scale,
+	// rather than every series tangled across one plot. See facet.go.
+	Facet bool `json:"facet,omitempty" yaml:"facet,omitempty"`
 	// Size is the measure a bubble's radius reads. A bubble without one is a
 	// scatter, and says so rather than drawing every dot the same size.
 	Size MeasureRef `json:"size,omitzero" yaml:"size,omitempty"`
@@ -61,6 +65,17 @@ type Block struct {
 	// on round numbers, so the count is near this rather than exactly it;
 	// empty takes twelve.
 	Bins int `json:"bins,omitempty" yaml:"bins,omitempty"`
+	// Start and End are the dates each of a timeline's rows runs between:
+	// the earliest start and the latest end of the rows of each x.
+	Start DimensionRef `json:"start,omitzero" yaml:"start,omitempty"`
+	End   DimensionRef `json:"end,omitzero" yaml:"end,omitempty"`
+	// Today draws a timeline's present day across it, when the calendar
+	// reaches it: what is late, what is under way and what is still to come
+	// read against one line rather than against the reader's own date.
+	Today bool `json:"today,omitempty" yaml:"today,omitempty"`
+	// References are lines across the chart's value scale — a target, a
+	// threshold, the average of the marks — see reference.go.
+	References []Reference `json:"references,omitempty" yaml:"references,omitempty"`
 	// Map is the geography a map block reads.
 	Map *MapSpec `json:"map,omitempty" yaml:"map,omitempty"`
 
@@ -71,6 +86,10 @@ type Block struct {
 	GroupBy   string    `json:"groupBy,omitempty" yaml:"groupBy,omitempty"`
 	PageBreak string    `json:"pageBreak,omitempty" yaml:"pageBreak,omitempty"`
 	Subtotals []string  `json:"subtotals,omitempty" yaml:"subtotals,omitempty"`
+	// Bars are the columns whose cells carry a data bar: the figure drawn
+	// behind itself, as long as its share of the column's largest. See
+	// databars.go.
+	Bars []string `json:"bars,omitempty" yaml:"bars,omitempty"`
 
 	// Pivot is the two dimensions a pivot crosses.
 	Pivot *Pivot `json:"pivot,omitempty" yaml:"pivot,omitempty"`
