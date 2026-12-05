@@ -3,7 +3,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Button, SegmentedControl } from '@mantine/core'
 import { LiveReport } from '../LiveReport'
 import { ReportFilters } from '../ReportFilters'
-import { previewDocument, previewReport, type RunFilters } from '../../lib/api'
+import { previewReport, type RunFilters } from '../../lib/api'
+import { previewDocument } from '../../lib/previewDocument'
 import { useSettled } from './ServerPreview'
 
 export type PreviewMedium = 'screen' | 'pdf'
@@ -95,7 +96,7 @@ function OnScreen({ draft }: { draft: string }) {
   if (!view.data) return <Waiting what="Drawing the report…" />
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className={`mx-auto max-w-[1280px] px-8 py-7 transition-opacity
+      <div className={`mx-auto max-w-[1600px] px-8 py-8 transition-opacity
                        ${view.isFetching ? 'opacity-60' : ''}`} aria-busy={view.isFetching}>
         {/* The report page's heading, at the report page's size: the title is
             what a reader reads first, so it is previewed as they will see it. */}
@@ -147,7 +148,7 @@ function Refused({ message }: { message: string }) {
   return (
     <div className="grid flex-1 place-items-center p-8">
       <div role="alert" data-testid="preview-refused"
-        className="max-w-[56ch] rounded-lg border border-line bg-surface px-5 py-4 shadow-card">
+        className="max-w-[60ch] rounded-lg border border-line bg-surface px-4 py-4 shadow-card">
         <p className="text-small font-semibold text-ink">This draft cannot be drawn yet</p>
         <p className="mt-1 text-small text-ink-secondary">{message}</p>
       </div>

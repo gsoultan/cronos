@@ -260,20 +260,6 @@ export class ApiError extends Error {
 }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await request(path, init)
-  if (res.status === 204) return undefined as T
-  return (await res.json()) as T
-}
-
-/** A call answered with something other than JSON: a PDF. Refused the same
- *  way as every other call, with the server's own sentence. */
-async function fetchBlob(path: string, init: RequestInit = {}): Promise<Blob> {
-  return (await request(path, init)).blob()
-}
-
-/** The request every call makes, answered or refused; the body is the
- *  caller's to read. */
-async function request(path: string, init: RequestInit): Promise<Response> {
   const cfg = apiConfig()
   if (!cfg) throw new ApiError(0, 'Not connected to a cronos server.')
 
@@ -305,7 +291,8 @@ async function request(path: string, init: RequestInit): Promise<Response> {
     throw new ApiError(401, await serverMessage(res))
   }
   if (!res.ok) throw new ApiError(res.status, await serverMessage(res))
-  return res
+  if (res.status === 204) return undefined as T
+  return (await res.json()) as T
 }
 
 /**
@@ -568,19 +555,6 @@ export function previewReport(yaml: string, signal?: AbortSignal, filters?: RunF
     method: 'POST',
     signal,
     body: JSON.stringify({ report: yaml, filters }),
-  })
-}
-
-/**
- * A draft typeset as the PDF its paginated output would be — the document a
- * schedule would attach, before anything is published. Read as the signed-in
- * author, so it holds the rows the published one would hold for them.
- */
-export function previewDocument(yaml: string, signal?: AbortSignal) {
-  return fetchBlob('/v1/preview/document', {
-    method: 'POST',
-    signal,
-    body: JSON.stringify({ report: yaml }),
   })
 }
 

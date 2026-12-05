@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test'
 import {
   blockInput, connectionFor, dataset, dataSource, passwordSecret, readDataset, readDataSource,
-  paperOf, readReport, readSchedule, report, schedule, tileOf, withCarry, type SourceInput,
+  readReport, readSchedule, report, schedule, tileOf, withCarry, type SourceInput,
 } from './definitions'
+import { paperOf } from './paper'
 import type { Field, Param } from './types'
 import { relayer } from './maps'
 
