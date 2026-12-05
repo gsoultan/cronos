@@ -76,9 +76,11 @@ export function matching(query: string): Set<TileKind> {
 const short = (label: string) => label.replace(/ chart$/, '')
 
 /** A kind's own drawing, at whatever size the box gives it. */
-export function KindThumb({ kind, className }: { kind: TileKind; className?: string }) {
+export function KindThumb({ kind, w, h }: { kind: TileKind; w: number; h: number }) {
+  /* Sized inline: each size would otherwise be a utility in the one
+     stylesheet every route loads, which has no room to spare. */
   return (
-    <svg viewBox="0 0 120 70" className={className} aria-hidden>
+    <svg viewBox="0 0 120 70" width={w} height={h} aria-hidden>
       {shape(kind)}
     </svg>
   )
@@ -111,14 +113,14 @@ export function BlockPalette({ onAdd, fields = [] }: Props) {
 
   return (
     <div data-testid="block-palette"
-      className="flex shrink-0 flex-col gap-3 max-lg:overflow-x-auto lg:min-h-0 lg:w-[168px]">
+      className="flex min-h-0 flex-1 flex-col gap-3 max-lg:overflow-x-auto">
       <input type="search" value={query} onChange={(e) => setQuery(e.currentTarget.value)}
         placeholder="Find: trend, share…" aria-label="Find a block"
         className="h-9 w-full shrink-0 rounded-md border border-line bg-surface px-3 text-small
                    text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none" />
 
       <div className="flex gap-4 [scrollbar-width:thin] max-lg:flex-row lg:min-h-0 lg:flex-col
-                      lg:overflow-y-auto lg:pr-1">
+                      lg:overflow-y-auto">
         {suggestions.length > 0 && (
           <section className="shrink-0" data-testid="palette-suggestions">
             <Heading>Suggested for this data</Heading>
@@ -126,10 +128,10 @@ export function BlockPalette({ onAdd, fields = [] }: Props) {
               {suggestions.map((s) => (
                 <button key={s.kind} type="button" onClick={() => onAdd(s.kind, s.seed)}
                   className="flex cursor-pointer items-center gap-1.5 rounded-md border
-                             border-accent-wash bg-accent-wash p-1.5 text-left
+                             border-accent-wash bg-surface p-1.5 text-left
                              hover:border-accent">
                   <span className="grid h-7 w-9 shrink-0 place-items-center rounded bg-surface">
-                    <KindThumb kind={s.kind} className="h-6 w-8" />
+                    <KindThumb kind={s.kind} w={32} h={24} />
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate text-micro font-semibold text-ink">{s.title}</span>
@@ -164,7 +166,7 @@ export function BlockPalette({ onAdd, fields = [] }: Props) {
 
 function Heading({ children }: { children: string }) {
   return (
-    <h3 className="mb-1.5 text-micro font-semibold tracking-[0.06em] whitespace-nowrap
+    <h3 className="mb-1 text-micro font-semibold tracking-[0.06em] whitespace-nowrap
                    text-ink-muted uppercase">
       {children}
     </h3>
@@ -180,16 +182,16 @@ function Tile({ entry: p, onAdd }: { entry: PaletteEntry; onAdd: Props['onAdd'] 
           aria-description={p.use} data-kind={p.kind}
           className="flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-md border
                      border-line bg-surface px-1 pt-1 pb-1.5 text-ink hover:border-accent
-                     hover:bg-accent-wash focus-visible:border-accent max-lg:w-24 max-lg:shrink-0">
+                     hover:bg-accent-wash focus-visible:border-accent max-lg:shrink-0">
           <span className="grid h-10 w-full place-items-center rounded bg-sunken">
-            <KindThumb kind={p.kind} className="h-8 w-14" />
+            <KindThumb kind={p.kind} w={56} h={32} />
           </span>
           <span className="max-w-full truncate text-caption font-medium">{short(p.label)}</span>
         </button>
       </HoverCard.Target>
       <HoverCard.Dropdown className="p-3" data-testid="palette-card">
-        <div className="mb-2.5 grid h-28 place-items-center rounded-md bg-sunken">
-          <KindThumb kind={p.kind} className="h-24 w-44" />
+        <div className="mb-2 grid h-28 place-items-center rounded-md bg-sunken">
+          <KindThumb kind={p.kind} w={176} h={96} />
         </div>
         <p className="text-body font-semibold text-ink">{p.label}</p>
         <p className="mt-1 text-small text-ink-secondary">{p.use}</p>

@@ -30,14 +30,14 @@ export function BlockHeader({ block, fields, onConvert }: Props) {
   const others = alternatives(block, fields)
 
   return (
-    <div className="grid grid-cols-1 gap-3" data-testid="block-header">
+    <div className="grid gap-3" style={{ gridTemplateColumns: "minmax(0, 1fr)" }} data-testid="block-header">
       <div className="flex items-center gap-3">
         <span className="grid h-10 w-14 shrink-0 place-items-center rounded-md bg-accent-wash">
-          <KindThumb kind={block.kind} className="h-8 w-12" />
+          <KindThumb kind={block.kind} w={48} h={32} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-caption text-ink-muted" data-testid="block-kind">{kindName(block, label)}</p>
-          <h2 className="text-lead leading-snug font-semibold text-ink">{block.title || label}</h2>
+          <h2 className="text-lead font-semibold text-ink">{block.title || label}</h2>
         </div>
         <ChangeKind block={block} onConvert={onConvert} />
       </div>
@@ -51,7 +51,7 @@ export function BlockHeader({ block, fields, onConvert }: Props) {
 
       {others.length > 0 && (
         <div className="min-w-0">
-          <p className="mb-1.5 text-caption font-medium text-ink-secondary">Same data, other ways</p>
+          <p className="mb-1 text-caption font-medium text-ink-secondary">Same data, other ways</p>
           <div className="grid grid-cols-4 gap-1.5">
             {others.map((k) => (
               <button key={k} type="button" onClick={() => onConvert(k)}
@@ -59,7 +59,7 @@ export function BlockHeader({ block, fields, onConvert }: Props) {
                 className="grid min-w-0 cursor-pointer justify-items-center gap-1 rounded-md border border-line
                            bg-surface p-1 text-micro text-ink-secondary hover:border-accent hover:text-ink">
                 <span className="grid h-8 w-full place-items-center rounded bg-sunken">
-                  <KindThumb kind={k} className="h-6 w-10" />
+                  <KindThumb kind={k} w={40} h={24} />
                 </span>
                 <span className="max-w-full truncate">{entry(k).label.replace(/ chart$/, '')}</span>
               </button>
@@ -91,7 +91,7 @@ function ChangeKind({ block, onConvert }: { block: Tile; onConvert: Props['onCon
           Kinds marked <span className="font-semibold text-accent">●</span> keep this block’s fields.
         </p>
         {GROUPS.map((g) => (
-          <section key={g.name} className="mb-2.5">
+          <section key={g.name} className="mb-2">
             <h3 className="mb-1 text-micro font-semibold tracking-[0.06em] text-ink-muted uppercase">{g.name}</h3>
             <div className="grid grid-cols-4 gap-1">
               {g.kinds.map((k) => (
@@ -100,8 +100,8 @@ function ChangeKind({ block, onConvert }: { block: Tile; onConvert: Props['onCon
                   className="relative grid cursor-pointer justify-items-center gap-0.5 rounded-md border
                              border-line p-1 text-micro text-ink-secondary hover:border-accent
                              disabled:cursor-default disabled:border-accent disabled:bg-accent-wash">
-                  {keeps.has(k) && <span aria-hidden className="absolute top-0.5 right-1 text-accent">●</span>}
-                  <KindThumb kind={k} className="h-6 w-10" />
+                  {keeps.has(k) && <span aria-hidden className="absolute top-0 right-1 text-accent">●</span>}
+                  <KindThumb kind={k} w={40} h={24} />
                   <span className="max-w-full truncate">{entry(k).label.replace(/ chart$/, '')}</span>
                 </button>
               ))}
