@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { suggest } from './suggest'
+import { forField, suggest } from './suggest'
 import type { Field } from './types'
 
 const f = (name: string, role: Field['role'], type: Field['type'] = 'string'): Field =>
@@ -32,5 +32,14 @@ describe('suggest', () => {
   test('hidden fields are not suggested', () => {
     const hidden = { ...f('ordered', 'dimension', 'date'), hidden: true }
     expect(suggest([hidden, f('revenue', 'measure', 'number')]).map((s) => s.kind)).toEqual(['stat'])
+  })
+})
+
+describe('a block from one field', () => {
+  const fields = [f('ordered', 'dimension', 'date'), f('channel', 'dimension'), f('revenue', 'measure', 'number')]
+  test('a measure is a number, a date a trend, a category a ranking', () => {
+    expect(forField(fields[2]!, fields)).toMatchObject({ kind: 'stat', seed: { field: 'revenue' } })
+    expect(forField(fields[0]!, fields)).toMatchObject({ kind: 'line', seed: { groupBy: 'ordered', grain: 'month', field: 'revenue' } })
+    expect(forField(fields[1]!, fields)).toMatchObject({ kind: 'bar', seed: { groupBy: 'channel', field: 'revenue' } })
   })
 })
