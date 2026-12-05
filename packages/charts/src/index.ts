@@ -21,6 +21,7 @@ import { treemapBlock } from './blocks/treemap'
 import { tableBlock } from './blocks/table'
 import { textBlock } from './blocks/text'
 import { unsupported } from './blocks/unsupported'
+import { drillable } from './drill'
 import type { Block, ChartBlock, DrawOptions } from './types'
 
 /**
@@ -59,6 +60,10 @@ export function drawBlock(b: Block, opts: DrawOptions = {}): HTMLElement {
  * for the same reason the one above does.
  */
 export function drawChart(b: ChartBlock, opts: DrawOptions = {}): HTMLElement {
+  return b.chart === 'map' ? mapBlock(b, opts) : drillable(chartOf(b, opts), b, opts)
+}
+
+function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
   switch (b.chart) {
     case 'bar':
       return barBlock(b)
@@ -115,7 +120,7 @@ export { el, fill } from './dom'
 export { css, documentCss, LAYER } from './styles'
 export type {
   Arc, Axis, Bar, Bin, Block, Bounds, Box, Bullet, Cell, Day, Sankey, SankeyLink, SankeyNode, Cells, ChartBlock, Coverage, Credit, Delta, DrawOptions,
-  FilterDef, FilterValues, FrameMark, Frames, Gauge, GeoMap, Group, LegendStop, MapArea, MapDetail, MapKey, MapPick,
+  ChartPick, FilterDef, FilterValues, FrameMark, Frames, Gauge, GeoMap, Group, LegendStop, MapArea, MapDetail, MapKey, MapPick,
   MapViewAsk, MapViewer, Marker, Point, Rect, ReportPayload, Shape, Stage, StatBlock, Step, TableBlock,
   TextBlock, Tick, Tiles, Track,
 } from './types'

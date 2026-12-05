@@ -212,7 +212,10 @@ func TestASharedFilterNarrowsWhatTheStatCounts(t *testing.T) {
 	all := render(t, s, rep, run.Request{}, customer("c-1"))
 	july := render(t, s, rep, run.Request{
 		Filters: map[string]query.FilterValue{
-			"period": {Op: query.Between, Values: []any{"2026-07-01", "2026-07-31"}},
+			// Not the whole of July: a range that is exactly one of the
+			// chart's buckets is a pick, and the chart stays whole — see
+			// chartpick_test.go.
+			"period": {Op: query.Between, Values: []any{"2026-07-01", "2026-07-30"}},
 		},
 	}, customer("c-1"))
 

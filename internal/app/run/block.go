@@ -52,6 +52,8 @@ type Block struct {
 	Points []Point `json:"points,omitempty"`
 	XAxis  *Axis   `json:"xAxis,omitempty"`
 	YAxis  *Axis   `json:"yAxis,omitempty"`
+	// Picks are the report filters a click on this chart sets, in a browser.
+	Picks []ChartPick `json:"picks,omitempty"`
 	// Map is every layer a map block draws.
 	Map *GeoMap `json:"map,omitempty"`
 	// Tracks is one entry per measure of a combo chart.

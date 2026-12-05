@@ -3,6 +3,7 @@ import { svg, n } from '../svg'
 import { bar, canvas, fit, label, measure, sized, type Measure } from '../frame'
 import { thin, TICK_PX } from '../axes'
 import { chartPanel, host, hue, nothing } from '../chart'
+import { stands } from '../drill'
 import { withTips, type Tips } from '../tip'
 
 const LABEL_PX = 12
@@ -62,6 +63,7 @@ function draw(width: number, rows: Bullet[], axis: Axis, bands: number[], m: Mea
       d: bar(Math.min(x(0), x(r.value)), mid - 4, Math.max(Math.abs(x(r.value) - x(0)), 2), 8, r.value < 0 ? 'left' : 'right', 2) })
     path.style.fill = hue(0)
     tips.bind(path, r.label, `${r.formatted} of ${r.targetFormatted} · ${share(r)}`)
+    stands(path, r.label)
     marks.append(path, svg('line', { class: 'target', part: 'target',
       x1: n(x(r.target)), x2: n(x(r.target)), y1: n(top + 2), y2: n(top + ROW - 14) }))
     const at = x0 + span + GAP

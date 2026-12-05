@@ -4,6 +4,7 @@ import { cartesian, type Cartesian } from '../axes'
 import { bar, measure, sized } from '../frame'
 import { chartPanel, host, hue, nothing, PLOT_HEIGHT } from '../chart'
 import { legend } from '../legend'
+import { stands } from '../drill'
 import { withTips, type Tips } from '../tip'
 
 /**
@@ -70,6 +71,7 @@ function columns(c: Cartesian, bars: Track[], scale: (t: Track) => Axis, tips: T
       })
       path.style.fill = hue(t.slot)
       tips.bind(path, `${t.label} · ${v.label}`, v.formatted)
+      stands(path, v.label)
       c.marks.append(path)
     })
   })
@@ -88,7 +90,10 @@ function line(c: Cartesian, t: Track, a: Axis, tips: Tips) {
     const dot = svg('circle', { class: 'point', cx: n(x), cy: n(y), r: 4 })
     dot.style.fill = hue(t.slot)
     const v = t.bars[i]
-    if (v) tips.bind(dot, `${t.label} · ${v.label}`, v.formatted)
+    if (v) {
+      tips.bind(dot, `${t.label} · ${v.label}`, v.formatted)
+      stands(dot, v.label)
+    }
     c.marks.append(dot)
   })
 }

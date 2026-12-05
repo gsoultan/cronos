@@ -5,6 +5,7 @@ import { measure, sized, uid } from '../frame'
 import { chartPanel, host, hue, nothing, PLOT_HEIGHT } from '../chart'
 import { legend } from '../legend'
 import { withTips, type Tips } from '../tip'
+import { stands } from '../drill'
 
 /** Past this many points a series is a line, not a line of dots. */
 const MARKED = 24
@@ -41,7 +42,7 @@ export function lineBlock(b: ChartBlock, area: boolean): HTMLElement {
       const base = [...floors]
       const top = g.bars.map((bar, i) => (b.stacked ? (floors[i] = (floors[i] ?? 0) + bar.value) : bar.value))
       series(c, g, top.map((v, i) => [xs[i] ?? 0, c.y(v)]), area, b.stacked ? base : null, buckets.length,
-        c.y(Math.max(y.min, 0)))
+        c.y(Math.max(y.min, 0)), !!b.groups)
       return top
     })
     crosshair(c, xs, groups, tops, buckets, tips)
@@ -57,7 +58,7 @@ export function lineBlock(b: ChartBlock, area: boolean): HTMLElement {
 
 /** One series: its band or fade, its line, and its dots while they count. */
 function series(c: Cartesian, g: Group, pts: [number, number][], area: boolean,
-  floors: number[] | null, count: number, zero: number) {
+  floors: number[] | null, count: number, zero: number, split: boolean) {
   const colour = hue(g.slot)
   if (area) {
     // Down to the stack below, or to nothing — which is the axis' floor
@@ -74,11 +75,11 @@ function series(c: Cartesian, g: Group, pts: [number, number][], area: boolean,
   line.style.stroke = colour
   c.marks.append(line)
   if (count > MARKED) return
-  for (const [x, y] of pts) {
+  pts.forEach(([x, y], i) => {
     const dot = svg('circle', { class: 'point', cx: n(x), cy: n(y), r: 3.5 })
     dot.style.fill = colour
-    c.marks.append(dot)
-  }
+    c.marks.append(stands(dot, g.bars[i]?.label, split ? g.label : undefined))
+  })
 }
 
 /** A vertical fade in a series' colour, from the line down to nothing. */
@@ -122,6 +123,9 @@ function crosshair(c: Cartesian, xs: number[], groups: Group[], tops: number[][]
     rule.setAttribute('x1', at)
     rule.setAttribute('x2', at)
     rule.setAttribute('visibility', 'visible')
+    // What a click here means: the category under the rule.
+    const under = buckets[i]
+    if (under) stands(hit, under.label)
     focus.replaceChildren(...groups.flatMap((g, k) => {
       const v = tops[k]?.[i]
       if (v === undefined) return []

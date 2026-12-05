@@ -22,6 +22,18 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Click a chart to filter the report.** In a browser, a click (or Enter) on
+a bar, slice, point, cell or band opens a small menu: "Filter to Mar 2026",
+"Filter to Europe". Picking one sets the report filter bound to that field, so
+every block it reaches narrows, and the chart stays whole with that mark
+highlighted and the rest dimmed. Clicking it again offers "Clear filter". A
+text field sets a `string` or `enum` filter. A date at month, quarter or year
+grain, or a calendar's day, sets the `date` filter to that bucket's first and
+last day. Nothing has to be declared, because the filters' `bind` already says
+it. A chart with no filter bound to what it groups by looks and behaves as
+before. Embedding hosts hear about it as the same `cronos:filter` event a map
+click sends. The embed bundle grows by 1.6 KB gzip, to 38.3 KB.
+
 **Four business reports in the demo.** `demo/seed.sql` adds a year of an
 invented outdoor-gear company — orders, a wholesale pipeline, a management
 ledger against budget, support tickets and a staff roster — and
