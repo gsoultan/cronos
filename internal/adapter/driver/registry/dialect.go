@@ -26,27 +26,35 @@ func dialectFor(driver string) (query.Dialect, error) {
 }
 
 /*
-sqlDriver maps a datasource's driver to the database/sql name registered by
-whichever package the binary imported.
+SQLDriver maps a datasource's driver to the database/sql name it is opened
+with.
 
-`postgres` is the name the format uses, the documentation uses and every
-operator writing a definition will use. pgx registers itself as `pgx`, and
-without this a datasource with `driver: postgres` fails to open with "unknown
-driver (forgotten import?)" — which reads like a build problem and is a naming
-one. The definition store has always done this mapping; datasources never did,
-and nothing caught it because every fixture in the repository is SQLite.
+Every source database cronos reads goes through caduceus
+(github.com/gsoultan/caduceus) where caduceus speaks it: Postgres, MySQL and
+MariaDB, and SQL Server. Another driver is registered only for what caduceus
+does not cover — SQLite (modernc.org/sqlite), and DuckDB for federation. So the
+name in a definition says which database, and this says which driver: the two
+are not the same word, and a definition never has to know which package the
+binary imported.
+
+`pgx` and `mssql` are accepted as the names older definitions used. `pgx` was
+the Postgres driver's own registration before caduceus; `mssql` is what most
+people type for SQL Server. Both mean the same database as the canonical name,
+so both open through the same driver rather than failing with "unknown driver
+(forgotten import?)", which reads like a build problem and is a naming one.
+
+Exported because boot opens the configured CRONOS_DSN database with it too:
+that is a source database as much as a defined one, and a second mapping is
+how the two would drift onto different drivers.
 */
-func sqlDriver(driver string) string {
+func SQLDriver(driver string) string {
 	switch driver {
-	case "postgres":
-		return "pgx"
-	case "mssql":
-		// Both names are in use — "mssql" is what most people type and what
-		// the older driver registered as; "sqlserver" is what this one does.
-		// Accepting both and mapping here beats a definition that fails to
-		// open with "unknown driver" for having used the wrong one of two
-		// names for the same product.
-		return "sqlserver"
+	case "postgres", "pgx":
+		return "caduceus"
+	case "mysql":
+		return "caduceus-mysql"
+	case "sqlserver", "mssql":
+		return "caduceus-sqlserver"
 	}
 	return driver
 }
