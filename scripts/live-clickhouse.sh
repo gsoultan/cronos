@@ -23,6 +23,7 @@ cd "$(dirname "$0")/.."
 
 PORT=8843; API="http://localhost:$PORT"
 DBPORT=19000
+HTTPPORT=18123
 PASSWORD='A-Strong-Passw0rd!'
 work=$(mktemp -d)
 
@@ -41,12 +42,24 @@ command -v podman >/dev/null 2>&1 || { echo "skipped: needs podman for a ClickHo
 curl -s -o /dev/null --max-time 1 "$API/" 2>/dev/null && die "something is already listening on $PORT"
 
 DSN="clickhouse://default:${PASSWORD}@127.0.0.1:${DBPORT}/erp"
-sql() { podman exec cronos-clickhouse clickhouse-client --password "$PASSWORD" -d erp --multiquery -q "$1"; }
+# Over the HTTP interface from here, not clickhouse-client inside the container:
+# rootless podman, which is what CI runs, refuses `podman exec` into this image
+# with "crun: cannot setresgid to 0", and the server answered fine all along.
+# One request per statement, because the HTTP interface takes one at a time.
+sql() {
+	local stmt out=""
+	while IFS= read -r -d ';' stmt || [ -n "$stmt" ]; do
+		[ -z "${stmt//[[:space:]]/}" ] && continue
+		out+=$(curl -sS --fail-with-body --max-time 10 -u "default:$PASSWORD" \
+			--data-binary "$stmt" "http://127.0.0.1:$HTTPPORT/?database=erp") || return 1
+	done <<<"$1"
+	printf '%s\n' "$out"
+}
 
 say "ClickHouse"
 started_db=yes
 podman rm -f cronos-clickhouse >/dev/null 2>&1 || true
-podman run -d --name cronos-clickhouse -p "$DBPORT:9000" \
+podman run -d --name cronos-clickhouse -p "$DBPORT:9000" -p "$HTTPPORT:8123" \
 	-e CLICKHOUSE_PASSWORD="$PASSWORD" -e CLICKHOUSE_DB=erp \
 	docker.io/clickhouse/clickhouse-server:latest >/dev/null
 for _ in $(seq 1 120); do sql 'SELECT 1' >/dev/null 2>&1 && break; sleep 1; done
