@@ -157,7 +157,9 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
     datasets.find((d) => d.name === b.dataset) ?? dataset!
   const ready = values.name.trim() !== '' && !!dataset && blocks.length > 0
 
-  function add(kind: TileKind) {
+  /* A suggestion arrives with its fields already chosen, laid over the
+     kind's own defaults below. */
+  function add(kind: TileKind, chosen?: Partial<Tile>) {
     const preset = PALETTE.find((p) => p.kind === kind)!
     const visible = fields.filter((f) => !f.hidden)
     const block: Tile = {
@@ -208,6 +210,7 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
         : undefined,
       columns: kind === 'table' ? visible.slice(0, 5).map((f) => f.name) : undefined,
       ...(kind === 'pivot' ? pivotAxes(visible) : {}),
+      ...chosen,
     }
     setBlocks((bs) => [...bs, block])
     setSelectedId(block.id)   // new blocks open their settings, so nothing is a mystery
@@ -289,7 +292,7 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
 
       {/* -- Editor --------------------------------------------------------- */}
       <div className="flex min-h-0 flex-1 gap-3 max-lg:flex-col">
-        {dataset && <BlockPalette onAdd={add} />}
+        {dataset && <BlockPalette onAdd={add} fields={fields} />}
 
         <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-surface p-1">
           {dataset ? (
