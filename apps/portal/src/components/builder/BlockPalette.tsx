@@ -111,9 +111,9 @@ export function BlockPalette({ onAdd, fields = [] }: Props) {
 
   return (
     <div data-testid="block-palette"
-      className="flex shrink-0 flex-col gap-3 max-lg:overflow-x-auto lg:min-h-0 lg:w-[236px]">
+      className="flex shrink-0 flex-col gap-3 max-lg:overflow-x-auto lg:min-h-0 lg:w-[168px]">
       <input type="search" value={query} onChange={(e) => setQuery(e.currentTarget.value)}
-        placeholder="Find a chart: trend, share…" aria-label="Find a block"
+        placeholder="Find: trend, share…" aria-label="Find a block"
         className="h-9 w-full shrink-0 rounded-md border border-line bg-surface px-3 text-small
                    text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none" />
 
@@ -125,14 +125,14 @@ export function BlockPalette({ onAdd, fields = [] }: Props) {
             <div className="grid gap-1.5">
               {suggestions.map((s) => (
                 <button key={s.kind} type="button" onClick={() => onAdd(s.kind, s.seed)}
-                  className="flex cursor-pointer items-center gap-2 rounded-md border
+                  className="flex cursor-pointer items-center gap-1.5 rounded-md border
                              border-accent-wash bg-accent-wash/30 p-1.5 text-left
                              hover:border-accent">
-                  <span className="grid h-8 w-12 shrink-0 place-items-center rounded bg-surface">
-                    <KindThumb kind={s.kind} className="h-7 w-11" />
+                  <span className="grid h-7 w-9 shrink-0 place-items-center rounded bg-surface">
+                    <KindThumb kind={s.kind} className="h-6 w-8" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-caption font-semibold text-ink">{s.title}</span>
+                    <span className="line-clamp-2 text-micro leading-tight font-semibold text-ink">{s.title}</span>
                     <span className="block truncate text-micro text-ink-secondary">{s.why}</span>
                   </span>
                 </button>
@@ -181,8 +181,8 @@ function Tile({ entry: p, onAdd }: { entry: PaletteEntry; onAdd: Props['onAdd'] 
           className="flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-md border
                      border-line bg-surface px-1 pt-1 pb-1.5 text-ink hover:border-accent
                      hover:bg-accent-wash/40 focus-visible:border-accent max-lg:w-24 max-lg:shrink-0">
-          <span className="grid h-11 w-full place-items-center rounded bg-sunken">
-            <KindThumb kind={p.kind} className="h-9 w-16" />
+          <span className="grid h-10 w-full place-items-center rounded bg-sunken">
+            <KindThumb kind={p.kind} className="h-8 w-14" />
           </span>
           <span className="max-w-full truncate text-caption font-medium">{short(p.label)}</span>
         </button>
