@@ -55,33 +55,43 @@ func NewPreview(drafts Drafting, projects Projects, a Principals, log *slog.Logg
 // can be checked — on the render allowance, since it is a render.
 func mountPreview(mux *http.ServeMux, d Deps, author Principals, limited func(http.Handler) http.Handler) {
 	if drafts, ok := d.Publish.(Drafting); ok {
-		mux.Handle("/v1/preview", limited(NewPreview(drafts, d.Projects, author, d.Log)))
+		preview := NewPreview(drafts, d.Projects, author, d.Log)
+		mux.Handle("/v1/preview", limited(preview))
+		mux.Handle("/v1/preview/document", limited(PreviewDocument{preview}))
 	}
 }
 
 // ServeHTTP handles POST /v1/preview.
 func (p *Preview) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if pr, req, ok := p.read(w, r); ok {
+		p.draw(w, r, pr, req)
+	}
+}
+
+// read admits the caller and decodes the draft, answering for itself when
+// either fails. Both of a draft's renderings ask the same of who asks.
+func (p *Preview) read(w http.ResponseWriter, r *http.Request) (principal.Principal, previewRequest, bool) {
+	var req previewRequest
 	pr, ok := p.auth.Principal(r)
 	if !ok {
 		fail(w, http.StatusUnauthorized, "Not authorised.")
-		return
+		return pr, req, false
 	}
 	if !pr.CanEdit() {
 		fail(w, http.StatusForbidden, "You may not draft reports in this project.")
-		return
+		return pr, req, false
 	}
 	if r.Method != http.MethodPost {
 		fail(w, http.StatusMethodNotAllowed, "Not a method this endpoint takes.")
-		return
+		return pr, req, false
 	}
-	var req previewRequest
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxDefinition+maxBody))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
 		fail(w, http.StatusBadRequest, "The request could not be read.")
-		return
+		return pr, req, false
 	}
-	p.draw(w, r, pr, req)
+	return pr, req, true
 }
 
 // draw checks the draft and renders it in the caller's project.

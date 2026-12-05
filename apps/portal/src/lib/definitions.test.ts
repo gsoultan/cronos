@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import {
   blockInput, connectionFor, dataset, dataSource, passwordSecret, readDataset, readDataSource,
-  readReport, readSchedule, report, schedule, tileOf, withCarry, type SourceInput,
+  paperOf, readReport, readSchedule, report, schedule, tileOf, withCarry, type SourceInput,
 } from './definitions'
 import type { Field, Param } from './types'
 import { relayer } from './maps'
@@ -1261,4 +1261,25 @@ test("a paginated output's letterhead and footer survive the round trip", () => 
   const saved = report(back.input)
   expect(saved).toContain('template: letterhead')
   expect(saved).toContain('Page {{ .page }} of {{ .pages }}')
+})
+
+/* The PDF preview prints the canvas's own blocks. A report that already
+   prints keeps its own output — its name, page and letterhead — so the
+   preview is that document and not a stand-in for it. */
+test('a report on paper is its blocks in a paginated output', () => {
+  const base = {
+    name: 'Invoices', slug: 'invoices', dataset: 'invoices',
+    blocks: [{ kind: 'table', title: 'Lines', columns: ['id', 'total'] }],
+  }
+  const fresh = readReport(paperOf(base)).input
+  expect(fresh.output?.renderer).toBe('paginated')
+  expect(fresh.blocks.map((b) => b.kind)).toEqual(['table'])
+
+  const statement = readReport(paperOf({
+    ...base,
+    output: { name: 'statement', renderer: 'paginated', page: { size: 'letter' }, header: { text: 'Acme' } },
+  })).input
+  expect(statement.output).toMatchObject({
+    name: 'statement', renderer: 'paginated', page: { size: 'letter' }, header: { text: 'Acme' },
+  })
 })

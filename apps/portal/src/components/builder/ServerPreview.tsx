@@ -64,7 +64,7 @@ function Refused({ title, message }: { title: string; message: string }) {
 }
 
 /** The value, once it has stopped changing for ms. The first one at once. */
-function useSettled<T>(value: T, ms: number): T {
+export function useSettled<T>(value: T, ms: number): T {
   const [settled, setSettled] = useState(value)
   useEffect(() => {
     const t = setTimeout(() => setSettled(value), ms)
