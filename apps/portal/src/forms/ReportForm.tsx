@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { blockInput, report, tileOf, withCarry, type Loaded, type ReportInput } from '../lib/definitions'
 import { usePublish } from '../lib/usePublish'
 import { PublishError } from '../components/form/PublishError'
@@ -7,7 +7,10 @@ import { useForm, useStore } from '@tanstack/react-form'
 import { Button, SegmentedControl, Select, Textarea, TextInput } from '@mantine/core'
 import { Field, fieldError } from '../components/form/Field'
 import { IdentifierField } from '../components/form/IdentifierField'
-import { BlockPalette, PALETTE } from '../components/builder/BlockPalette'
+import { PALETTE } from '../components/builder/BlockPalette'
+import { BuildPanel, type BuildTab } from '../components/builder/BuildPanel'
+import { record, redo, start, undo, type History } from '../lib/history'
+import { forField } from '../lib/suggest'
 import { FiltersEditor } from '../components/builder/FiltersEditor'
 import { LayoutCanvas } from '../components/builder/LayoutCanvas'
 import { BlockInspector } from '../components/builder/BlockInspector'
@@ -76,7 +79,14 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
      read two invented ones for as long as the portal talked to nothing. */
   const { datasets } = useDatasets()
 
-  const [blocks, setBlocks] = useState<Tile[]>(() => tiles(stored?.blocks ?? []))
+  /* The blocks, with every change kept so it can be taken back. A change is
+     recorded under a tag — the block and the setting — so a burst of typing
+     in one field is one step back rather than one a letter. */
+  const [history, setHistory] = useState<History<Tile[]>>(() => start(tiles(stored?.blocks ?? [])))
+  const blocks = history.present
+  const setBlocks = (next: Tile[] | ((bs: Tile[]) => Tile[]), tag = '') =>
+    setHistory((h) => record(h, typeof next === 'function' ? next(h.present) : next, tag))
+  const [buildTab, setBuildTab] = useState<BuildTab>('add')
   /* Seeded from the stored report. These were neither written nor read before,
      so a reopened report showed none of its own filters — and a save relied on
      the carry-over to keep them, which meant they could be read but never
@@ -171,7 +181,34 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
   }
 
   const patch = (p: Partial<Tile>) =>
-    setBlocks((bs) => bs.map((b) => (b.id === selectedId ? { ...b, ...p } : b)))
+    setBlocks((bs) => bs.map((b) => (b.id === selectedId ? { ...b, ...p } : b)),
+      `${selectedId}:${Object.keys(p).join(',')}`)
+
+  /* ⌘Z and ⇧⌘Z (Ctrl on the rest), except in a text box, which has its own. */
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return
+      const el = document.activeElement
+      if (el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA'].includes(el.tagName))) return
+      e.preventDefault()
+      setHistory((h) => (e.shiftKey ? redo(h) : undo(h)))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  /* The end-of-canvas button opens the way in: the Add tab, its search. */
+  function addHere() {
+    setBuildTab('add')
+    requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[aria-label="Find a block"]')?.focus())
+  }
+
+  function dropField(name: string) {
+    const f = fields.find((x) => x.name === name)
+    if (!f) return
+    const s = forField(f, fields)
+    add(s.kind, s.seed)
+  }
 
   function applyTemplate(t: Template) {
     if (!dataset) return
@@ -216,6 +253,15 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
           </span>
         )}
 
+        {dataset && (
+          <div className="flex items-center gap-0.5" aria-label="History">
+            <HistoryButton label="Undo" keys="⌘Z" disabled={history.past.length === 0}
+              onClick={() => setHistory(undo)}>↶</HistoryButton>
+            <HistoryButton label="Redo" keys="⇧⌘Z" disabled={history.future.length === 0}
+              onClick={() => setHistory(redo)}>↷</HistoryButton>
+          </div>
+        )}
+
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <span className="text-small text-ink-secondary max-sm:hidden">
             {ready ? `${blocks.length} block${blocks.length === 1 ? '' : 's'}`
@@ -251,13 +297,16 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
 
       {/* -- Editor --------------------------------------------------------- */}
       <div className={`min-h-0 flex-1 gap-3 max-lg:flex-col ${showing ? 'hidden' : 'flex'}`}>
-        {dataset && <BlockPalette onAdd={add} fields={fields} />}
+        {dataset && (
+          <BuildPanel onAdd={add} fields={fields} blocks={blocks} selectedId={selectedId}
+            onSelect={setSelectedId} tab={buildTab} onTab={setBuildTab} />
+        )}
 
         <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-surface p-1">
           {dataset ? (
             <LayoutCanvas blocks={blocks} dataset={dataset} datasetFor={datasetFor}
               selectedId={selectedId} onSelect={setSelectedId} onChange={setBlocks}
-              onApplyTemplate={applyTemplate} />
+              onApplyTemplate={applyTemplate} onAddHere={addHere} onDropField={dropField} />
           ) : (
             <div className="grid h-full place-items-center px-6 text-center">
               <p className="max-w-[40ch] text-small text-ink-secondary">
@@ -360,5 +409,19 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
       <UnmodelledWarning paths={initial?.drops} />
       <PublishError message={publishError} />
     </form>
+  )
+}
+
+function HistoryButton({ label, keys, disabled, onClick, children }: {
+  label: string; keys: string; disabled: boolean; onClick: () => void; children: string
+}) {
+  return (
+    <button type="button" aria-label={label} title={`${label} (${keys})`} disabled={disabled}
+      onClick={onClick} data-testid={`history-${label.toLowerCase()}`}
+      className="grid size-8 cursor-pointer place-items-center rounded-md text-lead text-ink-secondary
+                 hover:bg-hover hover:text-ink disabled:cursor-default disabled:opacity-30
+                 disabled:hover:bg-transparent">
+      {children}
+    </button>
   )
 }

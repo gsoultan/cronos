@@ -56,3 +56,27 @@ export function suggest(fields: Field[]): Suggestion[] {
   })
   return out.slice(0, 3)
 }
+
+/**
+ * The block one field makes on its own, for the Fields list: a measure is a
+ * headline number, a date is that number's trend by month, anything else is
+ * that number by it. What a person means when they drag "Region" onto a page.
+ */
+export function forField(field: Field, fields: Field[]): Suggestion {
+  const label = field.label || field.name
+  const measure = fields.find((f) => !f.hidden && f.role === 'measure')
+  const m = measure ? measure.label || measure.name : ''
+  if (field.role === 'measure' || !measure) {
+    return { kind: 'stat', title: label, why: 'A number', seed: { title: label, field: field.role === 'measure' ? field.name : undefined, groupBy: undefined } }
+  }
+  if (field.type === 'date') {
+    return {
+      kind: 'line', title: `${m} over time`, why: 'A line by month',
+      seed: { title: `${m} by month`, field: measure.name, groupBy: field.name, grain: 'month' },
+    }
+  }
+  return {
+    kind: 'bar', title: `${m} by ${label.toLowerCase()}`, why: 'A bar each',
+    seed: { title: `${m} by ${label.toLowerCase()}`, field: measure.name, groupBy: field.name },
+  }
+}
