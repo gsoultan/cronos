@@ -77,6 +77,16 @@ export interface SourceInput {
    */
   passwordInUrl?: boolean
   /**
+   * The secret the connection string reads its username from.
+   *
+   * The server seals a username as it seals a password: a connection string
+   * that arrives with `report:` in it is stored reading `${secret:<name>_user}`
+   * instead. Read back so the form can say the username is kept rather than
+   * show the reference as one, and so a string rebuilt from new parts keeps
+   * reading it. `user` is then empty — typing one replaces it.
+   */
+  userSecret?: string
+  /**
    * The stored connection string's options — `?sslmode=require` — read back so
    * that a string rebuilt from new parts keeps them. A move to a new host is
    * not a decision to stop encrypting the connection.
@@ -183,7 +193,10 @@ export function dataSource(input: SourceInput): string {
  * server encodes it there.
  */
 function dsn(driver: string, input: SourceInput): string {
-  const user = input.user || 'cronos'
+  // A typed username wins; the server seals it on save. Otherwise the one the
+  // stored string reads, read the way a username sits in each grammar.
+  const user = input.user
+    || (input.userSecret ? reference(input.userSecret, driver !== 'mysql') : 'cronos')
   const host = input.host || 'localhost'
   const secret = passwordSecret(input)
   const db = input.database ?? ''
@@ -905,6 +918,7 @@ export function readDataSource(text: string): Loaded<SourceInput> {
       // overwrite it.
       dsn: connection || undefined,
       ...passwordReference(connection),
+      ...userReference(connection),
       maxRows: num(limits.maxRows),
       statementTimeout: str(limits.statementTimeout) || undefined,
       ...parseDsn(connection),
@@ -922,10 +936,31 @@ export function readDataSource(text: string): Loaded<SourceInput> {
  * would store a password nothing opens.
  */
 function passwordReference(connection: string): Pick<SourceInput, 'passwordSecret' | 'passwordInUrl'> {
-  const m = /^(?:[a-z][a-z0-9+.-]*:\/\/)?[^:@/]*:(.*)@(?:tcp\(|[^@]*$)/i.exec(connection)
-  const name = m ? referenced(m[1]) : undefined
+  const { text, unmask } = masked(connection)
+  const m = /^(?:[a-z][a-z0-9+.-]*:\/\/)?[^:@/]*:(.*)@(?:tcp\(|[^@]*$)/i.exec(text)
+  const written = unmask(m?.[1] ?? '')
+  const name = m ? referenced(written) : undefined
   if (!name) return {}
-  return { passwordSecret: name, passwordInUrl: /\|url\}\s*$/.test(m?.[1] ?? '') }
+  return { passwordSecret: name, passwordInUrl: /\|url\}\s*$/.test(written) }
+}
+
+/** The secret a connection string's username names, when it names one. */
+function userReference(connection: string): Pick<SourceInput, 'userSecret'> {
+  const { text, unmask } = masked(connection)
+  const m = /^(?:[a-z][a-z0-9+.-]*:\/\/)?([^:@/]*)(?::.*)?@(?:tcp\(|[^@]*$)/i.exec(text)
+  const name = m ? referenced(unmask(m[1] ?? '')) : undefined
+  return name ? { userSecret: name } : {}
+}
+
+/**
+ * A connection string with each `${secret:…}` swapped for a token with no
+ * `:`, `@` or `/` in it, and the way back. A reference has a colon of its own,
+ * and every pattern here reads the first colon as the end of the username.
+ */
+function masked(connection: string): { text: string; unmask: (s: string) => string } {
+  const refs: string[] = []
+  const text = connection.replace(/\$\{secret:[^}]*\}/g, (m) => `\uE000${refs.push(m) - 1}\uE000`)
+  return { text, unmask: (s) => s.replace(/\uE000(\d+)\uE000/g, (_, i: string) => refs[Number(i)] ?? '') }
 }
 
 /**
@@ -935,6 +970,17 @@ function passwordReference(connection: string): Pick<SourceInput, 'passwordSecre
  * of the query kept.
  */
 function parseDsn(connection: string): Partial<SourceInput> {
+  const { text, unmask } = masked(connection)
+  const out = parseMasked(text)
+  for (const k of ['host', 'database', 'dsnOptions'] as const) {
+    if (out[k] !== undefined) out[k] = unmask(out[k])
+  }
+  // A username that is a reference is not one to show; userReference has it.
+  out.user = out.user === undefined || referenced(unmask(out.user)) ? undefined : unmask(out.user)
+  return out
+}
+
+function parseMasked(connection: string): Partial<SourceInput> {
   const mysql = /^([^:@/]*)(?::.*)?@tcp\(([^:)]*)(?::(\d+))?\)\/([^?]*)(\?.*)?$/.exec(connection)
   if (mysql) {
     return {

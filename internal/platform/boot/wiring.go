@@ -285,7 +285,7 @@ records store. Without it, connecting a datasource through the portal stored a
 definition the process had no connection to.
 */
 func publishing(store publish.Store, repo *file.Repository, records *sqlstore.Store,
-	engines *sources, channels []string, log *slog.Logger) *publish.Service {
+	engines *sources, keeper publish.Keeper, channels []string, log *slog.Logger) *publish.Service {
 	view := live{sources: engines, log: log}
 	if records != nil {
 		view.repo = repo
@@ -300,6 +300,9 @@ func publishing(store publish.Store, repo *file.Repository, records *sqlstore.St
 		// refused by the person who typed it, rather than by the burst at the
 		// hour it fires.
 		WithChannels(channels).
+		// And so a username or password written into a connection string is
+		// sealed in the project's vault instead of stored as it arrived.
+		WithKeeper(keeper).
 		WithLive(view)
 }
 
