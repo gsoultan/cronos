@@ -56,26 +56,20 @@ import (
 	"github.com/gsoultan/cronos/internal/platform/token"
 
 	/*
-	   Source databases go through caduceus, and only caduceus, wherever it
-	   speaks the database: Postgres, MySQL and MariaDB, SQL Server.
-	   registry.SQLDriver maps a definition's `driver:` to the names these
-	   register — caduceus, caduceus-mysql, caduceus-sqlserver. Pure Go and
-	   standard library only, so the three cost no cgo and add nothing to the
-	   module graph beyond caduceus itself.
+	   Every database cronos connects to goes through caduceus, and only
+	   caduceus, wherever it speaks the database: Postgres, MySQL and MariaDB,
+	   SQL Server and ClickHouse — the sources reports read and the definition
+	   store alike. registry.SQLDriver maps a definition's `driver:` to the
+	   names these register. Pure Go and standard library only, so the four
+	   cost no cgo and add nothing to the module graph beyond caduceus itself.
 
 	   SQLite stays on modernc.org/sqlite and DuckDB on its own driver behind a
 	   build tag, because caduceus has no driver for either.
 	*/
+	_ "github.com/gsoultan/caduceus/clickhouse/stdlib"
 	_ "github.com/gsoultan/caduceus/mssql/stdlib"
 	_ "github.com/gsoultan/caduceus/mysql/stdlib"
 	_ "github.com/gsoultan/caduceus/stdlib"
-	/*
-	   pgx is the definition store's driver, not a datasource's: the store is
-	   cronos's own database, and the swap to caduceus covered the databases
-	   cronos reads reports from. A datasource that says `driver: pgx` opens
-	   through caduceus like one that says `postgres`.
-	*/
-	_ "github.com/jackc/pgx/v5/stdlib"
 	_ "modernc.org/sqlite"
 )
 

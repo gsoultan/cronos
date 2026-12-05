@@ -21,11 +21,12 @@ func TestEverySourceDriverIsRegistered(t *testing.T) {
 	t.Parallel()
 
 	for name, want := range map[string]string{
-		"postgres":  "caduceus",
-		"pgx":       "caduceus",
-		"mysql":     "caduceus-mysql",
-		"sqlserver": "caduceus-sqlserver",
-		"mssql":     "caduceus-sqlserver",
+		"postgres":   "caduceus",
+		"pgx":        "caduceus",
+		"mysql":      "caduceus-mysql",
+		"sqlserver":  "caduceus-sqlserver",
+		"mssql":      "caduceus-sqlserver",
+		"clickhouse": "caduceus-clickhouse",
 		// caduceus has no SQLite driver, so this one is not caduceus.
 		"sqlite": "sqlite",
 	} {

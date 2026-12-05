@@ -21,6 +21,8 @@ func dialectFor(driver string) (query.Dialect, error) {
 		return query.MySQL{}, nil
 	case "sqlserver", "mssql":
 		return query.SQLServer{}, nil
+	case "clickhouse":
+		return query.ClickHouse{}, nil
 	}
 	return nil, fmt.Errorf("registry: no dialect for driver %q", driver)
 }
@@ -31,7 +33,7 @@ with.
 
 Every source database cronos reads goes through caduceus
 (github.com/gsoultan/caduceus) where caduceus speaks it: Postgres, MySQL and
-MariaDB, and SQL Server. Another driver is registered only for what caduceus
+MariaDB, SQL Server, and ClickHouse. Another driver is registered only for what caduceus
 does not cover — SQLite (modernc.org/sqlite), and DuckDB for federation. So the
 name in a definition says which database, and this says which driver: the two
 are not the same word, and a definition never has to know which package the
@@ -55,6 +57,8 @@ func SQLDriver(driver string) string {
 		return "caduceus-mysql"
 	case "sqlserver", "mssql":
 		return "caduceus-sqlserver"
+	case "clickhouse":
+		return "caduceus-clickhouse"
 	}
 	return driver
 }

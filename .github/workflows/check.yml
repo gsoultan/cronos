@@ -347,6 +347,11 @@ jobs:
       - name: a report against Postgres
         run: ./scripts/live-postgres.sh
 
+      # ClickHouse through caduceus's native-protocol driver, including the
+      # histogram and box plot SQL, which counts in UInt64.
+      - name: a report against ClickHouse
+        run: ./scripts/live-clickhouse.sh
+
   live-sso:
     name: live checks (sso)
     runs-on: ubuntu-latest

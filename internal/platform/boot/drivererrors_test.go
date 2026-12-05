@@ -81,8 +81,7 @@ func TestNoDriverPutsThePasswordInItsError(t *testing.T) {
 			t.Parallel()
 
 			// Open and Ping both, because which one refuses varies by driver:
-			// pgx defers parsing to the first connection, go-mssqldb does it
-			// in Open. Whichever speaks, it is the sentence the browser gets.
+			// some parse in Open, others not until the first connection. Whichever speaks, it is the sentence the browser gets.
 			db, err := sql.Open(registry.SQLDriver(c.driver), c.dsn)
 			if err != nil {
 				assertQuiet(t, "Open", err, pw)

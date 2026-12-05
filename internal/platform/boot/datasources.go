@@ -108,6 +108,8 @@ func dialectFor(driver string) (query.Dialect, error) {
 		return query.MySQL{}, nil
 	case "sqlserver", "mssql":
 		return query.SQLServer{}, nil
+	case "clickhouse":
+		return query.ClickHouse{}, nil
 	}
 	return nil, fmt.Errorf("cronosd: no dialect for driver %q", driver)
 }
