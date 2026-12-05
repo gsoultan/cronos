@@ -303,6 +303,8 @@ function field(f: Field): Yaml {
     // save at all.
     aggregate: f.role === 'measure' ? 'sum' : undefined,
     format: f.format === 'preformatted' ? undefined : f.format,
+    currency: f.format === 'currency' ? f.currency || undefined : undefined,
+    decimals: f.decimals,
   }
 }
 
@@ -385,16 +387,25 @@ export interface ReportBlockInput {
   bands?: number[]
   /** About how many bins a histogram cuts. */
   bins?: number
+  /** Lines across a chart's value scale. */
+  references?: { value?: number; stat?: string; label?: string }[]
   /** A stat's number over time. */
   trend?: { field: string; grain?: string; better?: string }
   series?: string
   /** A pivot's rows' grain, when they are dates. */
   seriesGrain?: string
   stacked?: boolean | 'percent'
+  /** A chart split by series drawn as small multiples. */
+  facet?: boolean
+  /** A timeline's line at the present day. */
+  today?: boolean
   /** A plot's horizontal measure. */
   xField?: string
   /** A bubble's radius measure. */
   sizeField?: string
+  /** A timeline's dates. */
+  startField?: string
+  endField?: string
   /**
    * The builder's own type rather than a copy of it. The copy lagged: it had
    * no `region` or `simplify`, so opening a map that set either and saving it
@@ -402,6 +413,12 @@ export interface ReportBlockInput {
    */
   map?: TileMap
   columns?: string[]
+  /** A table's columns that draw a data bar behind their figures. */
+  bars?: string[]
+  /** A pivot across dates draws each row's line beside its name. */
+  sparkline?: boolean
+  /** A pivot's cells shaded on the heatmap ramp. */
+  shade?: boolean
   pageSize?: number
   /** Narrows this block alone, as SQL the server compiles. */
   filter?: string
@@ -421,11 +438,13 @@ export function tileOf(b: ReportBlockInput): Omit<Tile, 'id' | 'span'> {
     kind: b.kind as TileKind, title: b.title ?? '', dataset: b.dataset,
     field: b.field, groupBy: b.groupBy, grain: b.grain,
     aggregate: b.aggregate as Tile['aggregate'],
-    series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked,
+    series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked, facet: b.facet, today: b.today,
     xField: b.xField, sizeField: b.sizeField, map: b.map,
+    startField: b.startField, endField: b.endField,
     metrics: b.metrics as Tile['metrics'], target: b.target as Tile['target'],
     bands: b.bands, bins: b.bins, trend: b.trend as Tile['trend'],
-    columns: b.columns, filter: b.filter,
+    references: b.references as Tile['references'],
+    columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter,
     sort: b.sort?.map((k) => ({ field: k.field, dir: k.dir as 'asc' | 'desc' | undefined })),
   }
 }
@@ -437,10 +456,12 @@ export function blockInput(b: Tile): ReportBlockInput {
   return {
     kind: b.kind, title: b.title, dataset: b.dataset,
     field: b.field, groupBy: b.groupBy, grain: b.grain, aggregate: b.aggregate,
-    series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked,
+    series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked, facet: b.facet, today: b.today,
     xField: b.xField, sizeField: b.sizeField, map: b.map,
+    startField: b.startField, endField: b.endField,
     metrics: b.metrics, target: b.target, bands: b.bands, bins: b.bins, trend: b.trend,
-    columns: b.columns, filter: b.filter, sort: b.sort,
+    references: b.references,
+    columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter, sort: b.sort,
   }
 }
 
@@ -497,17 +518,23 @@ const CHARTS: Record<string, string> = {
   combo: 'combo', funnel: 'funnel', waterfall: 'waterfall',
   heatmap: 'heatmap', gauge: 'gauge', treemap: 'treemap',
   radar: 'radar', bullet: 'bullet', histogram: 'histogram', boxplot: 'boxplot',
-  sankey: 'sankey', sunburst: 'sunburst', calendar: 'calendar',
+  sankey: 'sankey', sunburst: 'sunburst', calendar: 'calendar', pareto: 'pareto', timeline: 'timeline',
+  dumbbell: 'dumbbell',
 }
 
 /** The chart types whose horizontal axis is a measure rather than a bucket. */
 const PLOTTED = new Set(['scatter', 'bubble'])
 
 /** The chart types that read a list of measures rather than one. */
-const METERED = new Set(['combo', 'funnel'])
+const METERED = new Set(['combo', 'funnel', 'dumbbell'])
 
 /** The chart types read against a target. */
 const TARGETED = new Set(['gauge', 'bullet'])
+/** The charts a series can split into small multiples. */
+const FACETED = new Set(['line', 'area', 'column'])
+/** The charts with a value scale a reference line can cross, as the server
+ *  has them. */
+const REFERENCED = new Set(['line', 'area', 'column', 'combo', 'waterfall', 'boxplot', 'scatter', 'bubble', 'pareto'])
 
 /**
  * The filter bar, or nothing when the report has none.
@@ -554,12 +581,19 @@ function block(b: ReportBlockInput): Yaml {
       trend: b.trend?.field
         ? { field: b.trend.field, grain: b.trend.grain ?? 'month', better: b.trend.better || undefined }
         : undefined,
+      // A fixed target of nothing is one nothing is a share of, which the
+      // server refuses; the form starts one there, so it is not written yet.
+      target: b.target?.value === 0 ? undefined : targetOf(b.target),
     })
   }
   if (b.kind === 'table') {
     return narrowed({
       kind: 'table', dataset: reads, title: b.title,
       columns: b.columns ?? [], pageSize: b.pageSize || undefined,
+      // Only the bars of columns still on the table: a column taken off it
+      // would leave a bar the server refuses as naming nothing it shows.
+      bars: b.bars?.filter((f) => b.columns?.includes(f)).length
+        ? b.bars.filter((f) => b.columns?.includes(f)) : undefined,
     })
   }
   if (b.kind === 'pivot') {
@@ -572,6 +606,9 @@ function block(b: ReportBlockInput): Yaml {
       pivot: {
         rows: { field: b.series, grain: b.seriesGrain || undefined },
         columns: { field: b.groupBy, grain: b.grain || undefined },
+        // Across dates only, which is what the server accepts it on.
+        sparkline: b.sparkline && b.grain ? true : undefined,
+        shade: b.shade || undefined,
       },
     }
   }
@@ -588,12 +625,19 @@ function block(b: ReportBlockInput): Yaml {
       target: TARGETED.has(chart) ? targetOf(b.target) : undefined,
       bands: chart === 'bullet' && b.bands?.length ? b.bands : undefined,
       bins: chart === 'histogram' && b.bins ? b.bins : undefined,
+      references: REFERENCED.has(chart) && b.references?.length ? b.references : undefined,
       series: b.series ? { field: b.series } : undefined,
       stacked: b.stacked || undefined,
+      // Small multiples split by the series, which a stack adds up instead:
+      // the server refuses both, so the stack wins in the file.
+      facet: b.facet && b.series && !b.stacked && FACETED.has(chart) ? true : undefined,
       size: chart === 'bubble' && b.sizeField
         ? { field: b.sizeField, aggregate: b.aggregate ?? 'sum' }
         : undefined,
       map: chart === 'map' ? mapSpec(b.map) : undefined,
+      start: chart === 'timeline' && b.startField ? { field: b.startField } : undefined,
+      end: chart === 'timeline' && b.endField ? { field: b.endField } : undefined,
+      today: chart === 'timeline' && b.today ? true : undefined,
     })
   }
   return narrowed({ kind: b.kind, dataset: reads, title: b.title, text: b.title })
@@ -614,7 +658,7 @@ function xOf(chart: string, b: ReportBlockInput): Yaml {
   if (chart === 'histogram') return b.xField ? { field: b.xField } : undefined
   if (staged(chart, b) || chart === 'gauge' || !b.groupBy) return undefined
   // A calendar's cells are days whatever its x says, so it says nothing.
-  return { field: b.groupBy, grain: PLOTTED.has(chart) || chart === 'calendar' ? undefined : b.grain || undefined }
+  return { field: b.groupBy, grain: PLOTTED.has(chart) || chart === 'calendar' || chart === 'timeline' ? undefined : b.grain || undefined }
 }
 
 /**
@@ -624,7 +668,8 @@ function xOf(chart: string, b: ReportBlockInput): Yaml {
  * names a measure to fold over each bin.
  */
 function yOf(chart: string, b: ReportBlockInput): Yaml {
-  if (chart === 'combo' || staged(chart, b)) return undefined
+  // A timeline's bars are as long as their dates: it reads no measure.
+  if (chart === 'combo' || chart === 'dumbbell' || chart === 'timeline' || staged(chart, b)) return undefined
   if (chart === 'boxplot') return { field: b.field }
   if (chart === 'histogram' && !b.field) return undefined
   return { field: b.field, aggregate: b.aggregate ?? 'sum' }
@@ -1109,6 +1154,7 @@ function readBlock(v: Yaml): ReportBlockInput {
             better: str(asMap(b.trend).better) || undefined,
           }
         : undefined,
+      target: b.target ? readTarget(asMap(b.target)) : undefined,
     }
   }
   if (kind === 'table') {
@@ -1116,6 +1162,7 @@ function readBlock(v: Yaml): ReportBlockInput {
       ...narrowing,
       kind, title: str(b.title), dataset: str(b.dataset) || undefined,
       columns: asList(b.columns).map(str), pageSize: num(b.pageSize),
+      bars: b.bars ? asList(b.bars).map(str) : undefined,
     }
   }
   if (kind === 'pivot') {
@@ -1128,6 +1175,8 @@ function readBlock(v: Yaml): ReportBlockInput {
       field: str(value.field), aggregate: str(value.aggregate) || undefined,
       series: str(rows.field) || undefined, seriesGrain: str(rows.grain) || undefined,
       groupBy: str(columns.field) || undefined, grain: str(columns.grain) || undefined,
+      sparkline: asMap(b.pivot).sparkline === true || undefined,
+      shade: asMap(b.pivot).shade === true || undefined,
     }
   }
   if (kind === 'chart') {
@@ -1146,9 +1195,22 @@ function readBlock(v: Yaml): ReportBlockInput {
       field: str(y.field), aggregate: str(y.aggregate) || undefined,
       series: str(asMap(b.series).field) || undefined,
       stacked: b.stacked === true ? true : b.stacked === 'percent' ? 'percent' : undefined,
+      facet: b.facet === true || undefined,
+      today: chart === 'timeline' && b.today === true ? true : undefined,
       xField: (chart === 'histogram' ? str(x.field) : str(asMap(b.xValue).field)) || undefined,
       bins: chart === 'histogram' ? num(b.bins) : undefined,
+      references: REFERENCED.has(chart) && asList(b.references).length
+        ? asList(b.references).map((raw) => {
+          const r = asMap(raw)
+          return {
+            value: num(r.value), stat: (str(r.stat) || undefined) as 'avg' | undefined,
+            label: str(r.label) || undefined,
+          }
+        })
+        : undefined,
       sizeField: str(asMap(b.size).field) || undefined,
+      startField: str(asMap(b.start).field) || undefined,
+      endField: str(asMap(b.end).field) || undefined,
       metrics: asList(b.metrics).map((raw) => {
         const metric = asMap(raw)
         return {

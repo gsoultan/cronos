@@ -37,6 +37,8 @@ func (b Builder) chartSQL(ds definition.Dataset, blk definition.Block, inner str
 		return b.rangeSQL(ds, blk, inner)
 	case blk.Chart == definition.BoxplotChart:
 		return b.boxSQL(ds, blk, inner)
+	case blk.Chart == definition.TimelineChart:
+		return b.timelineSQL(ds, blk, inner)
 	case blk.Chart == definition.CalendarChart:
 		// A calendar's cells are days, whether or not its x says so.
 		blk.X.Grain = "day"
@@ -206,6 +208,41 @@ func (b Builder) plotSQL(ds definition.Dataset, blk definition.Block, inner stri
 	return b.wrap(sel, inner, blk, group, b.order(ds, blk, len(group)))
 }
 
+// timelineSQL reads each category of x with the earliest start and the
+// latest end of its rows — a project that is several tasks is one bar from
+// the first to start to the last to finish — and its series, which colours
+// it. In order of starting, the order a plan is read in, unless the author
+// sorted it otherwise.
+func (b Builder) timelineSQL(ds definition.Dataset, blk definition.Block, inner string) (string, error) {
+	label, err := column(ds, blk.X.Field)
+	if err != nil {
+		return "", err
+	}
+	start, err := column(ds, blk.Start.Field)
+	if err != nil {
+		return "", err
+	}
+	end, err := column(ds, blk.End.Field)
+	if err != nil {
+		return "", err
+	}
+	sel := []string{label + " AS label", "MIN(" + start + ") AS start", "MAX(" + end + ") AS finish"}
+	group := []string{label}
+	if blk.Series.Field != "" {
+		s, err := column(ds, blk.Series.Field)
+		if err != nil {
+			return "", err
+		}
+		sel = append(sel, s+" AS series")
+		group = append(group, s)
+	}
+	order := orderedBy{sql: "\nORDER BY 2, 3, 1"}
+	if len(blk.Sort) > 0 {
+		order = b.order(ds, blk, len(group))
+	}
+	return b.wrap(sel, inner, blk, group, order)
+}
+
 // measure renders one MeasureRef as its aggregate applied to its column.
 func (b Builder) measure(ds definition.Dataset, m definition.MeasureRef) (string, error) {
 	fn, err := aggregateOf(ds, m)
@@ -261,7 +298,9 @@ type orderedBy struct {
 //
 // A funnel and a treemap are read largest-first — a funnel because that is what
 // makes it a funnel, and a treemap because the squarified layout it feeds wants
-// its rectangles in descending order. Everything else reads along its buckets,
+// its rectangles in descending order — and a Pareto chart, whose running share
+// is only the few that make most of the whole when added up that way.
+// Everything else reads along its buckets,
 // which for a date is chronological and for a waterfall is the sequence the
 // running total accumulates in.
 func (b Builder) order(ds definition.Dataset, blk definition.Block, groups int) orderedBy {
@@ -269,7 +308,12 @@ func (b Builder) order(ds definition.Dataset, blk definition.Block, groups int) 
 		sql, err := orderBy(ds, blk.Sort)
 		return orderedBy{sql: sql, err: err}
 	}
-	if blk.Chart.Ordinal() && groups > 0 {
+	if blk.Chart == definition.DumbbellChart && groups > 0 {
+		// Largest where it ended first: the second metric, after the row's
+		// name, is what a before and after is read for.
+		return orderedBy{sql: fmt.Sprintf("\nORDER BY %d DESC", groups+2)}
+	}
+	if blk.Chart.Ranked() && groups > 0 {
 		// By the value, which is the column after the grouping expressions.
 		// An ordinal, because an aggregate repeated in ORDER BY is a second
 		// place for it to drift out of step with the SELECT.

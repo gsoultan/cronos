@@ -96,12 +96,28 @@ spec:
           series: {field: department}
           y: {field: spend, aggregate: sum}
 
+        # What the year's spend is buying: each initiative from its first
+        # phase to its last, coloured by how it stands; a one-day item, such
+        # as a board review, is a milestone.
+        - kind: chart
+          chart: timeline
+          dataset: initiatives
+          title: The change programme
+          x: {field: initiative}
+          start: {field: starts_on}
+          end: {field: ends_on}
+          series: {field: status}
+          # A line at today, so what is late and what is still to come read
+          # against the calendar rather than the reader's own date.
+          today: true
+
         - kind: pivot
           title: P&L by month
           value: {field: actual, aggregate: sum}
           pivot:
             rows: {field: line}
             columns: {field: period, grain: month}
+            sparkline: true
 
     # The pack that goes to the board: two pages, landscape.
     - name: pdf
@@ -138,12 +154,24 @@ spec:
           filter: line_no >= 3
           x: {field: line}
           y: {field: spend, aggregate: sum}
+        - kind: chart
+          chart: timeline
+          dataset: initiatives
+          title: The change programme
+          x: {field: initiative}
+          start: {field: starts_on}
+          end: {field: ends_on}
+          series: {field: status}
+          # A line at today, so what is late and what is still to come read
+          # against the calendar rather than the reader's own date.
+          today: true
         - kind: pivot
           title: P&L by month
           value: {field: actual, aggregate: sum}
           pivot:
             rows: {field: line}
             columns: {field: period, grain: month}
+            sparkline: true
 
     - name: xlsx
       renderer: spreadsheet
