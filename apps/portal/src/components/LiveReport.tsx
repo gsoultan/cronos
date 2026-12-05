@@ -1,6 +1,6 @@
 import { StatTile } from './StatTile'
 import { ServerChart } from './ServerChart'
-import { DataTable } from './DataTable'
+import { DataTable, type ColumnMarks } from './DataTable'
 import { Panel } from './Panel'
 import { EmptyState } from './EmptyState'
 import type { ReportBlock, ReportView } from '../lib/api'
@@ -74,7 +74,9 @@ export function LiveReport({ view, applied = [], mapView, filter }: {
         <div className="grid min-w-0 gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),min(320px,100%)))]">
           {stats.map((b, i) => (
             <div key={b.title + i}>
-              <StatTile label={b.title} value={b.value ?? '—'} hero={i === 0} />
+              <StatTile label={b.title} value={b.value ?? '—'} hero={i === 0}
+                goal={b.kind === 'stat' ? b.goal : undefined}
+                trend={b.kind === 'stat' && (b.trend?.length ?? 0) > 1 ? b.trend?.map((t) => t.value) : undefined} />
               <Unaffected block={b} view={view} applied={applied} />
             </div>
           ))}
@@ -116,7 +118,9 @@ export function rowsOf(blocks: ReportBlock[]): ReportBlock[][] {
   // The row still taking blocks, or none — a table closes it and opens nothing.
   let open: ReportBlock[] | null = null
   for (const b of blocks) {
-    if (b.kind === 'table') {
+    // Small multiples are a row of charts already, and halved they are
+    // stacked one above another — a column of panels, not a row of them.
+    if (b.kind === 'table' || (b.kind === 'chart' && b.facets)) {
       out.push([b])
       open = null
     } else if (open) {
@@ -168,7 +172,8 @@ function Block({ block, view, applied, mapView, filter }: {
       <div>
         <Panel title={block.title} flush
           meta={<span>{(block.total ?? block.rows.length).toLocaleString('en')} rows</span>}>
-          <DataTable fields={fieldsOf(block)} rows={rowObjects(block)} height={420} />
+          <DataTable fields={fieldsOf(block)} rows={rowObjects(block)} height={420}
+            marks={marksOf(block)} />
         </Panel>
         <Unaffected block={block} view={view} applied={applied} />
       </div>
@@ -246,6 +251,15 @@ function fieldsOf(block: TableBlock): Field[] {
     role: c.align === 'right' ? 'measure' : 'dimension',
     format: 'preformatted',
   })) as Field[]
+}
+
+/** The data bars and sparklines the engine sent, keyed to the fields. */
+export function marksOf(block: TableBlock): Record<string, ColumnMarks> {
+  const out: Record<string, ColumnMarks> = {}
+  ;(block.columns ?? []).forEach((c, i) => {
+    if (c.bars || c.spark || c.shades) out[`c${i}`] = { bars: c.bars, spark: c.spark, shades: c.shades }
+  })
+  return out
 }
 
 /** Rows arrive as arrays; the table wants objects keyed to the fields. */

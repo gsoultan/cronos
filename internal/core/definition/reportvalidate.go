@@ -139,6 +139,9 @@ func (b Block) validateShape(output string, i int) error {
 	if b.Trend != nil && b.Kind != StatBlock {
 		return fmt.Errorf("%w: %s %s %d has a trend, which only a stat draws", ErrInvalid, output, b.Kind, i)
 	}
+	if len(b.Bars) > 0 && b.Kind != TableBlock {
+		return fmt.Errorf("%w: %s %s %d has bars:, which only a table draws", ErrInvalid, output, b.Kind, i)
+	}
 	if b.Pivot != nil && b.Kind != PivotBlock {
 		return fmt.Errorf("%w: %s %s %d has a pivot:, which only a pivot reads — set kind: pivot",
 			ErrInvalid, output, b.Kind, i)
@@ -147,6 +150,11 @@ func (b Block) validateShape(output string, i int) error {
 	case StatBlock:
 		if b.Value.Field == "" {
 			return fmt.Errorf("%w: %s stat %d measures no field", ErrInvalid, output, i)
+		}
+		if b.Target.Set() {
+			if err := b.Target.validate(output, i, "stat"); err != nil {
+				return err
+			}
 		}
 		if b.Trend != nil {
 			return b.Trend.validate(output, i)
@@ -157,6 +165,7 @@ func (b Block) validateShape(output string, i int) error {
 		if len(b.Columns) == 0 {
 			return fmt.Errorf("%w: %s table %d lists no columns", ErrInvalid, output, i)
 		}
+		return b.validateBars(output, i)
 	case PivotBlock:
 		return b.validatePivot(output, i)
 	case TextBlock:
@@ -176,6 +185,12 @@ func (b Block) validateChart(output string, i int) error {
 	if err := b.validateChartFields(output, i); err != nil {
 		return err
 	}
+	if err := b.validateFacet(output, i); err != nil {
+		return err
+	}
+	if err := b.validateReferences(output, i); err != nil {
+		return err
+	}
 	switch {
 	case b.Chart.Geographic():
 		return b.validateMap(output, i)
@@ -187,12 +202,17 @@ func (b Block) validateChart(output string, i int) error {
 		return b.validateBullet(output, i)
 	case b.Chart.Distributes():
 		return b.validateSpread(output, i)
+	case b.Chart == TimelineChart:
+		return b.validateTimeline(output, i)
 	case len(b.Metrics) > 0:
 		return b.validateMetrics(output, i)
 	}
 	if b.Chart.Metered() && b.Chart == ComboChart {
 		return fmt.Errorf("%w: %s chart %d is a combo, which draws a list of metrics — "+
 			"set metrics rather than y", ErrInvalid, output, i)
+	}
+	if b.Chart == DumbbellChart {
+		return b.validateDumbbell(output, i)
 	}
 	if b.X.Field == "" || b.Y.Field == "" {
 		return fmt.Errorf("%w: %s chart %d needs both x and y", ErrInvalid, output, i)
@@ -235,6 +255,11 @@ func (b Block) validateChartFields(output string, i int) error {
 	case b.Target.Set() && !b.Chart.Targeted():
 		return fmt.Errorf("%w: %s chart %d sets a target, which only a gauge or a bullet "+
 			"chart reads", ErrInvalid, output, i)
+	case b.Today && b.Chart != TimelineChart:
+		return fmt.Errorf("%w: %s chart %d draws today, which only a timeline does", ErrInvalid, output, i)
+	case (b.Start.Field != "" || b.End.Field != "") && b.Chart != TimelineChart:
+		return fmt.Errorf("%w: %s chart %d sets a start or an end, which only a timeline "+
+			"reads", ErrInvalid, output, i)
 	case len(b.Bands) > 0 && b.Chart != BulletChart:
 		return fmt.Errorf("%w: %s chart %d sets bands, which shade a bullet chart's track "+
 			"and a %s chart has none", ErrInvalid, output, i, b.Chart)
@@ -294,6 +319,9 @@ func (b Block) validateMetrics(output string, i int) error {
 		return fmt.Errorf("%w: %s chart %d sets both y and metrics", ErrInvalid, output, i)
 	}
 	mixes := b.Chart.Mixes()
+	if b.Chart == DumbbellChart {
+		return b.validateDumbbell(output, i)
+	}
 	if mixes && len(b.Metrics) < 2 {
 		return fmt.Errorf("%w: %s chart %d is a combo, which is two or more measures drawn "+
 			"together — with one it is whichever chart that measure asked for",
