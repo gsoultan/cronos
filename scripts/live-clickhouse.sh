@@ -50,7 +50,16 @@ podman run -d --name cronos-clickhouse -p "$DBPORT:9000" \
 	-e CLICKHOUSE_PASSWORD="$PASSWORD" -e CLICKHOUSE_DB=erp \
 	docker.io/clickhouse/clickhouse-server:latest >/dev/null
 for _ in $(seq 1 120); do sql 'SELECT 1' >/dev/null 2>&1 && break; sleep 1; done
-sql 'SELECT 1' >/dev/null 2>&1 || die "ClickHouse never started answering"
+if ! sql 'SELECT 1' >/dev/null 2>&1; then
+	# What it was doing, rather than only that it did not answer: the
+	# container's state, its last words, and what asking it says.
+	printf '  the container is: %s\n' "$(podman inspect -f '{{.State.Status}} {{.State.ExitCode}}' cronos-clickhouse 2>&1)" >&2
+	printf '  and last said:\n' >&2
+	podman logs --tail 30 cronos-clickhouse 2>&1 | sed 's/^/    /' >&2
+	printf '  and asking it a question says:\n' >&2
+	sql 'SELECT 1' 2>&1 | sed 's/^/    /' >&2
+	die "ClickHouse never started answering"
+fi
 ok "running and answering"
 
 # Three months, so a month bucket has something to be wrong about, and Decimal
