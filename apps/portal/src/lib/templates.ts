@@ -1,4 +1,5 @@
-import type { Dataset, Tile } from './types'
+import type { Dataset, Tile, TileKind } from './types'
+import { build } from './blocks'
 
 export interface Template {
   id: string
@@ -13,6 +14,16 @@ const visible = (d: Dataset) => d.fields.filter((f) => !f.hidden)
 const measure = (d: Dataset) => visible(d).find((f) => f.role === 'measure')?.name
 const dimension = (d: Dataset) => visible(d).find((f) => f.role === 'dimension')?.name
 const dateField = (d: Dataset) => visible(d).find((f) => f.type === 'date')?.name ?? dimension(d)
+const isDate = (d: Dataset) => visible(d).some((f) => f.type === 'date')
+const measures = (d: Dataset) => visible(d).filter((f) => f.role === 'measure')
+/** A category: a dimension that is not a date, which is what a ranking ranks. */
+const category = (d: Dataset) =>
+  visible(d).find((f) => f.role === 'dimension' && f.type !== 'date')?.name ?? dimension(d)
+
+/** A block of a kind, seeded as the palette would, with what the template says on top. */
+const block = (d: Dataset, kind: TileKind, title: string, over: Partial<Tile> = {}): Omit<Tile, 'id'> =>
+  ({ ...build(kind, title, d.fields), ...over })
+const label = (d: Dataset, name?: string) => d.fields.find((f) => f.name === name)?.label ?? name ?? ''
 
 /**
  * Starting points, not types.
@@ -28,16 +39,61 @@ export const TEMPLATES: Template[] = [
   {
     id: 'dashboard',
     label: 'Dashboard',
-    hint: 'Headline numbers and charts, for a screen',
+    hint: 'Headline numbers, the trend by month, and the breakdown by category',
     icon: '▦',
     outputs: ['interactive'],
+    build: (d) => {
+      const ms = measures(d)
+      const stats = [0, 1, 2, 3].map((i) => {
+        const m = ms[i] ?? ms[0]
+        const fold = ms[i] ? 'sum' : (['avg', 'count', 'max'] as const)[i - ms.length] ?? 'sum'
+        return block(d, 'stat', ms[i] ? m?.label ?? 'Total' : `${{ avg: 'Average', count: 'Count', max: 'Highest', sum: 'Total' }[fold]}`,
+          { field: m?.name, aggregate: fold })
+      })
+      return [
+        ...stats,
+        block(d, 'line', 'Trend', { groupBy: dateField(d), grain: isDate(d) ? 'month' : undefined }),
+        block(d, 'column', `By ${label(d, category(d)).toLowerCase()}`, { groupBy: category(d) }),
+      ]
+    },
+  },
+  {
+    id: 'ranking',
+    label: 'Ranking',
+    hint: 'Who or what leads: the top items, their share, and the long tail',
+    icon: '☰',
+    outputs: ['interactive'],
     build: (d) => [
-      { kind: 'stat', title: 'Total', span: 3, field: measure(d), aggregate: 'sum' },
-      { kind: 'stat', title: 'Average', span: 3, field: measure(d), aggregate: 'avg' },
-      { kind: 'stat', title: 'Count', span: 3, field: measure(d), aggregate: 'count' },
-      { kind: 'stat', title: 'Highest', span: 3, field: measure(d), aggregate: 'max' },
-      { kind: 'bar', title: 'By month', span: 6, field: measure(d), groupBy: dateField(d), aggregate: 'sum' },
-      { kind: 'line', title: 'Trend', span: 6, field: measure(d), groupBy: dateField(d), aggregate: 'sum' },
+      block(d, 'stat', 'Total', { span: 6 }),
+      block(d, 'stat', 'Count', { span: 6, aggregate: 'count' }),
+      block(d, 'pareto', 'The few that make most of it', { groupBy: category(d), span: 12 }),
+      block(d, 'bar', 'Ranked', { groupBy: category(d) }),
+      block(d, 'donut', 'Share', { groupBy: category(d), span: 6 }),
+    ],
+  },
+  {
+    id: 'target',
+    label: 'Against target',
+    hint: 'Each figure against its goal, and where the gap is',
+    icon: '◔',
+    outputs: ['interactive'],
+    build: (d) => [
+      block(d, 'gauge', 'Against target', { span: 6 }),
+      block(d, 'stat', 'Total', { span: 6 }),
+      block(d, 'bullet', 'Each against its target', { groupBy: category(d) }),
+      block(d, 'dumbbell', 'From one to the other', { groupBy: category(d) }),
+    ],
+  },
+  {
+    id: 'breakdown',
+    label: 'Breakdown',
+    hint: 'Rows by columns with totals, and where the most is',
+    icon: '▧',
+    outputs: ['interactive', 'xlsx'],
+    build: (d) => [
+      block(d, 'treemap', 'What it is made of', { groupBy: category(d), span: 6 }),
+      block(d, 'heatmap', 'Where it is concentrated', { span: 6 }),
+      block(d, 'pivot', 'In detail'),
     ],
   },
   {

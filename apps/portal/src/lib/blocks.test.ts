@@ -42,6 +42,10 @@ group('switching a block to another kind', () => {
     expect(alternatives({ ...tile('bar'), groupBy: 'channel' }, fields)).not.toContain('bar')
   })
 
+  test('a dumbbell opens with the two measures it runs between', () => {
+    expect(tile('dumbbell').metrics?.map((m) => m.field)).toEqual(['revenue', 'cost'])
+  })
+
   test('a timeline opens between two dates', () => {
     expect(tile('timeline')).toMatchObject({ startField: 'ordered', endField: 'shipped' })
   })
