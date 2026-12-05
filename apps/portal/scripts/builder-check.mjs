@@ -45,7 +45,9 @@ ok('inspector shows report settings with nothing selected',
 
 await p.click('button[aria-label="Add Number"]')
 ok('adding a block selects it',
-  await until(() => p.locator('[data-testid=inspector] h2:has-text("Block")').isVisible(), true))
+  await until(() => p.locator('[data-testid=block-kind]:has-text("Number")').isVisible(), true))
+ok('a selected block says what it shows',
+  (await p.locator('[data-testid=block-summary]').innerText()).length > 10)
 
 for (const b2 of ['Add Bar chart', 'Add Table']) {
   await p.click(`button[aria-label="${b2}"]`); await p.waitForTimeout(200)
@@ -65,6 +67,7 @@ await p.click('[data-testid=layout-canvas] > div >> nth=1')
 const widthOf = async () =>
   Math.round((await p.locator('[data-testid=layout-canvas] > div').nth(1).boundingBox()).width)
 const w1 = await widthOf()
+await p.click('[data-testid=inspector-look]')
 await p.click('[role=radio][title="Full"]')
 await until(async () => (await widthOf()) !== w1, true)
 const w2 = await widthOf()
