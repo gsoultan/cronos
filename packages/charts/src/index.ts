@@ -8,11 +8,14 @@ import { boxplotBlock } from './blocks/boxplot'
 import { sankeyBlock } from './blocks/sankey'
 import { sunburstBlock } from './blocks/sunburst'
 import { calendarBlock } from './blocks/calendar'
+import { facetsBlock } from './blocks/facets'
 import { lineBlock } from './blocks/line'
 import { pieBlock } from './blocks/pie'
 import { scatterBlock } from './blocks/scatter'
 import { mapBlock } from './blocks/map'
 import { comboBlock } from './blocks/combo'
+import { timelineBlock } from './blocks/timeline'
+import { dumbbellBlock } from './blocks/dumbbell'
 import { funnelBlock } from './blocks/funnel'
 import { waterfallBlock } from './blocks/waterfall'
 import { heatmapBlock } from './blocks/heatmap'
@@ -64,6 +67,9 @@ export function drawChart(b: ChartBlock, opts: DrawOptions = {}): HTMLElement {
 }
 
 function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
+  if (b.facets && (b.groups?.length ?? 0) > 1 && ['line', 'area', 'column'].includes(b.chart)) {
+    return facetsBlock(b)
+  }
   switch (b.chart) {
     case 'bar':
       return barBlock(b)
@@ -83,6 +89,9 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
     case 'map':
       return mapBlock(b, opts)
     case 'combo':
+    // A Pareto chart is a combo the engine worked out: columns largest
+    // first, and their running share as a line on a scale to 100%.
+    case 'pareto':
       return comboBlock(b)
     case 'funnel':
       return funnelBlock(b)
@@ -108,6 +117,10 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return sunburstBlock(b)
     case 'calendar':
       return calendarBlock(b)
+    case 'timeline':
+      return timelineBlock(b)
+    case 'dumbbell':
+      return dumbbellBlock(b)
     default:
       return unsupported(`${b.chart} charts need a newer viewer`)
   }
@@ -119,8 +132,8 @@ export { unaffectedNote } from './coverage'
 export { el, fill } from './dom'
 export { css, documentCss, LAYER } from './styles'
 export type {
-  Arc, Axis, Bar, Bin, Block, Bounds, Box, Bullet, Cell, Day, Sankey, SankeyLink, SankeyNode, Cells, ChartBlock, Coverage, Credit, Delta, DrawOptions,
+  Arc, Axis, Bar, Bin, Block, Bounds, Box, Bullet, Cell, Day, Sankey, SankeyLink, SankeyNode, Cells, ChartBlock, Coverage, Credit, Delta, DrawOptions, Goal,
   ChartPick, FilterDef, FilterValues, FrameMark, Frames, Gauge, GeoMap, Group, LegendStop, MapArea, MapDetail, MapKey, MapPick,
-  MapViewAsk, MapViewer, Marker, MarkRows, RowsAsk, RowsReader, Drill, Point, Rect, ReportPayload, Shape, Stage, StatBlock, Step, TableBlock,
+  MapViewAsk, MapViewer, Marker, MarkRows, RowsAsk, RowsReader, Drill, Point, Rect, RefLine, ReportPayload, Shape, Span, Stage, StatBlock, Step, TableBlock, TableColumn,
   TextBlock, Tick, Tiles, Track,
 } from './types'

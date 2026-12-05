@@ -37,7 +37,20 @@ export interface StatBlock {
   delta?: Delta
   /** The number per period, oldest first, when the stat has a trend. */
   trend?: Bar[]
+  /** The figure against its target, when the stat has one. */
+  goal?: Goal
   coverage?: Coverage
+}
+
+/** A stat's figure against what it is meant to reach. */
+export interface Goal {
+  label: string
+  /** The target, formatted. */
+  value: string
+  /** The figure over the target: 0.79 is 79% of the way, past 1 is past it. */
+  share: number
+  /** The share as words: "79%". */
+  said: string
 }
 
 /** One point of a chart that draws a single series. */
@@ -149,6 +162,17 @@ export interface Sankey {
 
 /** One row of a bullet chart: a category's value and the target it is read
  *  against, each formatted by the engine that knew the unit. */
+/** A dumbbell chart's row: where a category ran from and where it ran to. */
+export interface Dumbbell {
+  label: string
+  from: number
+  to: number
+  fromSaid: string
+  toSaid: string
+  /** The difference, signed, in the second metric's format. */
+  change: string
+}
+
 export interface Bullet {
   label: string
   value: number
@@ -534,6 +558,8 @@ export interface Rect {
 }
 
 export interface ChartBlock {
+  /** Draw the groups as small multiples, a small chart each on the one scale. */
+  facets?: boolean
   kind: 'chart'
   /** Which chart. A new type here is not a new block kind. */
   chart: string
@@ -572,6 +598,10 @@ export interface ChartBlock {
   /** A bullet chart's rows, read along `xAxis`, and the fractions of each
    *  row's target its track is shaded at. */
   bullets?: Bullet[]
+  /** A dumbbell chart's rows, read along `xAxis`, and the names of the two
+   *  metrics, the one each row runs from first. */
+  dumbbells?: Dumbbell[]
+  ends?: string[]
   bands?: number[]
   /** A histogram's bins, read along `xAxis`; a box plot's boxes, one a
    *  category, read against `yAxis`. */
@@ -580,13 +610,41 @@ export interface ChartBlock {
   sankey?: Sankey
   /** A calendar's days, in date order. */
   days?: Day[]
+  /** A timeline's bars, read along `xAxis`, which is in days. */
+  spans?: Span[]
+  /** The present day across a timeline, in days, when its calendar reaches it. */
+  today?: RefLine
+  /** Lines across the value scale — a target, an average — read against
+   *  `yAxis`, which the engine widened to reach each of them. */
+  references?: RefLine[]
   coverage?: Coverage
+}
+
+/** A reference line: what it is called, its value, and that value written
+ *  in the measure's format. */
+export interface RefLine {
+  label: string
+  value: number
+  formatted: string
+}
+
+export interface TableColumn {
+  label: string
+  align?: 'left' | 'right'
+  /** A data bar per row, -1 to 1 of the column's largest, drawn behind the
+   *  figure. Worked out by the server, which has the largest. */
+  bars?: number[]
+  /** A small line per row, its points 0 to 1 up the cell, each row against
+   *  its own range. The cells of this column are empty. */
+  spark?: number[][]
+  /** Each row's step on the heatmap ramp, from 0, or -1 for a plain cell. */
+  shades?: number[]
 }
 
 export interface TableBlock {
   kind: 'table'
   title: string
-  columns: { label: string; align?: 'left' | 'right' }[]
+  columns: TableColumn[]
   rows: string[][]
   /** Total matching rows, which may exceed the page returned. */
   total?: number
@@ -625,3 +683,18 @@ export interface ReportPayload {
 
 /** What a host page sets to narrow the report. */
 export type FilterValues = Record<string, { op: string; values: unknown[] }>
+
+/** A timeline's bar: what it is, the days it runs between (since 1970, on
+ *  `xAxis`), its dates as read, and the whole of it for a tooltip. */
+export interface Span {
+  label: string
+  series?: string
+  slot: number
+  from: number
+  to: number
+  start: string
+  end: string
+  said: string
+  /** Starts and ends on one day: drawn as a point on it, not a bar. */
+  milestone?: boolean
+}

@@ -22,7 +22,7 @@ const MARKED = 24
  * An area fades toward its floor, so a second series behind it still shows
  * through; stacked, each band is solid and sits on the ones below it.
  */
-export function lineBlock(b: ChartBlock, area: boolean): HTMLElement {
+export function lineBlock(b: ChartBlock, area: boolean, height = PLOT_HEIGHT): HTMLElement {
   const panel = chartPanel(b.title)
   const y = b.yAxis
   const groups: Group[] = b.groups ?? [{ label: b.title, slot: 0, bars: b.series ?? [] }]
@@ -34,7 +34,7 @@ export function lineBlock(b: ChartBlock, area: boolean): HTMLElement {
   const shown = groups.map(() => true)
   let entered = false
   const draw = (width: number) => {
-    const c = cartesian({ width, height: PLOT_HEIGHT, m: measure(at), y, categories: buckets.map((x) => x.label) })
+    const c = cartesian({ width, height, m: measure(at), y, categories: buckets.map((x) => x.label), references: b.references })
     const xs = buckets.map((_, i) => c.band(i).x + c.band(i).w / 2)
     const floors = buckets.map(() => 0)
     const tops = groups.map((g, k) => {
@@ -45,7 +45,10 @@ export function lineBlock(b: ChartBlock, area: boolean): HTMLElement {
         c.y(Math.max(y.min, 0)), !!b.groups)
       return top
     })
-    crosshair(c, xs, groups, tops, buckets, tips)
+    // A small multiple is one series' chart, so its crosshair stands for that
+    // series as well as the category under it.
+    crosshair(c, xs, groups, tops, buckets, tips, b.groups && groups.length === 1 ? groups[0]?.label : undefined)
+    c.nameReferences()
     if (!entered) c.svg.classList.add('enter')
     entered = true
     at.replaceChildren(c.svg)
@@ -107,7 +110,8 @@ function trace(points: [number, number][]): string {
  * has no area to hover, and the question a line chart is asked is "what was
  * every series then", not "what was this dot".
  */
-function crosshair(c: Cartesian, xs: number[], groups: Group[], tops: number[][], buckets: Bar[], tips: Tips) {
+function crosshair(c: Cartesian, xs: number[], groups: Group[], tops: number[][], buckets: Bar[], tips: Tips,
+  only?: string) {
   const { x, y, w, h } = c.plot
   const rule = svg('line', { class: 'rule', x1: 0, x2: 0, y1: y, y2: n(y + h), visibility: 'hidden' })
   const focus = svg('g', { class: 'focus' })
@@ -125,7 +129,7 @@ function crosshair(c: Cartesian, xs: number[], groups: Group[], tops: number[][]
     rule.setAttribute('visibility', 'visible')
     // What a click here means: the category under the rule.
     const under = buckets[i]
-    if (under) stands(hit, under.label)
+    if (under) stands(hit, under.label, only)
     focus.replaceChildren(...groups.flatMap((g, k) => {
       const v = tops[k]?.[i]
       if (v === undefined) return []

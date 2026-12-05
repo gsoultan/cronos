@@ -16,6 +16,8 @@ type Block struct {
 	// period against the one before.
 	Trend []Bar  `json:"trend,omitempty"`
 	Delta *Delta `json:"delta,omitempty"`
+	// Goal is a stat's figure against its target, when it has one.
+	Goal *Goal `json:"goal,omitempty"`
 
 	// Chart. Kind stays "chart" and the type travels beside it, so a line
 	// chart later is a new value here rather than a new kind every renderer
@@ -40,6 +42,9 @@ type Block struct {
 	// against a scale of percentages. The values are still the values: the
 	// shares are worked out where they are drawn, from the parts on show.
 	Percent bool `json:"percent,omitempty"`
+	// Facets says the groups are drawn as small multiples, a small chart
+	// each, all against YAxis — one scale, so the panels compare.
+	Facets bool `json:"facets,omitempty"`
 	// Totals is the height of each stack, one per bucket, formatted.
 	//
 	// Sent rather than added up in the viewer. A viewer summing the segments
@@ -86,8 +91,20 @@ type Block struct {
 	Boxes []Box `json:"boxes,omitempty"`
 	// Sankey is a flow chart, laid out.
 	Sankey *Sankey `json:"sankey,omitempty"`
+	// Dumbbells are a dumbbell chart's rows, read along XAxis, and Ends the
+	// two metrics' names, the one each row runs from first.
+	Dumbbells []Dumbbell `json:"dumbbells,omitempty"`
+	Ends      []string   `json:"ends,omitempty"`
+	// Spans are a timeline's bars, read along XAxis, which is days.
+	Spans []Span `json:"spans,omitempty"`
+	// Today is the present day across a timeline, placed on XAxis in days,
+	// when the calendar reaches it.
+	Today *RefLine `json:"today,omitempty"`
 	// Days are a calendar's, in date order.
 	Days []Day `json:"days,omitempty"`
+	// References are lines across the value scale — a target, an average —
+	// each placed against YAxis, which reaches every one of them.
+	References []RefLine `json:"references,omitempty"`
 
 	// Table. Also never omitempty, for the same reason.
 	Columns []Column   `json:"columns"`
@@ -98,4 +115,8 @@ type Block struct {
 	Total int `json:"total,omitempty"`
 
 	Coverage *Coverage `json:"coverage,omitempty"`
+
+	// figure is a stat's number before it was written, so its measure's
+	// format can write it again. Not sent: Value is what a viewer shows.
+	figure *float64
 }
