@@ -13,6 +13,7 @@ import { record, redo, start, undo, type History } from '../lib/history'
 import { forField } from '../lib/suggest'
 import { FiltersEditor } from '../components/builder/FiltersEditor'
 import { LayoutCanvas } from '../components/builder/LayoutCanvas'
+import { StartPanel } from '../components/builder/StartPanel'
 import { BlockInspector } from '../components/builder/BlockInspector'
 import { BlockHeader } from '../components/builder/BlockHeader'
 import { build, convert, spanFor } from '../lib/blocks'
@@ -85,6 +86,8 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
   const setBlocks = (next: Tile[] | ((bs: Tile[]) => Tile[]), tag = '') =>
     setHistory((h) => record(h, typeof next === 'function' ? next(h.present) : next, tag))
   const [buildTab, setBuildTab] = useState<BuildTab>('add')
+  /* Chose to start with nothing, so the canvas shows instead of the layouts. */
+  const [blank, setBlank] = useState(() => (stored?.blocks.length ?? 0) > 0)
   /* Seeded from the stored report. These were neither written nor read before,
      so a reopened report showed none of its own filters — and a save relied on
      the carry-over to keep them, which meant they could be read but never
@@ -136,6 +139,7 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
     const preset = PALETTE.find((p) => p.kind === kind)!
     const block: Tile = { id: nextId(), ...build(kind, preset.label, fields), ...chosen }
     setBlocks((bs) => [...bs, block])
+    setBlank(true)   // past the start: deleting every block leaves the canvas, not the layouts
     setSelectedId(block.id)   // new blocks open their settings, so nothing is a mystery
     setPart('data')
   }
@@ -200,6 +204,7 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
     const built: Tile[] = []
     for (const b of t.build(dataset)) built.push(Object.assign({ id: nextId() }, b))
     setBlocks(built)
+    setBlank(true)
     setOutputs(t.outputs)
     setSelectedId(null)
   }
@@ -267,17 +272,14 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
         )}
 
         <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-surface p-1">
-          {dataset ? (
+          {dataset && (blocks.length > 0 || blank) ? (
             <LayoutCanvas blocks={blocks} dataset={dataset} datasetFor={datasetFor}
               selectedId={selectedId} onSelect={setSelectedId} onChange={setBlocks}
-              onApplyTemplate={applyTemplate} onAddHere={addHere} onDropField={dropField} />
+              onAddHere={addHere} onDropField={dropField} />
           ) : (
-            <div className="grid h-full place-items-center px-6 text-center">
-              <p className="max-w-[40ch] text-small text-ink-secondary">
-                Choose a dataset in the toolbar. Blocks need to know what fields exist
-                before they can show anything.
-              </p>
-            </div>
+            <StartPanel named={values.name.trim() !== ''} datasets={datasets} dataset={dataset}
+              onDataset={(name) => form.setFieldValue('dataset', name)}
+              onTemplate={applyTemplate} onBlank={() => { setBlank(true); addHere() }} />
           )}
         </div>
 
