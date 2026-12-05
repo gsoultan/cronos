@@ -1283,3 +1283,136 @@ test('a report on paper is its blocks in a paginated output', () => {
     name: 'statement', renderer: 'paginated', page: { size: 'letter' }, header: { text: 'Acme' },
   })
 })
+
+test('a chart\'s reference lines survive the round trip', () => {
+  const input = {
+    name: 'Revenue', slug: 'revenue', dataset: 'invoices',
+    blocks: [{
+      kind: 'column', title: 'By month', field: 'total', groupBy: 'issued_at', grain: 'month',
+      references: [{ value: 500000, label: 'Target' }, { stat: 'avg' as const }],
+    }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('label: Target')
+  const back = readReport(emitted)
+  expect(back.input.blocks[0]?.references).toEqual([
+    { value: 500000, stat: undefined, label: 'Target' },
+    { value: undefined, stat: 'avg', label: undefined },
+  ])
+  expect(back.drops).toEqual([])
+})
+
+test('a timeline writes its dates and no measure, and reads them back', () => {
+  const input = {
+    name: 'Plan', slug: 'plan', dataset: 'initiatives',
+    blocks: [{
+      kind: 'timeline', title: 'Programme', groupBy: 'initiative', grain: 'month',
+      startField: 'starts_on', endField: 'ends_on', series: 'status', field: 'cost',
+    }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: timeline')
+  expect(emitted).toContain('field: starts_on')
+  expect(emitted).not.toContain('cost')
+  expect(emitted).not.toContain('grain')
+  const back = readReport(emitted)
+  expect(back.input.blocks[0]).toMatchObject({
+    kind: 'timeline', groupBy: 'initiative', startField: 'starts_on', endField: 'ends_on', series: 'status',
+  })
+  expect(back.drops).toEqual([])
+})
+
+test('a table\'s data bars and a pivot\'s sparkline survive the round trip', () => {
+  const input = {
+    name: 'Book', slug: 'book', dataset: 'invoices',
+    blocks: [
+      { kind: 'table', title: 'Invoices', columns: ['customer_name', 'total'], bars: ['total', 'status'] },
+      { kind: 'pivot', title: 'By month', field: 'total', series: 'customer_name',
+        groupBy: 'issued_at', grain: 'month', sparkline: true },
+      { kind: 'pivot', title: 'By status', field: 'total', series: 'customer_name',
+        groupBy: 'status', sparkline: true, shade: true },
+    ],
+  }
+  const emitted = report(input)
+  // A bar of a column the table no longer shows is left out, and a line
+  // across categories is not written: the server refuses both.
+  expect(emitted).toContain('bars:\n            - total\n')
+  expect(emitted.match(/sparkline: true/g)?.length).toBe(1)
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]?.bars).toEqual(['total'])
+  expect(back.input.blocks[1]?.sparkline).toBe(true)
+  expect(back.input.blocks[2]?.sparkline).toBeUndefined()
+  expect(back.input.blocks[2]?.shade).toBe(true)
+})
+
+test('a stat\'s target survives the round trip', () => {
+  const input = {
+    name: 'Sales', slug: 'sales', dataset: 'orders',
+    blocks: [
+      { kind: 'stat', title: 'Revenue', field: 'revenue', target: { value: 6000000, label: 'Annual target' } },
+      { kind: 'stat', title: 'Orders', field: 'orders' },
+    ],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('value: 6000000')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]?.target).toMatchObject({ value: 6000000, label: 'Annual target' })
+  expect(back.input.blocks[1]?.target).toBeUndefined()
+})
+
+test('small multiples survive the round trip, and give way to a stack', () => {
+  const input = {
+    name: 'Sales', slug: 'sales', dataset: 'orders',
+    blocks: [
+      { kind: 'line', title: 'By region', field: 'revenue', groupBy: 'ordered_at', grain: 'month',
+        series: 'region', facet: true },
+      { kind: 'column', title: 'Stacked', field: 'revenue', groupBy: 'ordered_at', grain: 'month',
+        series: 'region', stacked: true, facet: true },
+    ],
+  }
+  const emitted = report(input)
+  expect(emitted.match(/facet: true/g)?.length).toBe(1)
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]?.facet).toBe(true)
+  expect(back.input.blocks[1]?.facet).toBeUndefined()
+})
+
+test('a timeline keeps its line at today through the round trip', () => {
+  const input = {
+    name: 'Plan', slug: 'plan', dataset: 'initiatives',
+    blocks: [
+      { kind: 'timeline', title: 'Programme', groupBy: 'initiative',
+        startField: 'starts_on', endField: 'ends_on', today: true },
+      { kind: 'line', title: 'Not a plan', field: 'revenue', groupBy: 'ordered_at', grain: 'month', today: true },
+    ],
+  }
+  const emitted = report(input)
+  expect(emitted.match(/today: true/g)?.length).toBe(1)
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]?.today).toBe(true)
+  expect(back.input.blocks[1]?.today).toBeUndefined()
+})
+
+test('a dumbbell writes its two measures and reads them back', () => {
+  const input = {
+    name: 'Desk', slug: 'desk', dataset: 'tickets',
+    blocks: [
+      { kind: 'dumbbell', title: 'Resolution against SLA', groupBy: 'team', field: 'csat',
+        metrics: [{ field: 'sla_h', aggregate: 'avg' }, { field: 'resolution_h', aggregate: 'avg', label: 'Took' }] },
+    ],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: dumbbell')
+  expect(emitted).not.toMatch(/\n\s+y:/)
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  const b = back.input.blocks[0]
+  expect(b?.kind).toBe('dumbbell')
+  expect(b?.groupBy).toBe('team')
+  expect(b?.metrics?.map((m) => m.field)).toEqual(['sla_h', 'resolution_h'])
+  expect(b?.metrics?.[1]?.label).toBe('Took')
+})

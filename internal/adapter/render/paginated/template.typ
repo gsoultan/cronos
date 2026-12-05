@@ -121,7 +121,14 @@
 
 #let columns = list-of(data.at("columns", default: ()))
 #let col-align = columns.map(c => if c.align == "right" { right } else { left })
-#let col-width = columns.map(c => if c.align == "right" { auto } else { 1fr })
+// A column of data bars is given a width, so its bars have one to be a share
+// of; a column of sparklines is as wide as its line.
+#let col-width = columns.map(c => if c.at("bars", default: none) != none { 30mm } else if c.at("spark", default: none) != none { 18mm } else if c.align == "right" { auto } else { 1fr })
+// A wide table is set smaller. Its figures take the width they need and its
+// names take what is left, so a pivot of twelve months and a total in a
+// currency left "Cost of goods" no room at all, and the name was printed
+// over the first month's figure.
+#let table-size = if columns.len() > 11 { 7.5pt } else if columns.len() > 7 { 9pt } else { 10pt }
 
 #let bill-to(g) = grid(
   columns: (1fr, auto),
@@ -140,6 +147,43 @@
     }
   ],
 )
+
+// A cell, with what its column draws in it: a data bar behind the figure, as
+// long as the server said, or a row's sparkline in place of a figure. Both
+// were worked out in Go; nothing here measures a number.
+#let cell-of(c, ri, body) = {
+  let shades = c.at("shades", default: none)
+  if shades != none and ri < shades.len() and shades.at(ri) >= 0 {
+    // A shaded pivot's cell: the heatmap's ramp, and paper-white figures on
+    // its two darkest steps.
+    let s = shades.at(ri)
+    let ramp = (rgb("#cde2fb"), rgb("#9ec5f4"), rgb("#6da7ec"), rgb("#3987e5"), rgb("#256abf"), rgb("#104281"))
+    return table.cell(fill: ramp.at(calc.min(s, 5)),
+      text(fill: if s >= 4 { white } else { luma(35) }, body))
+  }
+  let bars = c.at("bars", default: none)
+  let spark = c.at("spark", default: none)
+  if bars != none and ri < bars.len() and bars.at(ri) != 0 {
+    let f = bars.at(ri)
+    let tone = if f < 0 { rgb("#e34948") } else { rgb("#2a78d6") }
+    box(width: 100%, {
+      place(left + horizon, rect(width: calc.abs(f) * 100%, height: 1.25em,
+        fill: tone.transparentize(80%), stroke: none, radius: 1pt))
+      body
+    })
+  } else if spark != none and ri < spark.len() and spark.at(ri).len() > 1 {
+    let pts = spark.at(ri)
+    let (w, h) = (16mm, 0.85em)
+    let at(i, v) = (i / (pts.len() - 1) * w, (1 - v) * h)
+    box(width: w, height: h, {
+      place(curve(stroke: (paint: luma(140), thickness: 0.7pt, join: "round"),
+        curve.move(at(0, pts.first())),
+        ..range(1, pts.len()).map(i => curve.line(at(i, pts.at(i))))))
+      let (x, y) = at(pts.len() - 1, pts.last())
+      place(dx: x - 1.1pt, dy: y - 1.1pt, circle(radius: 1.1pt, fill: rgb("#2a78d6"), stroke: none))
+    })
+  } else { body }
+}
 
 // The subtotal row. A column carries its total if the subtotal map has its
 // field; the first column carries the label instead. The template asks the
@@ -255,6 +299,10 @@
     if shape == "square" {
       let s = r * 1.7725
       place(dx: x - s / 2, dy: y - s / 2, rect(width: s, height: s, fill: c, stroke: 0.5pt + white))
+    } else if shape == "diamond" {
+      let a = r * 1.6
+      place(polygon(fill: c, stroke: 0.5pt + white,
+        (x, y - a), (x + a, y), (x, y + a), (x - a, y)))
     } else if shape == "triangle" {
       let a = r * 2.6935
       let t = a * 0.8660
@@ -267,7 +315,10 @@
     // `curve`, not `path`: Typst 0.15 turned `path` into the SVG-data element
     // and an array of points is no longer what it takes.
     let pts = m.points.map(p => (p.at(0) * w, p.at(1) * h))
-    place(curve(stroke: m.at("stroke", default: 1.0) * 1pt + c,
+    // A dashed line is a reference across the plot, read against rather
+    // than one of the series.
+    let dash = if m.at("dash", default: false) { "dashed" } else { none }
+    place(curve(stroke: (paint: c, thickness: m.at("stroke", default: 1.0) * 1pt, dash: dash),
       curve.move(pts.first()),
       ..pts.slice(1).map(p => curve.line(p))))
   } else if m.kind == "poly" {
@@ -310,6 +361,16 @@
 }
 
 #let chart(c) = block(breakable: false, above: 10pt, below: 10pt, {
+  let panels = list-of(c.at("panels", default: ()))
+  if panels.len() > 0 {
+    // Small multiples: the title once, then a small chart a series, three
+    // across, each named and each on the one scale.
+    text(size: 9pt, weight: "semibold")[#c.title]
+    v(2pt)
+    grid(columns: (1fr, 1fr, 1fr), column-gutter: 10pt, row-gutter: 2pt,
+      ..panels.map(p => chart(p)))
+    return
+  }
   text(size: 9pt, weight: "semibold")[#c.title]
   v(4pt)
   // Defaulted, not indexed. A key absent from a newer server's payload must
@@ -403,6 +464,7 @@
   bill-to(g)
   v(14pt)
 
+  set text(size: table-size)
   table(
     columns: col-width,
     align: col-align,
@@ -415,7 +477,8 @@
       size: 8pt, weight: "semibold", fill: luma(80), upper(c.label)))),
 
     table.hline(stroke: 0.5pt + luma(180)),
-    ..g.rows.flatten(),
+    ..g.rows.enumerate().map(((ri, row)) =>
+      row.enumerate().map(((ci, cell)) => cell-of(columns.at(ci), ri, cell))).flatten(),
     table.hline(stroke: 0.5pt + luma(180)),
     ..subtotal-row(g),
   )
