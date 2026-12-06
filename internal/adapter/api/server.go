@@ -87,6 +87,9 @@ type Deps struct {
 	// OrgProjects answers which projects an organization has, for an
 	// administrator entering one they are not a member of.
 	OrgProjects OrgProjects
+	// Affiliations answers which organizations an account belongs to, for
+	// the organization switcher. Nil without a records store.
+	Affiliations Affiliations
 	// Memberships lets an administrator add an account that already exists to
 	// their project. Nil without a records store.
 	Memberships Memberships
@@ -495,6 +498,9 @@ func Routes(d Deps) http.Handler {
 		if d.OrgProjects != nil {
 			mux.Handle("/v1/auth/project",
 				NewEnterProject(d.OrgProjects, author, d.Signer, d.Log))
+		}
+		if d.Affiliations != nil {
+			mux.Handle("/v1/auth/orgs", NewOrganizations(d.Affiliations, author, d.Log))
 		}
 
 		/*

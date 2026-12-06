@@ -655,6 +655,15 @@ func orgProjects(records *sqlstore.Store) api.OrgProjects {
 	return records
 }
 
+// affiliations answers where an account belongs across organizations, for
+// the organization switcher. Nil without a records store.
+func affiliations(records *sqlstore.Store) api.Affiliations {
+	if records == nil {
+		return nil
+	}
+	return records
+}
+
 // memberships lets an administrator add an existing account to their project.
 // Nil without a records store, where there is no table to put one in.
 func memberships(records *sqlstore.Store) api.Memberships {
