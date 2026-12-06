@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// MarkRows are the rows behind a mark: the dataset's own fields, under every
+// filter the chart was drawn with and the mark's own labels.
+
 package run
 
 import (
