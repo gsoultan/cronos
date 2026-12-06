@@ -11,4 +11,11 @@ type View struct {
 	Description string   `json:"description,omitempty"`
 	Filters     []Filter `json:"filters,omitempty"`
 	Blocks      []Block  `json:"blocks"`
+	// Live is how many seconds a view left open waits before running the
+	// report again, so a dashboard on a screen follows its sources.
+	Live int `json:"live"`
+
+	// The view as JSON and its tag, once encoded; see encode.
+	body []byte
+	tag  string
 }

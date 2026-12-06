@@ -15,6 +15,7 @@ import (
 	"github.com/gsoultan/cronos/internal/app/burst"
 	"github.com/gsoultan/cronos/internal/core/definition"
 	"github.com/gsoultan/cronos/internal/core/principal"
+	"github.com/gsoultan/cronos/internal/core/workload"
 )
 
 // Runner is what a due schedule fires.
@@ -344,6 +345,7 @@ func (s *Service) fire(ctx context.Context, p Plan, at time.Time) {
 	}
 
 	began := s.now()
+	ctx = workload.WithOrigin(ctx, workload.Schedule)
 	result, err := s.runner.Run(ctx, p.Schedule, run, s.owner.Owner(p.Schedule))
 	took := s.now().Sub(began)
 

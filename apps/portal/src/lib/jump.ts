@@ -20,7 +20,8 @@ export const PAGES: JumpEntry[] = [
   { key: 'page:data', label: 'Data', kind: 'Page', to: '/data' },
   { key: 'page:schedules', label: 'Schedules', kind: 'Page', to: '/schedules' },
   { key: 'page:history', label: 'History', kind: 'Page', to: '/activity' },
-  { key: 'page:settings', label: 'Settings', kind: 'Page', to: '/settings' },
+  { key: 'page:settings', label: 'Project settings', kind: 'Page', to: '/settings' },
+  { key: 'page:org-settings', label: 'Organization settings', kind: 'Page', to: '/org/settings' },
   { key: 'page:account', label: 'Your account', kind: 'Page', to: '/account' },
 ]
 

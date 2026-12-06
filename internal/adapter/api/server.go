@@ -57,9 +57,12 @@ type Deps struct {
 	Store   publish.Store
 	Admin   *AdminKey
 
-	Runs   History
-	Users  Users
-	Shares Sharing
+	Runs History
+	// Workload is what report queries cost, for the performance pages. Nil
+	// where there is no database store to keep it in.
+	Workload Workload
+	Users    Users
+	Shares   Sharing
 	// Channels are the ways this deployment can deliver something, so an
 	// interface offers what exists rather than what the format supports.
 	Channels []string
@@ -611,6 +614,12 @@ func Routes(d Deps) http.Handler {
 			mux.Handle("/v1/secrets/{name}", secrets)
 		}
 
+		// What an organization's queries cost. Never behind an embed token:
+		// it names every report and the shape of every statement behind them.
+		if d.Workload != nil {
+			mux.Handle("/v1/org/performance/queries", NewPerformance(d.Workload, author, d.Log))
+		}
+
 		// Behind the admin key and never the embed token: a run record names
 		// every recipient of a burst.
 		if d.Runs != nil {
@@ -641,7 +650,7 @@ func Routes(d Deps) http.Handler {
 
 	// Outermost, so a panic in the CORS layer is caught too and every request
 	// gets an id — including the ones refused before they reach a handler.
-	observed := NewObserved(NewCORS(d.Origins, handler), d.Log)
+	observed := NewObserved(NewCORS(d.Origins, Origin(handler)), d.Log)
 	if d.Metrics != nil {
 		observed = observed.WithMetrics(d.Metrics)
 	}

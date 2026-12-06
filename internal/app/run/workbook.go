@@ -14,6 +14,7 @@ import (
 	"github.com/gsoultan/cronos/internal/core/definition"
 	"github.com/gsoultan/cronos/internal/core/principal"
 	"github.com/gsoultan/cronos/internal/core/query"
+	"github.com/gsoultan/cronos/internal/core/workload"
 )
 
 // Workbooks writes a spreadsheet from a report's spreadsheet output.
@@ -44,6 +45,7 @@ type Value struct {
 func (s *Statements) Spreadsheet(ctx context.Context, r definition.Report, output string,
 	params map[string]any, pr principal.Principal) ([]byte, error) {
 
+	ctx = workload.WithReport(ctx, r.Name)
 	out, ok := r.Output(output)
 	if !ok {
 		return nil, fmt.Errorf("%w: report %q has no output %q", ErrNotRenderable, r.Name, output)

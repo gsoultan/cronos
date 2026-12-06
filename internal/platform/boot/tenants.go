@@ -26,6 +26,7 @@ import (
 	"github.com/gsoultan/cronos/internal/app/send"
 	"github.com/gsoultan/cronos/internal/app/share"
 	"github.com/gsoultan/cronos/internal/app/vault"
+	appwl "github.com/gsoultan/cronos/internal/app/workload"
 	"github.com/gsoultan/cronos/internal/core/definition"
 	"github.com/gsoultan/cronos/internal/core/principal"
 	"github.com/gsoultan/cronos/internal/platform/config"
@@ -113,6 +114,9 @@ type runtime struct {
 	serve func() (string, string)
 	// reach is how its sources reached through a worker are answered.
 	reach registry.Option
+	// recorder is where this project's queries are timed into. Nil without a
+	// database store, which leaves its executors unwrapped.
+	recorder *appwl.Recorder
 }
 
 // serving is the tenancy this runtime answers for now.
@@ -167,11 +171,14 @@ func finish(ctx context.Context, cfg config.Server, rt *runtime,
 	if err != nil {
 		return fmt.Errorf("%s: %w", rt.tenant, err)
 	}
+	if rt.recorder != nil {
+		engines.timeInto(rt.recorder, rt.serving, cfg.Driver)
+	}
 
 	rt.project = &api.Project{
 		Reports: rt.repo,
 		// The project's own tile keys, through the deployment's sessions.
-		Runner:      run.New(rt.repo, engines).WithBasemaps(maps.For(rt.tenant.String(), rt.vault)),
+		Runner:      run.New(rt.repo, engines).WithBasemaps(maps.For(rt.tenant.String(), rt.vault)).WithSharing(),
 		Definitions: rt.repo,
 		Probes:      engines.probes(),
 	}

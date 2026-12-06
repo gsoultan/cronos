@@ -62,6 +62,11 @@ type Registry struct {
 	federations map[string]*federation
 	closed      bool
 
+	// The sweep that keeps spreadsheets current between reports; see sweep.
+	stop           chan struct{}
+	sweepEvery     time.Duration
+	sweepOnceStart sync.Once
+
 	// google is how Google's API is reached, the same for every source. See
 	// UseGoogle.
 	google google.Options
@@ -139,6 +144,8 @@ func New(defs []definition.DataSource, secrets secret.Resolver, log *slog.Logger
 		log:         log,
 		secrets:     secrets,
 		unopened:    map[string]error{},
+		stop:        make(chan struct{}),
+		sweepEvery:  sweepEvery,
 	}
 	for _, o := range options {
 		o(r)
@@ -550,4 +557,15 @@ func (r *Registry) Pool(name string) (open, inUse, limit int, ok bool) {
 	}
 	stats := db.Stats()
 	return stats.OpenConnections, stats.InUse, stats.MaxOpenConnections, true
+}
+
+// Driver is what a source speaks — postgres, mysql, clickhouse — or empty for
+// a name this registry does not hold. For labelling what was timed.
+func (r *Registry) Driver(name string) string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if s, ok := r.sources[name]; ok {
+		return s.def.Driver
+	}
+	return ""
 }

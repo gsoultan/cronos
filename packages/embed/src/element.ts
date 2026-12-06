@@ -46,6 +46,11 @@ export class CronosReport extends Base {
   #inflight: AbortController | null = null
   /** Connected is tracked so an attribute set before insertion does not fetch. */
   #live = false
+  /** The tag of what is on screen, and when to ask again; see #again. */
+  #tag: string | null = null
+  #timer: ReturnType<typeof setTimeout> | undefined
+  /** Seconds between checks, from the report; none from a server that sends none. */
+  #every = 0
 
   connectedCallback() {
     this.#root.adoptedStyleSheets = [styles()]
@@ -59,6 +64,7 @@ export class CronosReport extends Base {
     // A report removed mid-request must not resolve into a detached tree, and
     // must not hold the connection open on a page that has moved on.
     this.#inflight?.abort()
+    clearTimeout(this.#timer)
   }
 
   attributeChangedCallback() {
@@ -89,7 +95,7 @@ export class CronosReport extends Base {
     if (this.#live) void this.load()
   }
 
-  async load(): Promise<void> {
+  async load(quiet = false): Promise<void> {
     const endpoint = this.getAttribute('endpoint')
     const token = this.getAttribute('token')
     const report = this.getAttribute('report')
@@ -104,18 +110,46 @@ export class CronosReport extends Base {
     const run = new AbortController()
     this.#inflight = run
 
-    this.#say('Loading…', false)
+    clearTimeout(this.#timer)
+    if (!quiet) {
+      this.#tag = null
+      this.#say('Loading…', false)
+    }
     try {
-      const payload = await new Client(endpoint, token).report(report, this.#filters, run.signal)
+      const got = await new Client(endpoint, token)
+        .report(report, this.#filters, run.signal, quiet ? this.#tag ?? undefined : undefined)
       if (run.signal.aborted) return
-      this.#render(payload)
-      this.dispatchEvent(new CustomEvent('cronos:load', { detail: { report } }))
+      if (got.payload) {
+        this.#every = got.payload.live ?? 0
+        this.#tag = got.tag
+        this.#render(got.payload)
+        this.dispatchEvent(new CustomEvent('cronos:load', { detail: { report } }))
+      }
     } catch (err) {
       if (run.signal.aborted) return
-      const text = err instanceof Error ? err.message : 'The report could not be loaded.'
-      this.#say(text, true)
-      this.dispatchEvent(new CustomEvent('cronos:error', { detail: { message: text } }))
+      // A screen already showing the report keeps it when an update fails —
+      // a network blink should not turn a wall dashboard into an error.
+      if (!quiet) {
+        const text = err instanceof Error ? err.message : 'The report could not be loaded.'
+        this.#say(text, true)
+        this.dispatchEvent(new CustomEvent('cronos:error', { detail: { message: text } }))
+      }
     }
+    this.#again(this.#every)
+  }
+
+  /**
+   * Live: asks again on the report's interval and redraws only when the
+   * figures changed. Spread by a tenth either way so a room of screens does
+   * not ask on the same second, and paused while the page is hidden.
+   */
+  #again(seconds: number) {
+    if (!this.#live || seconds <= 0 || this.getAttribute('live') === 'off') return
+    this.#timer = setTimeout(() => {
+      if (this.getAttribute('live') === 'off') return
+      if (!document.hidden) return void this.load(true)
+      document.addEventListener('visibilitychange', () => { if (this.#live) void this.load(true) }, { once: true })
+    }, seconds * 1000 * (0.9 + Math.random() * 0.2))
   }
 
   #render(payload: ReportPayload) {

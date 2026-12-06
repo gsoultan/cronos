@@ -51,6 +51,8 @@ await page.waitForSelector('[data-testid=sidebar]')
 
 // Account, theme and sign-out live behind the avatar.
 await page.click('[data-testid=account-menu]')
+// The panel loads on first open, so it is waited for rather than read at once.
+await page.locator('[role=menu][aria-label="Your account"]').waitFor({ timeout: 5000 })
 ok('the avatar opens a menu with the theme in it',
   await page.getByRole('menuitem', { name: /dark theme/i }).isVisible())
 await page.keyboard.press('Escape')
@@ -69,6 +71,21 @@ await page.goto(`${B}/reports/new`, { waitUntil: 'domcontentloaded' })
 ok('the editor collapses the rail', await until(collapsed, 'true'))
 await page.goto(`${B}/data`, { waitUntil: 'domcontentloaded' })
 ok('leaving the editor restores the preference', await until(collapsed, 'false'))
+
+// The platform console is the deployment, not a tenant: its own frame, with no
+// organisation or project switcher to mistake it for one of theirs.
+await page.goto(`${B}/platform`, { waitUntil: 'domcontentloaded' })
+await page.waitForSelector('[data-testid=platform-shell]')
+ok('the platform console has its own frame',
+  await page.locator('[data-testid=org-trigger]').count() === 0 &&
+  await page.locator('[data-testid=sidebar]').count() === 0)
+ok('with its own entries',
+  (await page.locator('[data-testid=platform-nav]').allInnerTexts()).join('|') === 'Organizations|Workers')
+await page.click('[data-testid=platform-nav]:has-text("Workers")')
+ok('the workers page has its place', await page.locator('[data-testid=workers-slot]').isVisible())
+await page.click('[data-testid=platform-back]')
+await page.waitForSelector('[data-testid=org-trigger]')
+ok('and one link back to the project', new URL(page.url()).pathname === '/')
 
 console.log(fails ? `\n${fails} failed` : '\nall passed')
 await browser.close()
