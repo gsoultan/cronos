@@ -93,6 +93,11 @@ const (
 	// each cell the cohort's measure then as a share of its first period:
 	// a retention triangle, how many of each intake are still here.
 	CohortChart ChartType = "cohort"
+	// MarimekkoChart draws each category of x as a column as wide as its
+	// share of the whole, split top to bottom into its series' shares: a
+	// market map, where how big each segment is and who holds it read at
+	// once.
+	MarimekkoChart ChartType = "marimekko"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -102,7 +107,7 @@ var chartTypes = []ChartType{
 	ComboChart, FunnelChart, WaterfallChart, HeatmapChart, GaugeChart, TreemapChart,
 	RadarChart, BulletChart, HistogramChart, BoxplotChart, SankeyChart, SunburstChart,
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
-	DivergingChart, BumpChart, ControlChart, CohortChart,
+	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -121,7 +126,7 @@ func (c ChartType) Categorical() bool {
 	switch c {
 	case BarChart, ColumnChart, LineChart, AreaChart, PieChart, DonutChart,
 		WaterfallChart, TreemapChart, HeatmapChart, RadarChart, SankeyChart, SunburstChart,
-		CalendarChart, ParetoChart, DivergingChart, BumpChart, ControlChart, CohortChart:
+		CalendarChart, ParetoChart, DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart:
 		return true
 	}
 	return false
@@ -154,7 +159,7 @@ func (c ChartType) Gridded() bool { return c == HeatmapChart }
 // a chart of this type without one is refused rather than drawn as half of it.
 func (c ChartType) Paired() bool {
 	return c == HeatmapChart || c == SankeyChart || c == SunburstChart || c == DivergingChart ||
-		c == BumpChart || c == CohortChart
+		c == BumpChart || c == CohortChart || c == MarimekkoChart
 }
 
 // Folded reports whether the chart reads one number for the whole set, with no
@@ -223,7 +228,8 @@ func (c ChartType) MultiSeries() bool {
 	// optional, as it is for where a sankey's flows go and which ring a
 	// sunburst's parts sit in. A treemap nests with it: the outer rectangles
 	// are the series and the inner ones are x.
-	case HeatmapChart, TreemapChart, SankeyChart, SunburstChart, DivergingChart, BumpChart, CohortChart:
+	case HeatmapChart, TreemapChart, SankeyChart, SunburstChart, DivergingChart, BumpChart, CohortChart,
+		MarimekkoChart:
 		return true
 	// A map colours its points by category, on the layers that have not
 	// already given colour to the value — which Block.validateMapSeries

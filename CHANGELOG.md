@@ -78,7 +78,7 @@ portal, the embed, the PDF and the builder. The demo's tickets dataset gains a
 `rating` field, and the customer service report how customers rated each team.
 
 **The embed bundle's budget is 45 KB gzip**, up from 40, to carry the new
-chart types; it is 40.2 KB today. A host that budgeted its page around 40 KB
+chart types; it is 40.5 KB today. A host that budgeted its page around 40 KB
 should allow for the rest.
 
 **Bump charts.** `chart: bump` with an `x`, a `series` and a `y` ranks the
@@ -99,6 +99,12 @@ from 1 to 6 — over a shaded band, and marks the points beyond the limits in
 red: noise or a signal. In the portal, the embed, the PDF and the builder,
 under Over time ("Limits at"). The demo's customer service report watches its
 hours to resolve month by month.
+
+**Marimekko charts.** `chart: marimekko` takes an `x`, a `series` and a `y`.
+Each category is drawn as a column whose width is its share of the whole, and
+each column is split by its series' shares of it: a market map. In the portal,
+the embed, the PDF and the builder, under Part of a whole. The demo's sales
+performance report maps revenue by region and channel.
 
 **Forecasts on line charts.** `forecast: 3` on a line bucketed by month,
 quarter or year draws its straight-line trend dashed along the data and on for

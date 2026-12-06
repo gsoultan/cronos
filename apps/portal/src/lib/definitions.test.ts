@@ -1551,3 +1551,15 @@ test('a line writes how far ahead it forecasts and reads it back', () => {
   expect(back.drops).toEqual([])
   expect(back.input.blocks[0]).toMatchObject({ kind: 'line', forecast: 3 })
 })
+
+test('a marimekko writes its split and reads it back', () => {
+  const input = {
+    name: 'Market', slug: 'market', dataset: 'sales',
+    blocks: [{ kind: 'marimekko', title: 'Who sells where', groupBy: 'region', series: 'channel', field: 'revenue', aggregate: 'sum' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: marimekko')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'marimekko', series: 'channel', groupBy: 'region' })
+})

@@ -131,6 +131,15 @@ spec:
           quadrants:
             labels: [Big tickets, Stars, Catching up, Volume]
 
+        # Each region as wide as its share of revenue, split by the channels
+        # that sold there: where the money is, and who brings it in.
+        - kind: chart
+          chart: marimekko
+          title: Revenue by region and channel
+          x: {field: region}
+          series: {field: channel}
+          y: {field: revenue, aggregate: sum}
+
         - kind: chart
           chart: bump
           title: Account managers ranked by revenue
@@ -225,6 +234,13 @@ spec:
           y: {field: revenue, aggregate: sum}
           quadrants:
             labels: [Big tickets, Stars, Catching up, Volume]
+
+        - kind: chart
+          chart: marimekko
+          title: Revenue by region and channel
+          x: {field: region}
+          series: {field: channel}
+          y: {field: revenue, aggregate: sum}
 
         - kind: chart
           chart: bump

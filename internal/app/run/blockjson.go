@@ -175,6 +175,8 @@ func (b Block) shapeJSON(out map[string]any) {
 		out["cells"] = b.Cells
 		out["heatRows"] = b.HeatRows
 		out["heatColumns"] = b.HeatColumns
+	case b.Segments != nil:
+		out["segments"] = b.Segments
 	case b.Rects != nil:
 		out["rects"] = b.Rects
 	case b.Totals != nil:

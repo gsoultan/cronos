@@ -56,6 +56,9 @@ func (b *Block) writeChart(blk definition.Block, ds definition.Dataset) {
 	case blk.Chart == definition.VarianceChart:
 		b.writeVariances(blk, ds)
 		return
+	case blk.Chart == definition.MarimekkoChart:
+		b.writeMekko(y)
+		return
 	case blk.Chart == definition.CohortChart:
 		b.writeCohort(y)
 		return
