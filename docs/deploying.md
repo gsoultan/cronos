@@ -231,6 +231,7 @@ And what should be:
 | `CRONOS_SCHEDULER_TICK` | e.g. `10s`. How often armed schedules are checked; a minute by default, which is cron's own resolution. Lower it if "06:00" has to mean 06:00 rather than some time in the minute after. |
 | `CRONOS_METRICS_ADDR` | e.g. `127.0.0.1:9090`. Serves the exposition there and nowhere else — see Probes. |
 | `CRONOS_SECRET_MAPBOX_TOKEN` | A Mapbox **public** token (`pk.`), for maps drawn over `provider: mapbox`, for every project that has not set its own. See Map basemaps. |
+| `CRONOS_GOOGLE_SHEETS_API` | Where `google-sheets` sources reach the Sheets API, for an egress proxy that fronts Google. Unset is Google's own, which is what almost every deployment wants. The service account's access token is sent there. |
 | `CRONOS_SECRET_GOOGLE_MAPS_KEY` | A Google Maps Platform key with the Map Tiles API enabled, for maps drawn over `provider: google`, likewise. See Map basemaps. |
 
 ## The embed element

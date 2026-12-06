@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gsoultan/cronos/internal/adapter/driver/sheet/google"
 	sqldriver "github.com/gsoultan/cronos/internal/adapter/driver/sql"
 	"github.com/gsoultan/cronos/internal/app/run"
 	"github.com/gsoultan/cronos/internal/core/definition"
@@ -58,6 +59,10 @@ type Registry struct {
 	fedMu       sync.Mutex
 	federations map[string]*federation
 	closed      bool
+
+	// google is how Google's API is reached, the same for every source. See
+	// UseGoogle.
+	google google.Options
 }
 
 /*
@@ -176,6 +181,14 @@ func (r *Registry) prepare(def definition.DataSource) (*source, error) {
 			return nil, fmt.Errorf("datasource %q: %w", def.Name, err)
 		}
 		def.Credentials = creds
+		if def.Sheet() {
+			// Built and thrown away, so a key that will never sign anything
+			// is named at open, with the other sources that would not open,
+			// rather than at the first report.
+			if _, err := r.sheetReader(def); err != nil {
+				return nil, fmt.Errorf("datasource %q: %w", def.Name, err)
+			}
+		}
 		return &source{def: def}, nil
 	}
 	return open(def, r.secrets)
@@ -423,6 +436,9 @@ func (r *Registry) Close() error {
 // is one whose reports will time out under load, and "connected" alone would
 // present that as healthy.
 func (r *Registry) Probe(ctx context.Context, name string) (time.Duration, error) {
+	if def, ok := r.sheet(name); ok {
+		return r.probeSheet(ctx, def)
+	}
 	db, ok := r.DB(name)
 	if !ok {
 		/*

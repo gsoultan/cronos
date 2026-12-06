@@ -9,7 +9,7 @@
 
 export type SourceKind =
   | 'postgres' | 'mysql' | 'sqlserver' | 'sqlite' | 'clickhouse' | 'bigquery'
-  | 'objectstore' | 'api' | 'excel'
+  | 'objectstore' | 'api' | 'excel' | 'googlesheets'
 
 /*
  * How a source is connected to, which decides what the form asks for.
@@ -20,7 +20,7 @@ export type SourceKind =
  * screen for is whatever its own documentation says. Asking for a port to
  * connect to a file is not a smaller mistake than asking for nothing.
  */
-export type Shape = 'sql' | 'dsn' | 'object' | 'api' | 'file'
+export type Shape = 'sql' | 'dsn' | 'object' | 'api' | 'file' | 'sheet'
 export type Pushdown = 'full' | 'partial' | 'none' | 'declared'
 
 export interface SourceSpec {
@@ -90,6 +90,15 @@ export const SOURCE_KINDS: SourceSpec[] = [
     pushdownHint: 'Parquet skips whole files and columns that cannot match. CSV has to be read in full.',
   },
   {
+    id: 'googlesheets', label: 'Google Sheets', hint: 'A shared spreadsheet', icon: '▤', shape: 'sheet',
+    connectHint: 'Every tab becomes a table — budget.orders, budget."Q1 Targets". cronos reads as a '
+      + 'Google service account: share the spreadsheet with its address, as a viewer.',
+    pushdown: 'none',
+    pushdownLabel: 'Filters run on a copy',
+    pushdownHint: 'The sheet is read whole and kept for five minutes, then read again when a '
+      + 'report needs it. Fine for the thousands of rows a person maintains, not for millions.',
+  },
+  {
     id: 'api', label: 'REST API', hint: 'JSON endpoint', icon: '⇄', shape: 'api',
     connectHint: 'cronos calls the endpoint and turns its JSON into a table you can query with SQL.',
     pushdown: 'declared',
@@ -114,7 +123,7 @@ export const SOURCE_KINDS: SourceSpec[] = [
  * it is what half the world types.
  */
 export function driverFor(kind: SourceKind): string {
-  return kind
+  return kind === 'googlesheets' ? 'google-sheets' : kind
 }
 
 /** Which grains a kind can bucket a date by. */

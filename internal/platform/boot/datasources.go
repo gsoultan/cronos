@@ -11,6 +11,7 @@ import (
 	"log/slog"
 
 	"github.com/gsoultan/cronos/internal/adapter/driver/registry"
+	"github.com/gsoultan/cronos/internal/adapter/driver/sheet/google"
 	sqldriver "github.com/gsoultan/cronos/internal/adapter/driver/sql"
 	"github.com/gsoultan/cronos/internal/adapter/store/file"
 	"github.com/gsoultan/cronos/internal/app/run"
@@ -42,6 +43,7 @@ func datasources(cfg config.Server, repo *file.Repository, secrets secret.Resolv
 	if err != nil {
 		return nil, nil, err
 	}
+	reg.UseGoogle(google.Options{API: cfg.GoogleSheetsAPI})
 
 	if !reg.Empty() {
 		if err := seedRegistry(cfg, reg, log); err != nil {

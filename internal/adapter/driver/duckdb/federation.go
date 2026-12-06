@@ -11,6 +11,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"sync"
 	"time"
 
 	sqldriver "github.com/gsoultan/cronos/internal/adapter/driver/sql"
@@ -23,6 +24,12 @@ import (
 // Federation is a DuckDB connection with a dataset's sources mounted.
 type Federation struct {
 	db *sql.DB
+
+	// sheets are the spreadsheets held as tables, each refreshed on its own
+	// clock. Appended only while mounting, before the federation is shared.
+	sheets []*sheetMount
+	// loading serialises the loads, which share one staging area.
+	loading sync.Mutex
 }
 
 // Open mounts every source under the name the query uses for it.
