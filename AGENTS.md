@@ -80,6 +80,7 @@ internal/
     access/              Who may open which report              ✓
     identity/            Users and passwords (SSO is ee/)       ✓
     translate/           SQL from one database's dialect to another's ✓
+    tables/              A copied table's keys, indexes, partitions, DDL ✓
   app/                 Use cases. Declares the ports it needs, as consumer-side interfaces.
     run/                 Report → SQL → rows → view             ✓
     publish/             Validate, version, store                ✓
@@ -99,6 +100,7 @@ internal/
     driver/sheet/        A spreadsheet's tabs as typed tables   ✓
     driver/sheet/google/ Google Sheets, as a service account    ✓
     driver/sheet/synology/ Synology Office, via its Spreadsheet API ✓
+    tablecopy/           A table from one database into another, streamed ✓
     render/paginated/    Typst PDF                              ✓
     basemap/             Map tiles: OpenStreetMap, Mapbox, Google ✓
     render/spreadsheet/  XLSX, written by hand, read by openpyxl ✓

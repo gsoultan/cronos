@@ -106,6 +106,7 @@ func clauseEnd(n *node) bool {
 	return false
 }
 
+// nameOf is the name a word or a quoted name stands for.
 func nameOf(n *node) string {
 	if n.tok.kind == ident {
 		return n.tok.val
