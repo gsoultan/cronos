@@ -102,6 +102,11 @@ const (
 	// filling as many as its share in whole percent: a part of a whole a
 	// reader can count, which a pie's angles make them estimate.
 	WaffleChart ChartType = "waffle"
+	// TreeChart draws each category of x as a box joined to the one series
+	// names as its parent — who reports to whom, which unit sits in which —
+	// left to right from the top, each box with its own measure and its
+	// branch's: an org chart, a cost centre tree.
+	TreeChart ChartType = "tree"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -112,7 +117,7 @@ var chartTypes = []ChartType{
 	RadarChart, BulletChart, HistogramChart, BoxplotChart, SankeyChart, SunburstChart,
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
 	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
-	WaffleChart,
+	WaffleChart, TreeChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -132,7 +137,7 @@ func (c ChartType) Categorical() bool {
 	case BarChart, ColumnChart, LineChart, AreaChart, PieChart, DonutChart,
 		WaterfallChart, TreemapChart, HeatmapChart, RadarChart, SankeyChart, SunburstChart,
 		CalendarChart, ParetoChart, DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
-		WaffleChart:
+		WaffleChart, TreeChart:
 		return true
 	}
 	return false
@@ -165,7 +170,7 @@ func (c ChartType) Gridded() bool { return c == HeatmapChart }
 // a chart of this type without one is refused rather than drawn as half of it.
 func (c ChartType) Paired() bool {
 	return c == HeatmapChart || c == SankeyChart || c == SunburstChart || c == DivergingChart ||
-		c == BumpChart || c == CohortChart || c == MarimekkoChart
+		c == BumpChart || c == CohortChart || c == MarimekkoChart || c == TreeChart
 }
 
 // Folded reports whether the chart reads one number for the whole set, with no
@@ -235,7 +240,7 @@ func (c ChartType) MultiSeries() bool {
 	// sunburst's parts sit in. A treemap nests with it: the outer rectangles
 	// are the series and the inner ones are x.
 	case HeatmapChart, TreemapChart, SankeyChart, SunburstChart, DivergingChart, BumpChart, CohortChart,
-		MarimekkoChart:
+		MarimekkoChart, TreeChart:
 		return true
 	// A map colours its points by category, on the layers that have not
 	// already given colour to the value — which Block.validateMapSeries

@@ -1546,3 +1546,15 @@ test('a waffle writes its category and reads it back', () => {
   expect(back.drops).toEqual([])
   expect(back.input.blocks[0]).toMatchObject({ kind: 'waffle', groupBy: 'channel' })
 })
+
+test('a tree writes its parent and reads it back', () => {
+  const input = {
+    name: 'Org', slug: 'org', dataset: 'teams',
+    blocks: [{ kind: 'tree', title: 'How we are organised', groupBy: 'team', series: 'reports_to', field: 'people', aggregate: 'sum' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: tree')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'tree', series: 'reports_to', groupBy: 'team' })
+})

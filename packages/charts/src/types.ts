@@ -225,6 +225,27 @@ export interface Quadrants {
   labels?: string[]
 }
 
+/** A tree chart's layout: its boxes, how many levels deep, how many rows. */
+export interface Tree {
+  nodes: TreeNode[]
+  levels: number
+  rows: number
+}
+
+/** One box of a tree: its own figure and its branch's, its level from the
+ *  left and its row from the top. `parent` is absent on a root. */
+export interface TreeNode {
+  label: string
+  parent?: string
+  level: number
+  row: number
+  value: number
+  formatted: string
+  total: number
+  totalSaid: string
+  leaf?: boolean
+}
+
 /** One category of a waffle, and how many of its hundred squares it fills. */
 export interface Square {
   label: string
@@ -686,6 +707,8 @@ export interface ChartBlock {
   variances?: Variance[]
   /** A scatter's or a bubble chart's two-by-two, read against its axes. */
   quadrants?: Quadrants
+  /** A tree chart's boxes. */
+  tree?: Tree
   /** A waffle's categories. */
   squares?: Square[]
   /** A marimekko's columns. */

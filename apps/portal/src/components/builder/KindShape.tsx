@@ -249,6 +249,19 @@ export function shape(kind: TileKind) {
         </>
       )
 
+    case 'tree':
+      // A root on the left, two boxes off it, and two more off the first.
+      return (
+        <>
+          <path d="M34 35H42V18H50M34 35H42V52H50M84 18H90V10H96M84 18H90V26H96" fill="none"
+            stroke="var(--color-ink-muted)" strokeWidth="1.5" strokeOpacity="0.6" />
+          <rect x="6" y="28" width="28" height="14" rx="3" fill={s(1)} />
+          {([[50, 11], [50, 45], [96, 3], [96, 19]] as const).map(([x, y], i) => (
+            <rect key={i} x={x} y={y} width={x > 90 ? 20 : 34} height="14" rx="3" fill={s(1)} opacity="0.35" />
+          ))}
+        </>
+      )
+
     case 'waffle':
       // Ten by five squares, filled in order by three parts and the rest empty.
       return Array.from({ length: 40 }, (_, k) => (

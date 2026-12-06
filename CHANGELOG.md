@@ -57,7 +57,7 @@ portal, the embed, the PDF and the builder. The demo's tickets dataset gains a
 `rating` field, and the customer service report how customers rated each team.
 
 **The embed bundle's budget is 45 KB gzip**, up from 40, to carry the new
-chart types; it is 40.1 KB today. A host that budgeted its page around 40 KB
+chart types; it is 40.5 KB today. A host that budgeted its page around 40 KB
 should allow for the rest.
 
 **Bump charts.** `chart: bump` with an `x`, a `series` and a `y` ranks the
@@ -78,6 +78,12 @@ from 1 to 6 — over a shaded band, and marks the points beyond the limits in
 red: noise or a signal. In the portal, the embed, the PDF and the builder,
 under Over time ("Limits at"). The demo's customer service report watches its
 hours to resolve month by month.
+
+**Tree charts.** `chart: tree` takes an `x`, a `series` that names each
+row's parent, and a `y`. It draws an org chart or any other hierarchy left to
+right, each box with its branch's total. In the portal, the embed, the PDF and
+the builder ("Reports to"). The demo gains an organisation dataset, and the
+people report shows how the company is organised.
 
 **Waffle charts.** `chart: waffle` takes an `x` and a `y` and draws a
 hundred squares, each category filling its share of them, largest first. The
