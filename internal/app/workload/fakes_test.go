@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/gsoultan/cronos/internal/app/run"
+	"github.com/gsoultan/cronos/internal/core/advice"
 	"github.com/gsoultan/cronos/internal/core/definition"
 	"github.com/gsoultan/cronos/internal/core/principal"
 	"github.com/gsoultan/cronos/internal/core/query"
@@ -71,6 +72,7 @@ type memStore struct {
 	rollups    []workload.Rollup
 	statements []workload.Statement
 	plans      []workload.Inspection
+	applied    []advice.Applied
 	fail       bool
 }
 
@@ -157,3 +159,30 @@ func in(set []string, v string) bool {
 	}
 	return false
 }
+
+func (m *memStore) SaveApplied(_ context.Context, a advice.Applied) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i, x := range m.applied {
+		if x.Org == a.Org && x.ID == a.ID {
+			m.applied[i] = a
+			return nil
+		}
+	}
+	m.applied = append(m.applied, a)
+	return nil
+}
+
+func (m *memStore) Applied(_ context.Context, org string, since time.Time) ([]advice.Applied, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []advice.Applied
+	for _, a := range m.applied {
+		if a.Org == org && !a.At.Before(since) {
+			out = append(out, a)
+		}
+	}
+	return out, nil
+}
+
+func (m *memStore) PruneApplied(context.Context, time.Time) (int64, error) { return 0, nil }

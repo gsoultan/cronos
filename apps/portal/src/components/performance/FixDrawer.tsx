@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Severity } from './Severity'
 import { Tag } from '../StatusPill'
-import { usePlans } from '../../lib/usePerformance'
+import { useApply, usePlans } from '../../lib/usePerformance'
 import { alsoHelps, databaseLabel, duration } from '../../lib/performance'
 import { compact } from '../../lib/format'
 import type { PlanNode, Recommendation, WorkloadQuery } from '../../lib/api'
@@ -172,10 +172,67 @@ function Fix({ r }: { r: Recommendation }) {
           {r.fix.notes?.map((n) => <li key={n}>{n}</li>)}
         </ul>
       )}
-      <p className="text-caption text-ink-muted">
-        Cronos does not run this for you. Run it at a quiet time; the next plans read for these queries will show whether it took.
-      </p>
+      {r.fix.sql && !r.fix.script && <Make r={r} where={where.name} />}
     </>
+  )
+}
+
+const SECONDARY = `cursor-pointer rounded-md border border-line bg-surface px-3 py-1.5 text-small
+                   font-medium text-ink hover:bg-hover`
+
+/**
+ * Having the fix made: by Cronos, where a source on this database allows it
+ * and the reader administers the organization, or by hand, said here so the
+ * queries are measured from now. Running it asks once more, naming the
+ * database, because it is somebody's warehouse.
+ */
+function Make({ r, where }: { r: Recommendation; where: string }) {
+  const apply = useApply()
+  const [sure, setSure] = useState(false)
+  if (apply.isSuccess) {
+    return (
+      <p className="rounded-md bg-sunken p-3 text-small text-ink" data-testid="fix-made" role="status">
+        {apply.data.how === 'cronos'
+          ? `Cronos is running it on ${where}. It is under Fixes made, and the queries are measured from now.`
+          : 'Recorded. It is under Fixes made, and the queries are measured from now.'}
+      </p>
+    )
+  }
+  return (
+    <section className="grid gap-2">
+      {sure ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-md bg-sunken p-3" data-testid="fix-confirm">
+          <span className="text-small text-ink">Run this on {where} now? It is written to the audit log.</span>
+          <button type="button" data-testid="fix-run" disabled={apply.isPending}
+            onClick={() => apply.mutate({ id: r.id, how: 'cronos' })} className={SECONDARY}>
+            {apply.isPending ? 'Starting…' : 'Run it'}
+          </button>
+          <button type="button" onClick={() => setSure(false)} className={SECONDARY}>Cancel</button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          {r.runnable && (
+            <button type="button" data-testid="fix-apply" onClick={() => setSure(true)} className={SECONDARY}>
+              Apply on {where}…
+            </button>
+          )}
+          <button type="button" data-testid="fix-by-hand" disabled={apply.isPending}
+            onClick={() => apply.mutate({ id: r.id, how: 'hand' })} className={SECONDARY}>
+            I applied it
+          </button>
+        </div>
+      )}
+      {apply.error && (
+        <p className="text-small text-delta-bad" role="alert">
+          {apply.error instanceof Error ? apply.error.message : 'Could not make the fix.'}
+        </p>
+      )}
+      <p className="text-caption text-ink-muted">
+        {r.runnable
+          ? 'Cronos re-measures these queries after the change and shows the before and after under Fixes made.'
+          : 'Cronos does not run this here: no source on this database allows schema changes. Run it at a quiet time, then say so, and Cronos shows the before and after under Fixes made.'}
+      </p>
+    </section>
   )
 }
 

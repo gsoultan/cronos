@@ -51,6 +51,18 @@ and stands as a database of its own. Members, editors, viewers and platform
 administrators who are not organization administrators are not offered the
 page, and the server refuses them as before.
 
+**A recommended fix can be made from the Performance page, and measured
+after.** An organization owner or administrator can have Cronos run a fix's SQL
+on the database, from the fix's drawer, once the data source says
+`schemaChanges: true`; without it, and for every project administrator, the
+drawer offers "I applied it" for a fix run by hand. Each attempt is in the audit
+log as `performance.fix.apply`, with its SQL and the database, refused ones too.
+A fix just made is not recommended again; the next run of each query it was for
+has its plan read again, and "Fixes made" shows each one's p95 before and after,
+from the runs since. The `default` source and federated sources never take
+schema changes. **Upgrading:** nothing to do; no source allows Cronos to change
+it until its definition says so.
+
 **Cronos recommends what to change to make reports faster.**
 `GET /v1/org/performance/recommendations?days=7&project=` audits every
 statement in the window against its latest plan and returns what to change,

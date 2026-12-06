@@ -7,6 +7,7 @@ package boot
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/gsoultan/cronos/internal/adapter/driver/registry"
@@ -107,6 +108,21 @@ func (s *sources) describe(ds definition.Dataset, configured bool) (string, stri
 		refs = append(refs, r.Ref)
 	}
 	return strings.Join(refs, "+"), "duckdb"
+}
+
+// mayChange says a source, as describe named it, allows schema changes. The
+// configured database and a federation never do: neither has a definition
+// to say so in.
+func (s *sources) mayChange(source string) bool {
+	return source != "default" && !strings.Contains(source, "+") && s.registry.MayChange(source)
+}
+
+// change runs a fix's statement on a source that allows it.
+func (s *sources) change(ctx context.Context, source, statement string) error {
+	if !s.mayChange(source) {
+		return fmt.Errorf("%s does not allow schema changes", source)
+	}
+	return s.registry.Change(ctx, source, statement)
 }
 
 /*

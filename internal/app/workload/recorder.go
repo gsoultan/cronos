@@ -98,6 +98,13 @@ func (r *Recorder) Offer(s workload.Sample, p query.Plan, in Inspector) {
 	}
 }
 
+// Again has a statement's plan read on its next run; see Inspections.Again.
+func (r *Recorder) Again(org, project, source, fingerprint string) {
+	if r.inspections != nil {
+		r.inspections.Again(org, project, source, fingerprint)
+	}
+}
+
 // Dropped is how many samples arrived while the buffer was full.
 func (r *Recorder) Dropped() int64 { return r.dropped.Load() }
 
