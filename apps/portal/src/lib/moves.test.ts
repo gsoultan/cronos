@@ -23,6 +23,7 @@ describe('moves', () => {
     expect(off).toMatchObject({ key: undefined, sort: ['id'], version: undefined })
     expect(keeping(plan('clickhouse'), { ...table, tuning: off })).toBe('MergeTree ordered by id')
     expect(keeping(plan('clickhouse'), table)).toBe('ReplacingMergeTree by updated_at, read with FINAL')
+    expect(keeping(plan('postgres'), table)).toBe('Key id, copying again updates rows')
   })
 
   it('asks for a look where the translation left a note', () => {

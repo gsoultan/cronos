@@ -151,8 +151,9 @@ export function keeping(plan: Plan, t: TablePlan): string {
       : `MergeTree ordered by ${(tu.sort ?? []).join(', ') || 'insertion'}`
     return tu.partition ? `${engine} · monthly partitions on ${tu.partition}` : engine
   }
-  const parts = [tu.key?.length ? `Key ${tu.key.join(', ')}` : 'No key']
-  if (tu.version) parts.push(`upserted, latest by ${tu.version}`)
+  // A row store upserts on the key whether or not rows change: copying again
+  // replaces each row with the source's current one.
+  const parts = [tu.key?.length ? `Key ${tu.key.join(', ')}, copying again updates rows` : 'No key, copying again appends']
   if (tu.partition) parts.push(`monthly partitions on ${tu.partition}`)
   return parts.join(' · ')
 }
