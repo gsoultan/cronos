@@ -34,12 +34,12 @@ func Insert(t Table, tu Tuning, to translate.Database, rows int) (string, error)
 	}
 	values := w.values(rows)
 	if len(tu.Key) == 0 || to == translate.ClickHouse {
-		return "INSERT INTO " + w.q(t.Name) + " (" + w.list(names) + ") VALUES " + values, nil
+		return "INSERT INTO " + w.table("") + " (" + w.list(names) + ") VALUES " + values, nil
 	}
 	if to == translate.SQLServer {
 		return w.merge(names, values), nil
 	}
-	return "INSERT INTO " + w.q(t.Name) + " (" + w.list(names) + ") VALUES " + values + w.onConflict(names), nil
+	return "INSERT INTO " + w.table("") + " (" + w.list(names) + ") VALUES " + values + w.onConflict(names), nil
 }
 
 // values is rows parenthesised lists of placeholders.
@@ -104,7 +104,7 @@ func (w writer) merge(names []string, values string) string {
 	for i, c := range names {
 		src[i] = "s." + w.q(c)
 	}
-	stmt := "MERGE INTO " + w.q(w.t.Name) + " AS d USING (VALUES " + values + ") AS s (" + w.list(names) + ")" +
+	stmt := "MERGE INTO " + w.table("") + " AS d USING (VALUES " + values + ") AS s (" + w.list(names) + ")" +
 		" ON " + strings.Join(on, " AND ")
 	if len(set) > 0 {
 		stmt += " WHEN MATCHED THEN UPDATE SET " + strings.Join(set, ", ")

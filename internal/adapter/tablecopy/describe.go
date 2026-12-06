@@ -8,16 +8,12 @@ package tablecopy
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/gsoultan/cronos/internal/core/tables"
 	"github.com/gsoultan/cronos/internal/core/translate"
 )
-
-// ErrNoTable is a table the source has no such name for.
-var ErrNoTable = errors.New("tablecopy: no such table")
 
 // columnsSQL lists a table's columns — name, declared type, precision, scale,
 // nullable — in each catalogue's terms. The table and schema are bound, never
@@ -71,7 +67,7 @@ func Describe(ctx context.Context, db *sql.DB, from translate.Database, table st
 		return t, fmt.Errorf("tablecopy: describe %s: %w", table, err)
 	}
 	if len(t.Columns) == 0 {
-		return t, fmt.Errorf("%w: %s", ErrNoTable, table)
+		return t, fmt.Errorf("%w: %s", tables.ErrNoTable, table)
 	}
 	t.Key, err = strings1(ctx, db, keySQL[from], args(from, name, schema)...)
 	return t, err
@@ -160,7 +156,7 @@ func describeSQLite(ctx context.Context, db *sql.DB, name string) (tables.Table,
 		t.Key = append(t.Key, keys[i])
 	}
 	if len(t.Columns) == 0 {
-		return t, fmt.Errorf("%w: %s", ErrNoTable, name)
+		return t, fmt.Errorf("%w: %s", tables.ErrNoTable, name)
 	}
 	return t, rows.Err()
 }
