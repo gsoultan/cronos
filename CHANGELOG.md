@@ -22,6 +22,13 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**React: let the component fetch and renew the token.** `@cronos/react`'s
+`CronosReport` takes `tokenProvider`, a function that asks your backend for
+`{ token, expiresAt }`. The component opens the report with the token and
+asks again a minute before it expires, so you no longer write a renewal hook.
+`token` still works as before. `useEmbedToken` is exported for anything else
+that needs the same.
+
 **Preview a report before saving it.** The report editor has a Build / Preview
 switch. Preview shows the unsaved draft as a reader would open it — title,
 filter bar and every block, filterable — or as the PDF its blocks typeset to,

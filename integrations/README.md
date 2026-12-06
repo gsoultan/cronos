@@ -97,12 +97,11 @@ element.
 ```tsx
 import { CronosReport } from '@cronos/react'
 
-const token = useReportToken(session.user)   // asks the backend, renews before expiry
-
-{token && (
+{session.user && (
   <CronosReport
+    key={session.user}                                  // a new person, a new token
     endpoint={CRONOS_URL}
-    token={token}
+    tokenProvider={() => post('/api/report-token')}     // asked for, and renewed before expiry
     report="billing-summary"
     onError={(e) => setProblem(e.message)}
   />
