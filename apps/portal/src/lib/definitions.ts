@@ -389,6 +389,8 @@ export interface ReportBlockInput {
   bins?: number
   /** A variance chart whose gap under plan is the good news. */
   better?: string
+  /** How many periods past its data a line's trend runs. */
+  forecast?: number
   /** How far out a control chart's limits sit, in deviations. */
   sigma?: number
   /** A diverging chart's levels, most negative first. */
@@ -451,7 +453,7 @@ export function tileOf(b: ReportBlockInput): Omit<Tile, 'id' | 'span'> {
     startField: b.startField, endField: b.endField,
     metrics: b.metrics as Tile['metrics'], target: b.target as Tile['target'],
     bands: b.bands, bins: b.bins, trend: b.trend as Tile['trend'],
-    better: b.better === 'lower' ? 'lower' : undefined, sigma: b.sigma, levels: b.levels, quadrants: b.quadrants,
+    better: b.better === 'lower' ? 'lower' : undefined, sigma: b.sigma, forecast: b.forecast, levels: b.levels, quadrants: b.quadrants,
     references: b.references as Tile['references'],
     columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter,
     sort: b.sort?.map((k) => ({ field: k.field, dir: k.dir as 'asc' | 'desc' | undefined })),
@@ -468,7 +470,7 @@ export function blockInput(b: Tile): ReportBlockInput {
     series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked, facet: b.facet, today: b.today,
     xField: b.xField, sizeField: b.sizeField, map: b.map,
     startField: b.startField, endField: b.endField,
-    metrics: b.metrics, target: b.target, bands: b.bands, bins: b.bins, trend: b.trend, better: b.better, sigma: b.sigma, levels: b.levels, quadrants: b.quadrants,
+    metrics: b.metrics, target: b.target, bands: b.bands, bins: b.bins, trend: b.trend, better: b.better, sigma: b.sigma, forecast: b.forecast, levels: b.levels, quadrants: b.quadrants,
     references: b.references,
     columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter, sort: b.sort,
   }
@@ -636,6 +638,7 @@ function block(b: ReportBlockInput): Yaml {
       bins: chart === 'histogram' && b.bins ? b.bins : undefined,
       better: chart === 'variance' && b.better ? b.better : undefined,
       sigma: chart === 'control' && b.sigma ? b.sigma : undefined,
+      forecast: chart === 'line' && !b.series && b.forecast ? b.forecast : undefined,
       levels: chart === 'diverging' && b.levels?.length ? b.levels : undefined,
       quadrants: PLOTTED.has(chart) && b.quadrants
         ? { x: b.quadrants.x, y: b.quadrants.y, labels: b.quadrants.labels?.length === 4 ? b.quadrants.labels : undefined }
@@ -1216,6 +1219,7 @@ function readBlock(v: Yaml): ReportBlockInput {
       bins: chart === 'histogram' ? num(b.bins) : undefined,
       better: chart === 'variance' ? str(b.better) || undefined : undefined,
       sigma: chart === 'control' ? num(b.sigma) : undefined,
+      forecast: chart === 'line' ? num(b.forecast) : undefined,
       levels: chart === 'diverging' && asList(b.levels).length ? asList(b.levels).map(str) : undefined,
       quadrants: PLOTTED.has(chart) && b.quadrants ? readQuadrants(asMap(b.quadrants)) : undefined,
       references: REFERENCED.has(chart) && asList(b.references).length

@@ -1539,3 +1539,15 @@ test('a cohort chart writes its periods and reads them back', () => {
   expect(back.drops).toEqual([])
   expect(back.input.blocks[0]).toMatchObject({ kind: 'cohort', series: 'months_in', grain: 'month' })
 })
+
+test('a line writes how far ahead it forecasts and reads it back', () => {
+  const input = {
+    name: 'Ahead', slug: 'ahead', dataset: 'sales',
+    blocks: [{ kind: 'line', title: 'Revenue ahead', groupBy: 'ordered_at', grain: 'month', field: 'revenue', aggregate: 'sum', forecast: 3 }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('forecast: 3')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'line', forecast: 3 })
+})

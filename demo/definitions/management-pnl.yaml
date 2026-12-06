@@ -64,6 +64,15 @@ spec:
           x: {field: period, grain: month}
           y: {field: actual, aggregate: sum}
 
+        # The year's revenue run on a quarter, with the range each month is
+        # likely to land in: what the next board pack should expect.
+        - kind: chart
+          chart: line
+          title: Revenue, and the next quarter on its trend
+          x: {field: period, grain: month}
+          y: {field: revenue, aggregate: sum}
+          forecast: 3
+
         # Each line of the P&L against its budget, in the order the P&L
         # reads: what came in over and under, and whether that helped.
         - kind: chart
@@ -172,6 +181,12 @@ spec:
           metrics:
             - {field: budget, aggregate: sum, label: Budget}
             - {field: actual, aggregate: sum, label: Actual}
+        - kind: chart
+          chart: line
+          title: Revenue, and the next quarter on its trend
+          x: {field: period, grain: month}
+          y: {field: revenue, aggregate: sum}
+          forecast: 3
         - kind: chart
           chart: bullet
           title: Department spend against budget

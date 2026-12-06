@@ -1,0 +1,43 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Tests for forecast.go.
+
+package definition
+
+import (
+	"errors"
+	"strings"
+	"testing"
+)
+
+func TestAForecastIsChecked(t *testing.T) {
+	line := func(edit func(*Block)) Block {
+		b := Block{Kind: ChartBlock, Chart: LineChart, X: DimensionRef{Field: "ordered_at", Grain: "month"},
+			Y: MeasureRef{Field: "revenue"}, Forecast: 3}
+		edit(&b)
+		return b
+	}
+	for _, ok := range []Block{line(func(*Block) {}), line(func(b *Block) { b.X.Grain = "quarter" })} {
+		if err := ok.validateChart("interactive", 0); err != nil {
+			t.Fatalf("a plain forecast was refused: %v", err)
+		}
+	}
+	for _, c := range []struct {
+		name string
+		b    Block
+		says string
+	}{
+		{"on a column", line(func(b *Block) { b.Chart = ColumnChart }), "only a line"},
+		{"split", line(func(b *Block) { b.Series = DimensionRef{Field: "region"} }), "split by series"},
+		{"by day", line(func(b *Block) { b.X.Grain = "day" }), "month, quarter or year"},
+		{"not a date", line(func(b *Block) { b.X = DimensionRef{Field: "region"} }), "month, quarter or year"},
+		{"too far", line(func(b *Block) { b.Forecast = 25 }), "want 1 to 24"},
+		{"backwards", line(func(b *Block) { b.Forecast = -1 }), "want 1 to 24"},
+	} {
+		err := c.b.validateChart("interactive", 0)
+		if !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), c.says) {
+			t.Errorf("%s: %v, want it to say %q", c.name, err, c.says)
+		}
+	}
+}

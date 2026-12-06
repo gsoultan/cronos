@@ -801,6 +801,27 @@ corners. `quadrants: {}` draws the lines alone. Refused on any other chart.
     labels: [Big tickets, Stars, Catching up, Volume]
 ```
 
+A `line` chart takes `forecast:`, a number of periods from 1 to 24. It fits
+a straight line through its points by least squares and draws that trend
+dashed along the data, then on for that many periods past the last one. Each
+period ahead gets a hollow dot. Behind the dots, a shaded band shows the
+range each forecast is likely to fall in (a 95% prediction interval from the
+scatter about the trend). The band widens with distance, and the tooltip on
+each dot gives the forecast and its range. If every point is at or above
+zero, the forecast and its band stop at zero. `x` must be a date bucketed by
+`month`, `quarter` or `year`, so the periods ahead can be named. The line
+cannot be split by `series`, and needs at least three points; with fewer it
+is drawn plain.
+
+```yaml
+- kind: chart
+  chart: line
+  title: Revenue, and the next quarter on its trend
+  x: {field: period, grain: month}
+  y: {field: revenue, aggregate: sum}
+  forecast: 3
+```
+
 A `stat` takes a `trend:` — a date and a period — and draws its number over
 those periods under the figure, with the last against the one before as the
 change it reports: "▼ 12.4% vs Jun 2026". Whether a fall is good news is the

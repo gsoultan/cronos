@@ -212,10 +212,15 @@ func line(c *document.Chart, b Block) {
 	}
 	lo, hi := scaleOf(b.YAxis, groups)
 	floor := 1 - norm(maxOf(lo, 0), lo, hi)
+	ahead := 0
+	if b.Forecast != nil {
+		ahead = len(b.Forecast.Ahead)
+		printForecast(c, b, lo, hi)
+	}
 	for _, g := range groups {
 		pts := make([][2]float64, 0, len(g.Bars))
 		for i, bar := range g.Bars {
-			pts = append(pts, [2]float64{middle(i, len(g.Bars)), 1 - norm(bar.Value, lo, hi)})
+			pts = append(pts, [2]float64{middle(i, len(g.Bars)+ahead), 1 - norm(bar.Value, lo, hi)})
 		}
 		if len(pts) < 2 {
 			continue
@@ -232,7 +237,7 @@ func line(c *document.Chart, b Block) {
 	}
 	c.Ticks = ticksOf(b.YAxis)
 	if len(groups) > 0 {
-		c.XTicks = categories(labelsOf(groups[0].Bars))
+		c.XTicks = categories(append(labelsOf(groups[0].Bars), aheadLabels(b)...))
 	}
 	if len(groups) > 1 {
 		c.Keys = keysOf(groups)

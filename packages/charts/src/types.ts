@@ -225,6 +225,23 @@ export interface Quadrants {
   labels?: string[]
 }
 
+/** One period past a line's data: its trend there and its likely range. */
+export interface Ahead {
+  label: string
+  value: number
+  formatted: string
+  low: number
+  high: number
+  lowSaid: string
+  highSaid: string
+}
+
+/** A line's least-squares trend: along its buckets, and past the last. */
+export interface Forecast {
+  fit: Bar[]
+  ahead: Ahead[]
+}
+
 /** A control chart's average and band, on its `yAxis`. `lower` is absent
  *  where it would fall below nothing and nothing drawn does. */
 export interface Limits {
@@ -668,6 +685,8 @@ export interface ChartBlock {
   variances?: Variance[]
   /** A scatter's or a bubble chart's two-by-two, read against its axes. */
   quadrants?: Quadrants
+  /** A line's trend, and the periods past its data it runs through. */
+  forecast?: Forecast
   /** A control chart's band, and the indexes of its points beyond it. */
   limits?: Limits
   outside?: number[]

@@ -71,6 +71,10 @@ type Block struct {
 	// list leaves out follow it in the order they sort. Empty takes them in
 	// the order they sort.
 	Levels []string `json:"levels,omitempty" yaml:"levels,omitempty"`
+	// Forecast runs a line chart's straight-line trend this many periods past
+	// its last, with the range the next values are likely to fall in. See
+	// forecast.go.
+	Forecast int `json:"forecast,omitempty" yaml:"forecast,omitempty"`
 	// Sigma is how many standard deviations either side of its average a
 	// control chart draws its limits: from one to six, and three when empty.
 	Sigma float64 `json:"sigma,omitempty" yaml:"sigma,omitempty"`

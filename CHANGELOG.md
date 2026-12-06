@@ -78,7 +78,7 @@ portal, the embed, the PDF and the builder. The demo's tickets dataset gains a
 `rating` field, and the customer service report how customers rated each team.
 
 **The embed bundle's budget is 45 KB gzip**, up from 40, to carry the new
-chart types; it is 39.8 KB today. A host that budgeted its page around 40 KB
+chart types; it is 40.2 KB today. A host that budgeted its page around 40 KB
 should allow for the rest.
 
 **Bump charts.** `chart: bump` with an `x`, a `series` and a `y` ranks the
@@ -99,6 +99,13 @@ from 1 to 6 — over a shaded band, and marks the points beyond the limits in
 red: noise or a signal. In the portal, the embed, the PDF and the builder,
 under Over time ("Limits at"). The demo's customer service report watches its
 hours to resolve month by month.
+
+**Forecasts on line charts.** `forecast: 3` on a line bucketed by month,
+quarter or year draws its straight-line trend dashed along the data and on for
+three periods past the last. A shaded band shows where each period ahead is
+likely to land, and it widens further out. In the portal, the embed, the PDF
+and the builder ("Forecast ahead"). The demo's management P&L runs its revenue
+on a quarter.
 
 **Cohort charts.** `chart: cohort` takes an `x`, a `series` and a `y`. It draws
 a retention triangle with a row for each cohort (the month a customer joined),

@@ -34,10 +34,15 @@ export function lineBlock(b: ChartBlock, area: boolean, height = PLOT_HEIGHT): H
   const shown = groups.map(() => true)
   let entered = false
   const draw = (width: number) => {
-    const c = cartesian({ width, height, m: measure(at), y, categories: buckets.map((x) => x.label), references: b.references })
-    const xs = buckets.map((_, i) => c.band(i).x + c.band(i).w / 2)
+    // A forecast's periods follow the data's along the same axis.
+    const ahead = b.forecast?.ahead ?? []
+    const labels = [...buckets.map((x) => x.label), ...ahead.map((a) => a.label)]
+    const c = cartesian({ width, height, m: measure(at), y, categories: labels, references: b.references })
+    const all = labels.map((_, i) => c.band(i).x + c.band(i).w / 2)
+    const xs = all.slice(0, buckets.length)
     const floors = buckets.map(() => 0)
     band(c, b)
+    forecast(c, b, all, hue(groups[0]?.slot ?? 0), tips)
     const tops = groups.map((g, k) => {
       if (!shown[k]) return []
       const base = [...floors]
@@ -84,6 +89,36 @@ function series(c: Cartesian, g: Group, pts: [number, number][], area: boolean,
     const dot = svg('circle', { class: 'point', cx: n(x), cy: n(y), r: 3.5 })
     dot.style.fill = colour
     c.marks.append(stands(dot, g.bars[i]?.label, split ? g.label : undefined))
+  })
+}
+
+/**
+ * A line's forecast, behind the line: the range the periods ahead are likely
+ * to fall in, widening from the last point drawn; the trend dashed along the
+ * data and on through them; and a hollow dot at each period ahead whose
+ * tooltip says the forecast and its range.
+ */
+function forecast(c: Cartesian, b: ChartBlock, xs: number[], colour: string, tips: Tips) {
+  const f = b.forecast
+  const last = b.series?.[b.series.length - 1]
+  if (!f || !last || f.ahead.length === 0) return
+  const drawn = f.fit.length
+  const x = (i: number) => n(xs[i] ?? 0)
+  const from = `${x(drawn - 1)} ${n(c.y(last.value))}`
+  const high = f.ahead.map((a, k) => `L${x(drawn + k)} ${n(c.y(a.high))}`).join('')
+  const low = f.ahead.map((a, k) => `L${x(drawn + k)} ${n(c.y(a.low))}`).reverse().join('')
+  const range = svg('path', { class: 'forecast-range', part: 'forecast', d: `M${from}${high}${low}Z` })
+  range.style.fill = colour
+  const trend = [...f.fit.map((p) => p.value), ...f.ahead.map((a) => a.value)]
+    .map((v, i) => `${i ? 'L' : 'M'}${x(i)} ${n(c.y(v))}`).join('')
+  const dashed = svg('path', { class: 'forecast-trend', part: 'forecast', d: trend })
+  dashed.style.stroke = colour
+  c.marks.append(range, dashed)
+  f.ahead.forEach((a, k) => {
+    const dot = svg('circle', { class: 'forecast-point', cx: x(drawn + k), cy: n(c.y(a.value)), r: 4 })
+    dot.style.stroke = colour
+    tips.bind(dot, `${a.label} · forecast`, `${a.formatted} (${a.lowSaid} to ${a.highSaid})`)
+    c.marks.append(dot)
   })
 }
 
