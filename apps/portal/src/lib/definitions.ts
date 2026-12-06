@@ -25,6 +25,7 @@ const DRIVERS: Record<string, string> = {
   objectstore: 'object-store',
   excel: 'object-store',
   api: 'object-store',
+  googlesheets: 'google-sheets',
 }
 
 export interface SourceInput {
@@ -156,7 +157,12 @@ export function dataSource(input: SourceInput): string {
   const driver = DRIVERS[input.kind] ?? input.kind
   const spec: Record<string, Yaml> = { driver }
 
-  if (driver === 'object-store') {
+  if (driver === 'google-sheets') {
+    // A link and a key, and nothing else: where Google is, is the server's
+    // setting, and a sheet has no format or region to choose.
+    spec.uri = input.uri
+    if (input.credentials) spec.credentials = input.credentials
+  } else if (driver === 'object-store') {
     spec.uri = input.uri || input.filePath
     spec.format = input.kind === 'excel' ? 'csv' : 'parquet'
     // Only when set. An empty region is not the same as no region — one is a
@@ -930,6 +936,7 @@ ticks above it and Continue greyed out. See DataSourceForm.
 */
 const KINDS: Record<string, string> = {
   postgres: 'postgres', mysql: 'mysql', 'object-store': 'objectstore',
+  'google-sheets': 'googlesheets',
   // Both spellings of the same product, as the engine accepts.
   mssql: 'sqlserver',
 }

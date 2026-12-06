@@ -15,7 +15,7 @@ type DataSource struct {
 	Labels      map[string]string `json:"labels,omitempty" yaml:"labels,omitempty"`
 
 	// Driver selects the adapter: postgres, mysql, sqlserver, sqlite,
-	// object-store.
+	// object-store, google-sheets.
 	Driver string `json:"driver" yaml:"driver"`
 	// DSN is how to connect. ${secret:name} is resolved at load, never stored
 	// expanded and never returned by the management API.
@@ -42,13 +42,32 @@ type DataSource struct {
 	Endpoint    string `json:"endpoint,omitempty" yaml:"endpoint,omitempty"`
 	Credentials string `json:"credentials,omitempty" yaml:"credentials,omitempty"`
 
+	/*
+	   Refresh is how old a spreadsheet's copy may get before a report reads
+	   it again.
+
+	   Only a spreadsheet has one. A database is asked at query time and is
+	   always current; a spreadsheet is read whole into the engine, because
+	   its API answers "give me the cells" and not a WHERE clause, and asking
+	   for every cell on every tile of every report is how a dashboard spends
+	   a project's Sheets quota by lunchtime. Empty is DefaultRefresh.
+	*/
+	Refresh Duration `json:"refresh,omitempty" yaml:"refresh,omitempty"`
+
 	Pool   Pool   `json:"pool,omitzero" yaml:"pool,omitempty"`
 	Limits Limits `json:"limits,omitzero" yaml:"limits,omitempty"`
 }
 
 // Federated reports whether reading this source means attaching it to a query
 // engine rather than connecting to it directly.
-func (d DataSource) Federated() bool { return d.Driver == "object-store" }
+//
+// An object store holds files and a spreadsheet holds cells; neither has a
+// catalogue to connect to, so both are read into the engine that federates.
+func (d DataSource) Federated() bool { return d.Driver == "object-store" || d.Sheet() }
+
+// Sheet reports whether this source is a spreadsheet, read whole and kept as
+// tables rather than queried where it lives.
+func (d DataSource) Sheet() bool { return d.Driver == DriverGoogleSheets }
 
 // Heading is what a catalog puts in the list.
 func (d DataSource) Heading() string {

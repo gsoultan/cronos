@@ -350,6 +350,11 @@ func (c *CatalogHandler) build(project *Project, open map[string]bool) Catalog {
 // A DSN holds a password and this response reaches a browser. What somebody
 // recognises a source by is its kind and where it points, not its credentials.
 func detail(src definition.DataSource) string {
+	if src.Sheet() {
+		// The id, not the account: the account is in the sealed key.
+		id, _ := src.SpreadsheetID()
+		return "Google Sheets " + id
+	}
 	if src.Federated() {
 		return src.Format + " in " + src.URI
 	}

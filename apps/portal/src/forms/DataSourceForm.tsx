@@ -198,7 +198,7 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
     if (spec?.shape === 'sql' && typedPassword(v) !== '') {
       return { name: passwordName(v), value: typedPassword(v) }
     }
-    if (spec?.shape === 'object' && mode === 'paste' && v.credentialsValue !== '') {
+    if (keyed(spec) && mode === 'paste' && v.credentialsValue !== '') {
       return { name: sourceSecret(v.slug, 'credentials'), value: v.credentialsValue }
     }
     return null
@@ -212,7 +212,7 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
    * way it keeps its password, and a new source with none is a public bucket.
    */
   function credentialsFor(v: typeof values): string {
-    if (spec?.shape !== 'object' || mode === 'reference') return v.credentials
+    if (!keyed(spec) || mode === 'reference') return v.credentials
     if (v.credentialsValue !== '') return reference(sourceSecret(v.slug, 'credentials'))
     return stored?.credentials ?? ''
   }
@@ -525,6 +525,55 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
               </>
             )}
 
+            {spec.shape === 'sheet' && (
+              <>
+                <form.Field name="uri" validators={{ onBlur: ({ value }) => required('A link')(value) }}>
+                  {(f) => (
+                    <Field label="Spreadsheet" error={fieldError(f.state.meta)}
+                      help="The link from the address bar, or just the spreadsheet's id. Every tab is read.">
+                      <TextInput value={f.state.value} onBlur={f.handleBlur}
+                        data-testid="source-uri"
+                        placeholder="https://docs.google.com/spreadsheets/d/…/edit"
+                        onChange={(e) => f.handleChange(e.currentTarget.value)} />
+                    </Field>
+                  )}
+                </form.Field>
+                {/* The service account's key, pasted whole and stored as a
+                    secret named after the source — the same two ways in as a
+                    bucket's credentials, because it is the same problem. */}
+                <Field label="Service account key" help={sheetKeyHelp(mode, !!stored, storing)}>
+                  <div className="grid gap-2">
+                    {storing !== false && (
+                      <SegmentedControl size="xs" value={mode} data={CREDENTIAL_MODES}
+                        data-testid="credentials-mode" className="justify-self-start"
+                        onChange={(v) => setCredentialMode(v as CredentialMode)} />
+                    )}
+                    {mode === 'paste' ? (
+                      <form.Field name="credentialsValue">
+                        {(f) => (
+                          <PasswordInput value={f.state.value} onBlur={f.handleBlur}
+                            autoComplete="new-password" data-1p-ignore data-lpignore="true"
+                            data-testid="source-credentials-value"
+                            aria-label="Service account key to store"
+                            placeholder={stored?.credentials ? 'Unchanged' : '{"type": "service_account", …}'}
+                            onChange={(e) => f.handleChange(e.currentTarget.value)} />
+                        )}
+                      </form.Field>
+                    ) : (
+                      <form.Field name="credentials">
+                        {(f) => (
+                          <TextInput value={f.state.value} onBlur={f.handleBlur}
+                            data-testid="source-credentials" aria-label="Service account key reference"
+                            placeholder="${secret:budget_credentials}"
+                            onChange={(e) => f.handleChange(e.currentTarget.value)} />
+                        )}
+                      </form.Field>
+                    )}
+                  </div>
+                </Field>
+              </>
+            )}
+
             {spec.shape === 'api' && (
               <>
                 <form.Field name="endpoint"
@@ -710,6 +759,22 @@ function credentialsHelp(mode: CredentialMode, editing: boolean, storing: boolea
     + (editing ? 'Leave blank to keep what it reads now.' : 'Leave blank for a public bucket.')
 }
 
+/** Whether a kind's credentials are pasted whole and stored as one secret. */
+function keyed(spec: { shape: string } | null): boolean {
+  return spec?.shape === 'object' || spec?.shape === 'sheet'
+}
+
+/** What the service account key field takes. */
+function sheetKeyHelp(mode: CredentialMode, editing: boolean, storing: boolean | undefined): string {
+  if (storing === false || mode === 'reference') {
+    return 'A secret holding the key, as ${secret:name}.'
+      + (storing === false ? ' This server cannot store one — it has no CRONOS_SECRETS_KEY.' : '')
+  }
+  return 'The JSON key Google Cloud downloads for a service account. Stored on the server as a '
+    + 'secret when you save; the definition names it and never holds the key. '
+    + (editing ? 'Leave blank to keep the key it reads now.' : '')
+}
+
 /** Pushdown capability, coloured by how much of a filter the source absorbs. */
 function pushdownTone(p: string): string {
   if (p === 'full') return 'text-delta-good'
@@ -729,6 +794,7 @@ function connectionComplete(spec: { shape: string } | null, v: Values, userKept 
     case 'sql': return !!(v.host && v.database && (v.user || userKept))
     case 'dsn': return !!v.dsn
     case 'object': return !!v.uri
+    case 'sheet': return !!v.uri
     case 'api': return !!v.endpoint
     case 'file': return !!v.filePath
     default: return false

@@ -95,6 +95,8 @@ internal/
     driver/registry/     One connection per datasource          ✓
     driver/sql/          Anything database/sql speaks           ✓
     driver/duckdb/       Federation. cgo, `-tags duckdb`        ✓
+    driver/sheet/        A spreadsheet's tabs as typed tables   ✓
+    driver/sheet/google/ Google Sheets, as a service account    ✓
     render/paginated/    Typst PDF                              ✓
     basemap/             Map tiles: OpenStreetMap, Mapbox, Google ✓
     render/spreadsheet/  XLSX, written by hand, read by openpyxl ✓

@@ -61,7 +61,7 @@ func (r *Registry) federate(ctx context.Context, ds definition.Dataset) (run.Eng
 	r.fedMu.Unlock()
 
 	f.once.Do(func() {
-		if f.fed, f.err = duckdb.Open(ctx, mounts); f.err == nil {
+		if f.fed, f.err = r.open(ctx, mounts); f.err == nil {
 			mounted.Add(1)
 		}
 	})
@@ -89,6 +89,8 @@ func (r *Registry) federate(ctx context.Context, ds definition.Dataset) (run.Eng
 		}
 		return run.Engine{}, fmt.Errorf("federating dataset %q: %w", ds.Name, f.err)
 	}
+
+	r.fresh(ctx, ds, f.fed)
 
 	return run.Engine{
 		Executor: f.fed.Executor().WithLimits(f.limits),
@@ -191,6 +193,9 @@ func describe(mounts map[string]definition.DataSource) string {
 }
 
 func named(d definition.DataSource) string {
+	if d.Sheet() {
+		return fmt.Sprintf("%q (a spreadsheet)", d.Name)
+	}
 	if d.Federated() {
 		return fmt.Sprintf("%q (an object store)", d.Name)
 	}

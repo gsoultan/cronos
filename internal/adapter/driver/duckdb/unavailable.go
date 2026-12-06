@@ -4,6 +4,7 @@ package duckdb
 
 import (
 	"context"
+	"time"
 
 	sqldriver "github.com/gsoultan/cronos/internal/adapter/driver/sql"
 	"github.com/gsoultan/cronos/internal/core/definition"
@@ -23,3 +24,12 @@ func (*Federation) Close() error { return nil }
 // Executor is never reached: Open above never returns a Federation to call it
 // on. It exists so the registry compiles against one package rather than two.
 func (*Federation) Executor() *sqldriver.Executor { return nil }
+
+// MountSheet always fails in an untagged build. Unreachable through Open, and
+// here so the registry compiles against one package.
+func (*Federation) MountSheet(context.Context, string, SheetReader, time.Duration, int) error {
+	return ErrNotBuilt
+}
+
+// Fresh has nothing to refresh.
+func (*Federation) Fresh(context.Context) error { return nil }

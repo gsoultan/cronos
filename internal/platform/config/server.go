@@ -154,6 +154,10 @@ type Server struct {
 	SFTP    SFTP
 	Webhook Webhook
 	AI      AI
+	// GoogleSheetsAPI is where Google Sheets sources reach the Sheets API.
+	// Empty is Google's own. An operator's setting rather than a definition's,
+	// because an access token goes wherever it points.
+	GoogleSheetsAPI string
 	// SeedSource names which datasource the seed applies to. Required when
 	// several are defined: the seed runs DDL, and picking one would be a guess.
 	SeedSource string
@@ -221,6 +225,8 @@ func Load() (Server, error) {
 		SchedulerTick: duration("CRONOS_SCHEDULER_TICK"),
 		MetricsAddr:   os.Getenv("CRONOS_METRICS_ADDR"),
 		Portal:        strings.TrimRight(os.Getenv("CRONOS_PORTAL_URL"), "/"),
+		// For an egress proxy that fronts Google, or a stand-in under test.
+		GoogleSheetsAPI: os.Getenv("CRONOS_GOOGLE_SHEETS_API"),
 		SMTP: SMTP{
 			Host: os.Getenv("CRONOS_SMTP_HOST"), From: os.Getenv("CRONOS_SMTP_FROM"),
 			Username: os.Getenv("CRONOS_SMTP_USER"), Password: os.Getenv("CRONOS_SMTP_PASSWORD"),
