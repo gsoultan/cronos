@@ -43,7 +43,7 @@ require() {
 
 echo
 echo "Toolchain"
-require go 1.26 \
+require go 1.27.4 \
 	"$(go version 2>/dev/null | awk '{print $3}' | sed 's/^go//')" \
 	"https://go.dev/dl/"
 require bun 1.3 \

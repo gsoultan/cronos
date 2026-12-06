@@ -60,7 +60,10 @@ func datasources(cfg config.Server, repo *file.Repository, secrets secret.Resolv
 		return &sources{registry: reg}, reg.Close, nil
 	}
 
-	db, err := sql.Open(cfg.Driver, cfg.DSN)
+	// Through the same mapping as a defined source, so `postgres` here opens
+	// caduceus as it does in a definition, rather than failing with "unknown
+	// driver" for want of the name pgx registered under.
+	db, err := sql.Open(registry.SQLDriver(cfg.Driver), cfg.DSN)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -103,6 +106,10 @@ func dialectFor(driver string) (query.Dialect, error) {
 		return query.SQLite{}, nil
 	case "mysql":
 		return query.MySQL{}, nil
+	case "sqlserver", "mssql":
+		return query.SQLServer{}, nil
+	case "clickhouse":
+		return query.ClickHouse{}, nil
 	}
 	return nil, fmt.Errorf("cronosd: no dialect for driver %q", driver)
 }

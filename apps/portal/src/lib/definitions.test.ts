@@ -3,6 +3,7 @@ import {
   blockInput, connectionFor, dataset, dataSource, passwordSecret, readDataset, readDataSource,
   readReport, readSchedule, report, schedule, tileOf, withCarry, type SourceInput,
 } from './definitions'
+import { paperOf } from './paper'
 import type { Field, Param } from './types'
 import { relayer } from './maps'
 
@@ -109,6 +110,12 @@ test('a connection string is written in the form its driver reads', () => {
   const ms = dataSource({ name: 'ERP', slug: 'erp', kind: 'sqlserver', host: 'db', port: 1433,
     database: 'erp', user: 'sa' })
   expect(ms).toContain('sqlserver://sa:${secret:erp_password|url}@db:1433?database=erp')
+  // ClickHouse was written as driver: postgres with a clickhouse:// URL, which
+  // no Postgres driver connects with.
+  const ch = dataSource({ name: 'Events', slug: 'events', kind: 'clickhouse', host: 'ch', port: 9000,
+    database: 'events', user: 'reader' })
+  expect(ch).toContain('driver: clickhouse')
+  expect(ch).toContain('clickhouse://reader:${secret:events_password|url}@ch:9000/events')
 })
 
 test('each form reads back into its parts and writes back the same', () => {
@@ -116,6 +123,7 @@ test('each form reads back into its parts and writes back the same', () => {
     ['mysql', 'root:${secret:erp_password}@tcp(db:3306)/erp?parseTime=true'],
     ['sqlserver', 'sqlserver://sa:${secret:erp_password|url}@db:1433?database=erp&encrypt=disable'],
     ['postgres', 'postgres://reader:${secret:wh|url}@db:5432/analytics?sslmode=require'],
+    ['clickhouse', 'clickhouse://reader:${secret:wh|url}@db:9000/events'],
   ] as const) {
     const read = readDataSource([
       'apiVersion: cronos.dev/v1', 'kind: DataSource', 'metadata:', '  name: erp', 'spec:',
@@ -1261,6 +1269,27 @@ test("a paginated output's letterhead and footer survive the round trip", () => 
   const saved = report(back.input)
   expect(saved).toContain('template: letterhead')
   expect(saved).toContain('Page {{ .page }} of {{ .pages }}')
+})
+
+/* The PDF preview prints the canvas's own blocks. A report that already
+   prints keeps its own output — its name, page and letterhead — so the
+   preview is that document and not a stand-in for it. */
+test('a report on paper is its blocks in a paginated output', () => {
+  const base = {
+    name: 'Invoices', slug: 'invoices', dataset: 'invoices',
+    blocks: [{ kind: 'table', title: 'Lines', columns: ['id', 'total'] }],
+  }
+  const fresh = readReport(paperOf(base)).input
+  expect(fresh.output?.renderer).toBe('paginated')
+  expect(fresh.blocks.map((b) => b.kind)).toEqual(['table'])
+
+  const statement = readReport(paperOf({
+    ...base,
+    output: { name: 'statement', renderer: 'paginated', page: { size: 'letter' }, header: { text: 'Acme' } },
+  })).input
+  expect(statement.output).toMatchObject({
+    name: 'statement', renderer: 'paginated', page: { size: 'letter' }, header: { text: 'Acme' },
+  })
 })
 
 /* The server seals a username as it seals a password, so a stored source reads

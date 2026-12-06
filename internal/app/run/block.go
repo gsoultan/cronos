@@ -61,6 +61,8 @@ type Block struct {
 	Quadrants *Quadrants `json:"quadrants,omitempty"`
 	// Picks are the report filters a click on this chart sets, in a browser.
 	Picks []ChartPick `json:"picks,omitempty"`
+	// Drill says a click on a mark can open the rows behind it, in a browser.
+	Drill *Drill `json:"drill,omitempty"`
 	// Map is every layer a map block draws.
 	Map *GeoMap `json:"map,omitempty"`
 	// Tracks is one entry per measure of a combo chart.

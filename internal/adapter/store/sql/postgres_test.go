@@ -13,11 +13,11 @@ import (
 	"sync"
 	"testing"
 
+	_ "github.com/gsoultan/caduceus/stdlib"
 	store "github.com/gsoultan/cronos/internal/adapter/store/sql"
 	"github.com/gsoultan/cronos/internal/app/publish"
 	"github.com/gsoultan/cronos/internal/core/history"
 	"github.com/gsoultan/cronos/internal/core/identity"
-	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 /*
@@ -45,7 +45,7 @@ func postgres(t *testing.T) *store.Store {
 	// can be run twice without cleaning up.
 	name := "t_" + strings.ToLower(strings.ReplaceAll(t.Name(), "/", "_"))
 
-	admin, err := sql.Open("pgx", dsn)
+	admin, err := sql.Open("caduceus", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func postgres(t *testing.T) *store.Store {
 	// connections that never ran it. That is exactly the asymmetry with SQLite
 	// this file exists to expose, and it caught the test before the store.
 	scoped := dsn + "&options=-csearch_path%3D" + name
-	db, err := sql.Open("pgx", scoped)
+	db, err := sql.Open("caduceus", scoped)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -258,7 +258,7 @@ func TestPreparingCatchesWhatCompilingCannot(t *testing.T) {
 		t.Skip("set CRONOS_POSTGRES_DSN — SQLite is typeless and cannot show this")
 	}
 
-	db, err := sql.Open("pgx", dsn)
+	db, err := sql.Open("caduceus", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -348,7 +348,7 @@ func TestFourInstancesCanStartAtOnce(t *testing.T) {
 
 	// Its own schema, so this cannot be the test that migrates the others'.
 	name := "cronos_race_test"
-	admin, err := sql.Open("pgx", dsn)
+	admin, err := sql.Open("caduceus", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +373,7 @@ func TestFourInstancesCanStartAtOnce(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			db, err := sql.Open("pgx", scoped)
+			db, err := sql.Open("caduceus", scoped)
 			if err != nil {
 				failures[i] = err
 				return
@@ -399,7 +399,7 @@ func TestFourInstancesCanStartAtOnce(t *testing.T) {
 	   leave two rows saying so, and only the ones whose DDL happens to be
 	   non-idempotent would complain.
 	*/
-	db, err := sql.Open("pgx", scoped)
+	db, err := sql.Open("caduceus", scoped)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -435,7 +435,7 @@ func TestOnlyOneInstanceLeads(t *testing.T) {
 
 	// Two stores, as two processes would be: separate pools, separate sessions.
 	open := func() *store.Store {
-		db, err := sql.Open("pgx", dsn)
+		db, err := sql.Open("caduceus", dsn)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -479,7 +479,7 @@ func TestLeadershipIsPerName(t *testing.T) {
 	if dsn == "" {
 		t.Skip("set CRONOS_POSTGRES_DSN")
 	}
-	db, err := sql.Open("pgx", dsn)
+	db, err := sql.Open("caduceus", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}

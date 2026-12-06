@@ -20,7 +20,7 @@ import type { BasemapProvider, Field, Param, Tile, TileKind, TileMap } from './t
 const DRIVERS: Record<string, string> = {
   postgres: 'postgres',
   mysql: 'mysql',
-  clickhouse: 'postgres', // speaks the same wire dialect as far as we compile
+  clickhouse: 'clickhouse',
   bigquery: 'postgres',
   objectstore: 'object-store',
   excel: 'object-store',
@@ -950,7 +950,7 @@ const KINDS: Record<string, string> = {
  * A datasource.
  *
  * The kind comes back as the driver, so a source the author created as
- * ClickHouse reopens as Postgres — the file only ever recorded the wire
+ * BigQuery reopens as Postgres — the file only ever recorded the wire
  * dialect, and inventing the original from it would be a guess. The file is
  * what runs, so the file is what the form shows.
  */

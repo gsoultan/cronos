@@ -5,8 +5,8 @@ import (
 	"strconv"
 )
 
-// Postgres numbers arguments and truncates dates natively. Also DuckDB and
-// ClickHouse, which follow it closely enough here.
+// Postgres numbers arguments and truncates dates natively. Also DuckDB, which
+// follows it closely enough here.
 type Postgres struct{}
 
 func (Postgres) At(n int) string { return "$" + strconv.Itoa(n) }

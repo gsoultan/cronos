@@ -56,20 +56,20 @@ import (
 	"github.com/gsoultan/cronos/internal/platform/token"
 
 	/*
-	   MySQL, which every other layer already supported.
+	   Every database cronos connects to goes through caduceus, and only
+	   caduceus, wherever it speaks the database: Postgres, MySQL and MariaDB,
+	   SQL Server and ClickHouse — the sources reports read and the definition
+	   store alike. registry.SQLDriver maps a definition's `driver:` to the
+	   names these register. Pure Go and standard library only, so the four
+	   cost no cgo and add nothing to the module graph beyond caduceus itself.
 
-	   internal/core/query/mysql.go compiles the dialect, the registry maps the
-	   driver name, boot's datasources knows it and DuckDB can mount it — and
-	   definition.Validate has always accepted `driver: mysql`. What was missing
-	   was this line, so a MySQL datasource published with a 200 and then killed
-	   the process on its next start with "unknown driver". A whole supported
-	   database, unreachable, behind one blank import.
+	   SQLite stays on modernc.org/sqlite and DuckDB on its own driver behind a
+	   build tag, because caduceus has no driver for either.
 	*/
-	_ "github.com/go-sql-driver/mysql"
-	_ "github.com/jackc/pgx/v5/stdlib"
-	// Pure Go, so it costs a binary a megabyte and no cgo. DuckDB is behind a
-	// build tag because it is not; this does not need to be.
-	_ "github.com/microsoft/go-mssqldb"
+	_ "github.com/gsoultan/caduceus/clickhouse/stdlib"
+	_ "github.com/gsoultan/caduceus/mssql/stdlib"
+	_ "github.com/gsoultan/caduceus/mysql/stdlib"
+	_ "github.com/gsoultan/caduceus/stdlib"
 	_ "modernc.org/sqlite"
 )
 
