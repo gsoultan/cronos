@@ -16,6 +16,7 @@ import (
 	"github.com/gsoultan/cronos/internal/core/definition"
 	"github.com/gsoultan/cronos/internal/core/principal"
 	"github.com/gsoultan/cronos/internal/core/query"
+	"github.com/gsoultan/cronos/internal/core/workload"
 )
 
 // ErrNotAMark means rows were asked of something that is not a chart's mark:
@@ -89,6 +90,7 @@ already see.
 func (s *Service) RowsBehind(ctx context.Context, r definition.Report, req RowsRequest,
 	pr principal.Principal) (MarkRows, error) {
 
+	ctx = workload.WithReport(ctx, r.Name)
 	out, err := pick(r, req.Output)
 	if err != nil {
 		return MarkRows{}, err

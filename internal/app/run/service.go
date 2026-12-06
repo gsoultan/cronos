@@ -15,6 +15,7 @@ import (
 	"github.com/gsoultan/cronos/internal/core/definition"
 	"github.com/gsoultan/cronos/internal/core/principal"
 	"github.com/gsoultan/cronos/internal/core/query"
+	"github.com/gsoultan/cronos/internal/core/workload"
 )
 
 // Engine is how one dataset's queries are compiled and run.
@@ -87,6 +88,7 @@ type Request struct {
 func (s *Service) Render(ctx context.Context, r definition.Report, req Request,
 	pr principal.Principal) (View, error) {
 
+	ctx = workload.WithReport(ctx, r.Name)
 	out, err := pick(r, req.Output)
 	if err != nil {
 		return View{}, err
@@ -218,6 +220,7 @@ func (s *Service) block(ctx context.Context, r definition.Report, blk definition
 		return Block{Kind: string(blk.Kind), Title: blk.Heading(), Value: blk.Text}, nil
 	}
 
+	ctx = workload.WithBlock(ctx, blk.Heading())
 	ds, err := s.datasets.Dataset(ctx, blk.DatasetFor(r.Dataset))
 	if err != nil {
 		return Block{}, err

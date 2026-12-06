@@ -79,6 +79,7 @@ internal/
     principal/           Identity, tenancy                      ✓
     access/              Who may open which report              ✓
     identity/            Users and passwords (SSO is ee/)       ✓
+    workload/            A query's shape, cost and hourly rollup ✓
     worker/              A machine that serves projects at their own address ✓
   app/                 Use cases. Declares the ports it needs, as consumer-side interfaces.
     run/                 Report → SQL → rows → view             ✓
@@ -87,6 +88,7 @@ internal/
     schedule/            Cron loop, no catch-up, no overlap        ✓
     vault/               A project's secrets, sealed, write-only   ✓
     explain/             A rendered view, read aloud by a model   ✓
+    workload/            What report queries cost, timed and rolled up ✓
     fleet/               Adding, enrolling and recognising workers ✓
   adapter/             Port implementations.
     codec/yaml/          The file format authors write, read and written ✓

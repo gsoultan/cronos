@@ -524,3 +524,14 @@ func (r *Registry) Pool(name string) (open, inUse, limit int, ok bool) {
 	stats := db.Stats()
 	return stats.OpenConnections, stats.InUse, stats.MaxOpenConnections, true
 }
+
+// Driver is what a source speaks — postgres, mysql, clickhouse — or empty for
+// a name this registry does not hold. For labelling what was timed.
+func (r *Registry) Driver(name string) string {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if s, ok := r.sources[name]; ok {
+		return s.def.Driver
+	}
+	return ""
+}
