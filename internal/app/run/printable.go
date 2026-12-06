@@ -72,6 +72,8 @@ func drawOn(c *document.Chart, b Block) {
 		printVariance(c, b)
 	case b.Divergences != nil:
 		printDiverging(c, b)
+	case b.Chart == "bump":
+		printBump(c, b)
 	case b.Bins != nil:
 		printBins(c, b)
 	case b.Boxes != nil:

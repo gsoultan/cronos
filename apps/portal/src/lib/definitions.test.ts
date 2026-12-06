@@ -1460,3 +1460,15 @@ test('a diverging chart writes its levels in order and reads them back', () => {
   expect(b?.series).toBe('answer')
   expect(b?.levels).toEqual(['Disagree', 'Neutral', 'Agree'])
 })
+
+test('a bump chart writes its ranking series and reads it back', () => {
+  const input = {
+    name: 'League', slug: 'league', dataset: 'sales',
+    blocks: [{ kind: 'bump', title: 'Who led', groupBy: 'closed', grain: 'month', series: 'rep', field: 'amount', aggregate: 'sum' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: bump')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'bump', series: 'rep', grain: 'month' })
+})

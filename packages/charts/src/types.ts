@@ -71,6 +71,8 @@ export interface Group {
    *  pads so a stacked chart can add a column up without each viewer
    *  re-deriving which buckets a series missed. */
   bars: Bar[]
+  /** A bump chart's: where this series stood in each bucket, from 1. */
+  ranks?: number[]
 }
 
 /** One dot of a scatter or bubble chart. */

@@ -18,6 +18,7 @@ import { timelineBlock } from './blocks/timeline'
 import { dumbbellBlock } from './blocks/dumbbell'
 import { varianceBlock } from './blocks/variance'
 import { divergingBlock } from './blocks/diverging'
+import { bumpBlock } from './blocks/bump'
 import { funnelBlock } from './blocks/funnel'
 import { waterfallBlock } from './blocks/waterfall'
 import { heatmapBlock } from './blocks/heatmap'
@@ -127,6 +128,8 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return varianceBlock(b)
     case 'diverging':
       return divergingBlock(b)
+    case 'bump':
+      return bumpBlock(b)
     default:
       return unsupported(`${b.chart} charts need a newer viewer`)
   }

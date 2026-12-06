@@ -543,6 +543,7 @@ The type is a closed set, checked when the report is stored:
 | `dumbbell` | `x` dimension, two `metrics` | Two dots a category joined by a line: from and to |
 | `variance` | `x` dimension, two `metrics`; `better:` | Each category's gap from its plan, as a bar from nothing |
 | `diverging` | `x` + `series` dimensions, `y`; `levels:` | Each category's shares either side of a middle line |
+| `bump` | `x` + `series` dimensions, `y` | Each series' rank in each bucket, first at the top |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -702,6 +703,23 @@ required and `stacked` is refused; `levels:` is refused on any other chart.
   series: {field: rating}
   y: {field: id, aggregate: count}
   levels: [Very poor, Poor, Neutral, Good, Very good]
+```
+
+A `bump` chart ranks the `series` against each other in each bucket of `x` by
+`y`, largest first, and draws each series as a line through its places, first
+at the top, its place written in a dot at each bucket and its name at both
+ends: who led each month, and who overtook whom, which the values tangle
+together on a line chart. A tie keeps the order the series sort in, so two
+equal series do not swap places. A series with nothing in a bucket is ranked
+as nothing there. The value is in the tooltip; `series` is required.
+
+```yaml
+- kind: chart
+  chart: bump
+  title: Account managers ranked by revenue
+  x: {field: ordered_at, grain: month}
+  series: {field: rep}
+  y: {field: revenue, aggregate: sum}
 ```
 
 A `stat` takes a `trend:` — a date and a period — and draws its number over

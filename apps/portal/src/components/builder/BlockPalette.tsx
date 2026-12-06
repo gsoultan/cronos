@@ -31,6 +31,7 @@ export const PALETTE: PaletteEntry[] = [
   { kind: 'radar', label: 'Radar', hint: 'A profile across measures', use: 'One profile across several measures, to compare shapes.', needs: ['1 measure', '1 category'], also: 'spider web profile' },
   { kind: 'line', label: 'Line chart', hint: 'Change over time', use: 'How something changes over time.', needs: ['1 measure', '1 date'], also: 'trend time series over time' },
   { kind: 'area', label: 'Area chart', hint: 'A total, over time', use: 'A total growing over time, and what it is made of.', needs: ['1 measure', '1 date'], also: 'trend over time stacked' },
+  { kind: 'bump', label: 'Bump chart', hint: 'Who led when', use: 'How a ranking changes over time: who led each month, and who overtook whom.', needs: ['1 measure', '1 date', '1 category'], also: 'rank ranking league leaderboard position over time' },
   { kind: 'waterfall', label: 'Waterfall', hint: 'What moved a total', use: 'What moved a total up and down, step by step.', needs: ['1 measure', '1 category'], also: 'bridge variance change' },
   { kind: 'calendar', label: 'Calendar', hint: 'Day by day, a year at a time', use: 'Day-by-day patterns across a year: busy days, quiet weeks.', needs: ['1 measure', '1 date'], also: 'daily heatmap year' },
   { kind: 'timeline', label: 'Timeline', hint: 'What runs when: a plan or a roadmap', use: 'Plans and projects: what runs when, and what overlaps.', needs: ['a start date', 'an end date'], also: 'gantt roadmap schedule plan' },
@@ -59,7 +60,7 @@ export const PALETTE: PaletteEntry[] = [
 export const GROUPS: { name: string; kinds: TileKind[] }[] = [
   { name: 'Numbers', kinds: ['stat', 'gauge', 'bullet'] },
   { name: 'Compare', kinds: ['bar', 'column', 'combo', 'dumbbell', 'variance', 'diverging', 'pareto', 'radar'] },
-  { name: 'Over time', kinds: ['line', 'area', 'waterfall', 'calendar', 'timeline'] },
+  { name: 'Over time', kinds: ['line', 'area', 'bump', 'waterfall', 'calendar', 'timeline'] },
   { name: 'Part of a whole', kinds: ['pie', 'donut', 'treemap', 'sunburst', 'funnel'] },
   { name: 'Spread and relation', kinds: ['scatter', 'bubble', 'histogram', 'boxplot', 'heatmap'] },
   { name: 'Maps and flows', kinds: ['map', 'sankey'] },
