@@ -574,11 +574,11 @@ export function explainReport(name: string, body: {
  * A large map comes back as it opens, and is not refined as it is zoomed — a
  * draft has no name to ask for a view of.
  */
-export function previewReport(yaml: string, signal?: AbortSignal) {
+export function previewReport(yaml: string, signal?: AbortSignal, filters?: RunFilters) {
   return call<ReportView>('/v1/preview', {
     method: 'POST',
     signal,
-    body: JSON.stringify({ report: yaml }),
+    body: JSON.stringify({ report: yaml, filters }),
   })
 }
 
