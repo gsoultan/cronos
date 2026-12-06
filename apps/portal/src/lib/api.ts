@@ -36,9 +36,16 @@ export interface ApiConfig {
   token: string
 }
 
-/** Where the API is, whether or not anybody has signed in. */
+/**
+ * Where the API is, whether or not anybody has signed in.
+ *
+ * A worker's address says so as it serves the page — `window.__CRONOS__`, see
+ * workerd/portal.go — because the build knows only the platform's API and a
+ * worker answers at many addresses.
+ */
 export function apiBase(): string | null {
-  const base = import.meta.env.VITE_CRONOS_API as string | undefined
+  const base = (globalThis as { __CRONOS__?: { api: string } }).__CRONOS__?.api
+    ?? import.meta.env.VITE_CRONOS_API as string | undefined
   return base ? base.replace(/\/$/, '') : null
 }
 
@@ -259,7 +266,22 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+/**
+ * One authenticated request. Exported for the fetchers that live beside a
+ * lazy page, so a page only some people open does not grow the first load.
+ */
+export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(path, init)
+  if (res.status === 204) return undefined as T
+  return (await res.json()) as T
+}
+
+/**
+ * The request itself, with the session's handling of a refusal: what every
+ * call shares. A 304 is not a refusal — it is a screen being told that what it
+ * already shows is current — and is handed back for the caller to read.
+ */
+export async function send(path: string, init: RequestInit = {}): Promise<Response> {
   const cfg = apiConfig()
   if (!cfg) throw new ApiError(0, 'Not connected to a cronos server.')
 
@@ -290,9 +312,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (!provesACode(path)) signOut()
     throw new ApiError(401, await serverMessage(res))
   }
-  if (!res.ok) throw new ApiError(res.status, await serverMessage(res))
-  if (res.status === 204) return undefined as T
-  return (await res.json()) as T
+  if (!res.ok && res.status !== 304) throw new ApiError(res.status, await serverMessage(res))
+  return res
 }
 
 /**
@@ -322,7 +343,7 @@ function provesACode(path: string): boolean {
  * report that does not exist, and its messages are written for a person.
  * Inventing one here would mean two vocabularies for the same failures.
  */
-async function serverMessage(res: Response): Promise<string> {
+export async function serverMessage(res: Response): Promise<string> {
   try {
     const body = (await res.json()) as { error?: string }
     if (body.error) return body.error
@@ -503,6 +524,8 @@ export interface ReportView {
   description?: string
   filters?: ReportFilter[]
   blocks: ReportBlock[]
+  /** Seconds a view left open waits before asking again. */
+  live?: number
 }
 
 /**
@@ -537,12 +560,6 @@ export interface RunFilters {
   [name: string]: { op: string; values: unknown[] }
 }
 
-export function runReport(name: string, body: { filters?: RunFilters; params?: Record<string, unknown> }) {
-  return call<ReportView>(`/v1/reports/${encodeURIComponent(name)}`, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
-}
 
 /** A plain-language reading of a report, or of one of its blocks. */
 export interface Explanation {
@@ -728,53 +745,6 @@ export function revokeShare(id: string) {
   return call<void>(`/v1/shares/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
-/**
- * Opens a share, and reads the report behind it.
- *
- * The only pair of calls in this file that send no session: whoever follows a
- * share link is not signed in and has no identity here. The link is exchanged
- * for a short-lived token pinned to one report, and that token — not the
- * session — is what reads it.
- */
-export async function openShare(id: string): Promise<{ token: string; report: string }> {
-  const base = apiBase()
-  if (!base) throw new ApiError(0, 'This portal is not connected to a server.')
-
-  const r = await fetch(`${base}/v1/shares/${encodeURIComponent(id)}/open`, { method: 'POST' })
-  if (!r.ok) throw new ApiError(r.status, await serverMessage(r))
-  return r.json() as Promise<{ token: string; report: string }>
-}
-
-/** Renders a shared report with the token that opening it returned. */
-export async function readShared(token: string, report: string): Promise<ReportView> {
-  const base = apiBase()
-  if (!base) throw new ApiError(0, 'This portal is not connected to a server.')
-
-  const r = await fetch(`${base}/v1/embed/reports/${encodeURIComponent(report)}`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: '{}',
-  })
-  if (!r.ok) throw new ApiError(r.status, await serverMessage(r))
-  return r.json() as Promise<ReportView>
-}
-
-/** The part of a shared report's large map in view, with the same token. */
-export async function readSharedMap(token: string, report: string, ask: MapViewAsk,
-  signal: AbortSignal): Promise<GeoMap> {
-  const base = apiBase()
-  if (!base) throw new ApiError(0, 'This portal is not connected to a server.')
-
-  const r = await fetch(`${base}/v1/embed/reports/${encodeURIComponent(report)}/map`, {
-    method: 'POST',
-    signal,
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify(ask),
-  })
-  if (!r.ok) throw new ApiError(r.status, await serverMessage(r))
-  return r.json() as Promise<GeoMap>
-}
-
 /* ---------------------------------------------------------------------- *
  * Who has access.
  *
@@ -846,43 +816,71 @@ export interface EnterableProject {
 }
 
 /**
- * Where this session may go, and where it is.
+ * Where this session may go in one organisation, and where it is.
  *
  * Their memberships, plus every project in the organisation when they
  * administer it — the same two ways in that entering admits, answered before
  * somebody picks rather than after. A switcher that offers what the endpoint
  * then refuses is worse than no switcher.
+ *
+ * Without `org` it is the session's own. `current` is empty for any other,
+ * because the session is not in any of its projects.
  */
-export function enterableProjects() {
-  return call<{ projects: EnterableProject[]; current: string }>('/v1/auth/project')
+export function enterableProjects(org?: string) {
+  const q = org ? `?org=${encodeURIComponent(org)}` : ''
+  return call<{ projects: EnterableProject[]; current: string; org?: string; orgRole?: string }>(
+    `/v1/auth/project${q}`)
+}
+
+/** One organisation this account may enter, as the switcher lists it. */
+export interface MyOrganization {
+  org: string
+  /** owner, admin or member — what the account is *there*. */
+  role: string
+  projects: number
 }
 
 /**
- * Moves this session into another project in the same organisation.
+ * Every organisation this account belongs to, and the one it is in.
  *
- * A new token, because the project is in the token and every request is
- * decided by it — not a header the browser sets, which would be a client
- * asking to be trusted about which tenant it is in.
+ * Read from the account, not the session: the session names one organisation
+ * and the switcher's question is about all of them.
+ */
+export function myOrganizations() {
+  return call<{ orgs: MyOrganization[]; current: string }>('/v1/auth/orgs')
+}
+
+/**
+ * Moves this session into another project, in this organisation or another.
+ *
+ * A new token, because the organisation and project are in the token and every
+ * request is decided by it — not a header the browser sets, which would be a
+ * client asking to be trusted about which tenant it is in.
  *
  * The cached user is rewritten from the answer rather than patched from what
- * was clicked: the role in the new project is the server's to state, and it is
- * routinely different from the one in the last project. And the sign-in event
- * is announced, which is what empties the query cache — every key in it
- * belongs to the project being left, and `['catalog']` is the key for
- * everybody. Serving one project's catalogue under another's name is the leak
- * this whole path has to avoid.
+ * was clicked: the roles are the server's to state, and they are routinely
+ * different from the last project's — an owner at home is a member elsewhere.
+ * And the sign-in event is announced, which is what empties the query cache:
+ * every key in it belongs to the project being left, and `['catalog']` is the
+ * key for everybody. Serving one tenant's catalogue under another's name is the
+ * leak this whole path has to avoid.
  */
-export async function enterProject(project: string): Promise<void> {
-  const answer = await call<{ token: string; project: string; role?: string }>(
-    '/v1/auth/project',
-    { method: 'POST', body: JSON.stringify({ project }) },
-  )
+export async function enterProject(project: string, org?: string): Promise<void> {
+  const answer = await call<{
+    token: string; project: string; org?: string; role?: string; orgRole?: string
+  }>('/v1/auth/project', {
+    method: 'POST', body: JSON.stringify(org ? { org, project } : { project }),
+  })
   globalThis.localStorage?.setItem('cronos.token', answer.token)
 
   const me = currentUser()
   if (me) {
     globalThis.localStorage?.setItem('cronos.user', JSON.stringify({
-      ...me, project: answer.project, role: answer.role ?? '',
+      ...me,
+      org: answer.org ?? me.org,
+      project: answer.project,
+      role: answer.role ?? '',
+      orgRole: answer.orgRole ?? (answer.org && answer.org !== me.org ? '' : me.orgRole),
     }))
   }
   announceSignIn()
@@ -1110,83 +1108,6 @@ export async function setUp(first: {
     announceSignIn()
   }
   return out
-}
-
-/* -- Administering the deployment ------------------------------------------
- *
- * Every call below reaches across tenants and needs the platform permission.
- * A caller without it is answered 404 rather than 403, so a portal that shows
- * these to the wrong person shows them empty rather than an error that admits
- * the tier exists.
- *
- * None of them reads a project's data. Opening a report still needs membership
- * in that project — see docs/tenancy.md.
- */
-
-/** Which organisations and projects have people in them. */
-export function tenants() {
-  return call<{ tenants: Tenant[] }>('/v1/platform/tenants')
-}
-
-export interface Tenant {
-  org: string
-  project: string
-  people: number
-  disabled: number
-}
-
-/** Every account, in every project. */
-export function everyPerson() {
-  return call<{ people: Person[] }>('/v1/platform/people')
-}
-
-/**
- * Creates an account in any organisation and project.
- *
- * Onboarding a customer, which is the one change no project administrator can
- * make — `/v1/people` always creates into the caller's own project, and this
- * names where. The password is chosen rather than emailed: the person has no
- * account, no project and nobody to invite them yet.
- */
-export function addAnywhere(person: {
-  email: string; name: string; org: string; project: string
-  role: string; password: string
-}) {
-  return call<Person>('/v1/platform/people', {
-    method: 'POST',
-    body: JSON.stringify(person),
-  })
-}
-
-/** Moves somebody to another project, or turns their access off. */
-export function amendAnywhere(id: string, change: {
-  org?: string; project?: string; role?: string; disabled?: boolean
-}) {
-  return call<void>(`/v1/platform/people/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    body: JSON.stringify(change),
-  })
-}
-
-/** Who administers the deployment. */
-export function platformAdmins() {
-  return call<{ admins: Person[] }>('/v1/platform/admins')
-}
-
-export function grantPlatform(id: string) {
-  return call<void>(`/v1/platform/admins/${encodeURIComponent(id)}`, { method: 'POST' })
-}
-
-/**
- * Takes it away, and signs that account out.
- *
- * The permission is carried in their token, so it would otherwise outlive the
- * revocation by up to eight hours. The server ends their sessions in the same
- * transaction; refusing the last administrator is its own answer, because a
- * deployment with none cannot make another except from the command line.
- */
-export function revokePlatform(id: string) {
-  return call<void>(`/v1/platform/admins/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
 /**
@@ -1542,4 +1463,134 @@ export function setSecret(name: string, value: string) {
 /** Removes a stored one. Whatever read it falls back to the deployment's own, or to nothing. */
 export function deleteSecret(name: string) {
   return call<void>(`/v1/secrets/${encodeURIComponent(name)}`, { method: 'DELETE' })
+}
+
+/* ---------------------------------------------------------------------- *
+ * Performance: what report queries cost, and what would make them cheaper.
+ * Organization owners and administrators read every project; a project
+ * administrator reads their own. Nobody else, a platform administrator
+ * included, is answered at all.
+ * ---------------------------------------------------------------------- */
+
+export interface WorkloadQuery {
+  fingerprint: string
+  project: string
+  source: string
+  driver: string
+  sql: string
+  reports: string[]
+  runs: number
+  failures: number
+  totalMs: number
+  p50Ms: number
+  p95Ms: number
+  maxMs: number
+  rowsPerRun: number
+}
+
+export interface Saving {
+  runsPerWeek: number
+  p95Ms: number
+  predictedMs: number
+  msPerWeek: number
+  estimated: boolean
+}
+
+export interface AdviceShare {
+  project: string
+  source: string
+  statements: string[]
+  reports: string[]
+  saving: Saving
+}
+
+export interface Recommendation {
+  id: string
+  kind: 'index' | 'rewrite' | 'statistics' | 'partition' | 'limit' | 'parts' | 'stagger'
+  severity: 'high' | 'medium' | 'low'
+  title: string
+  project: string
+  source: string
+  driver: string
+  table?: string
+  statements: string[]
+  reports: string[]
+  /** Driver, host and database — never credentials. */
+  database: string
+  projects: AdviceShare[]
+  /** Projects it also helps that this reader cannot see: a count, never names. */
+  otherProjects?: number
+  evidence: { name: string; passed: boolean; detail: string }[]
+  fix: { sql?: string; script?: boolean; online?: boolean; notes?: string[] }
+  saving: Saving
+  /** Cronos may run the fix here, for this reader. */
+  runnable?: boolean
+  /** A stagger's schedules, the reader's own, and when each would start. */
+  moves?: ScheduleMove[]
+}
+
+/** One schedule a stagger starts later. No `to` means move it by hand. */
+export interface ScheduleMove {
+  schedule: string
+  title?: string
+  cron: string
+  to?: string
+  timezone: string
+  byMinutes: number
+}
+
+/** How long one report takes to open, block by block, and what would help. */
+export interface ReportSpeed {
+  report: string
+  project: string
+  days: number
+  opens: number
+  /** Each block's p95 added up: blocks run one after another. */
+  p95Ms: number
+  predictedMs: number
+  blocks: { block: string; runs: number; p95Ms: number; predictedMs: number; fixes?: string[] }[]
+  fixes: { id: string; kind: Recommendation['kind']; severity: Recommendation['severity']; title: string; savingMs: number }[]
+}
+
+/** A fix that was made, and how its queries ran before and since. */
+export interface AppliedFix {
+  id: string
+  kind: Recommendation['kind']
+  title: string
+  database: string
+  sql: string
+  projects: AdviceShare[]
+  otherProjects?: number
+  how: 'cronos' | 'hand'
+  by: string
+  at: string
+  status: 'running' | 'applied' | 'failed'
+  error?: string
+  before: Saving
+  after?: { runs: number; p95Ms: number; msPerWeek: number }
+}
+
+export interface PlanNode {
+  depth: number
+  op: string
+  table?: string
+  index?: string
+  full?: boolean
+  rows?: number
+  cost?: number
+  condition?: string
+  partsRead?: number
+  partsTotal?: number
+  granulesRead?: number
+  granulesTotal?: number
+}
+
+export interface PlanReading {
+  project: string
+  source: string
+  driver: string
+  fingerprint: string
+  readAt: string
+  nodes: PlanNode[]
+  error?: string
 }

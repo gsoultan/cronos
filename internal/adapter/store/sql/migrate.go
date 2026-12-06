@@ -658,6 +658,27 @@ CREATE TABLE IF NOT EXISTS cronos_query_plans (
 );
 CREATE INDEX IF NOT EXISTS cronos_query_plans_by_age ON cronos_query_plans (read_at);`,
 	},
+	{
+		ID:   19,
+		Name: "applied fixes",
+		/*
+		   Fixes that were made, by Cronos or by hand, and what their
+		   statements ran in the hour before, to measure them against.
+
+		   One row per recommendation, replaced if it is made again. The body
+		   is the fix as JSON: its SQL, the projects and statements it was
+		   for, its status, and per-statement hourly counts. Never a row of
+		   data or a statement's arguments.
+		*/
+		SQL: `
+CREATE TABLE IF NOT EXISTS cronos_applied_fixes (
+  org        TEXT NOT NULL,
+  id         TEXT NOT NULL,
+  applied_at TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  PRIMARY KEY (org, id)
+);`,
+	},
 }
 
 // migrationTable records what has run. Created outside the ordered list,

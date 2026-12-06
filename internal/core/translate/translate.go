@@ -13,6 +13,7 @@ import (
 // translator carries one translation's direction and what it has found.
 type translator struct {
 	from, to Database
+	opts     Options
 	changes  []string
 	notes    []string
 }
@@ -23,10 +24,15 @@ type translator struct {
 // cannot be cut into tokens is an error; a construct with no faithful
 // equivalent is not — it comes back as a Note.
 func Translate(sql string, from, to Database) (Translation, error) {
+	return TranslateWith(sql, from, to, Options{})
+}
+
+// TranslateWith is Translate, told more about the target than its dialect.
+func TranslateWith(sql string, from, to Database, opts Options) (Translation, error) {
 	if err := supported(from, to); err != nil {
 		return Translation{}, err
 	}
-	if from == to {
+	if from == to && len(opts.Final) == 0 {
 		return Translation{From: from, To: to, SQL: sql}, nil
 	}
 	toks, err := lex(sql, from)
@@ -37,7 +43,7 @@ func Translate(sql string, from, to Database) (Translation, error) {
 	if err != nil {
 		return Translation{}, err
 	}
-	tr := &translator{from: from, to: to}
+	tr := &translator{from: from, to: to, opts: opts}
 	ns = tr.level(ns)
 	tr.leftovers(ns)
 	return tr.result(ns), nil
@@ -62,7 +68,7 @@ func (tr *translator) level(ns []*node) []*node {
 	}
 	for _, rule := range []func([]*node) []*node{
 		tr.names, tr.schemas, tr.literals, tr.functions, tr.suspects,
-		tr.keywords, tr.casts, tr.intervals, tr.concat, tr.limits, tr.groupBy,
+		tr.keywords, tr.casts, tr.intervals, tr.concat, tr.limits, tr.groupBy, tr.finals,
 	} {
 		ns = rule(ns)
 	}

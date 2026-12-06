@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { Button, PasswordInput, Select, TextInput } from '@mantine/core'
 import { Field } from './form/Field'
 import { EmptyState } from './EmptyState'
+import { ApiError, type Person } from '../lib/api'
 import {
-  addAnywhere, amendAnywhere, ApiError, everyPerson, grantPlatform, type Person,
+  addAnywhere, amendAnywhere, everyPerson, grantPlatform,
   platformAdmins, revokePlatform, type Tenant, tenants,
-} from '../lib/api'
+} from '../lib/platform'
 
 const CARD = 'mb-6 overflow-hidden rounded-lg border border-line bg-surface shadow-card'
 const HEAD = 'flex flex-wrap items-center justify-between gap-4 border-b border-line p-4'

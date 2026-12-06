@@ -70,6 +70,16 @@ spec:
     maxRows: 1000000
 ```
 
+`schemaChanges: true` lets Cronos run a fix from the Performance page on this
+database: an index built online (`CONCURRENTLY`, `ALGORITHM=INPLACE, LOCK=NONE`,
+`ONLINE = ON`, or a ClickHouse skip index or projection) or statistics gathered
+again. It is off unless set, a fix runs only when an organization
+administrator presses Apply, never a partition script, and every one is written
+to the audit log with its SQL. The DSN's login still decides what it can do, so
+a read-only login stays read-only and the fix fails with the database's own
+reason. Without it, the page offers the SQL to copy and an "I applied it"
+button, and measures the queries after either way.
+
 `driver` is one of `postgres`, `mysql`, `sqlserver`, `clickhouse`, `sqlite`,
 `duckdb`, `object-store`, `google-sheets` or `synology-office`. `mssql` is accepted as another name for `sqlserver`,
 and `pgx` for `postgres`.
@@ -227,9 +237,11 @@ the dataset if you know better. Error cells (`#DIV/0!`) are empty. Blank tabs
 and chart sheets are left out.
 
 **It is a copy, read whole**, because the Sheets API answers "give me the
-cells" and not a `WHERE`. The copy is read again when a report runs and it is
-older than `refresh` (five minutes unless set); a dataset nobody is reading
-spends no quota. A refresh that fails — Google's 60-reads-a-minute quota, a
+cells" and not a `WHERE`. The copy is read again when it is older than
+`refresh` (five minutes unless set): when a report runs, and between reports
+by cronosd itself, so a dashboard left open on a screen sees an edit without
+the reader paying for the read. A spreadsheet no report has read for a day is
+left alone until one does, so a dataset nobody is reading spends no quota. A refresh that fails — Google's 60-reads-a-minute quota, a
 network blip — keeps serving the last copy, logs a warning, and asks again a
 minute later. `maxRows` bounds every tab, and a spreadsheet over 64 MiB of
 cells (about a million) is refused: that is a table that wants to be in a
@@ -644,6 +656,49 @@ to print a line saying to open the report in a browser.
 This paragraph used to say a bar chart in a PDF rendered as a static image, which
 no code ever did — charts were dropped from a paginated output entirely, with
 nothing saying so.
+
+### Open reports keep themselves current
+
+A report left open — in the portal, or embedded on a wall screen — asks again
+every `live` and redraws when, and only when, the figures changed. It does
+this for every kind of source. Nothing is pushed: the database is read on the
+same schedule however many screens are open.
+
+```yaml
+spec:
+  dataset: invoices
+  live: 1m          # optional; 30s unless set, at least 10s
+```
+
+What keeps that cheap:
+
+- **Screens that would run the same query share it.** Within one `live`, a
+  query cronos has just run is answered from memory rather than sent again, and
+  screens that ask at the same moment wait for one answer. "The same query" is
+  the final SQL with its values, after row-level security is applied, so two
+  readers share only when their rules come out the same: a hundred screens
+  showing one region's dashboard cost one query, and two managers whose teams
+  differ never see each other's rows.
+- **"Unchanged" is a header, not a report.** A screen sends a tag of what it
+  shows; when the figures are the same the answer is an empty `304`.
+- **Screens spread out.** Each waits its interval give or take a tenth, so a
+  room of screens does not ask on the same second.
+- **A hidden screen does not ask.** A browser tab out of sight, or a closed
+  report, stops until it is shown again.
+- **Memory is bounded, disk is not touched.** The shared answers are kept in
+  memory, at most 16 MiB and 512 of them, and a result larger than 1 MiB is
+  never kept: it is read from the source each time.
+
+A change shows within one to two intervals: up to one for a shared answer to
+age out, and up to one for the screen to ask again. Sharing pays where row
+scopes repeat — a thousand screens over a hundred customers cost a tenth of
+the queries they would alone — and costs nothing where they do not; there,
+a longer `live` is what lowers the load (`scripts/live-screens.sh` measures
+both against Postgres).
+
+A check that fails — the network, a database restarting — leaves the figures
+on screen and the next check catches up. Exports, schedules and the rows behind
+a mark are not shared: they always read the source.
 
 ### Charts
 

@@ -75,6 +75,21 @@ const activityRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/ActivityPage'), 'ActivityPage'),
 })
 
+/** A search value that is a non-empty string, or nothing. */
+function text(v: unknown): string | undefined {
+  return typeof v === 'string' && v ? v : undefined
+}
+
+/* The organization's, not a project's: a database several projects read is
+   one place to fix, so the page lives above them. `project` narrows it and
+   `fix` opens one recommendation, so either can be linked to. */
+export const performanceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/org/performance',
+  validateSearch: (s: Record<string, unknown>) => ({ project: text(s.project), fix: text(s.fix) }),
+  component: lazyRouteComponent(() => import('./routes/PerformancePage'), 'PerformancePage'),
+})
+
 /* Editing is its own route rather than a panel, so a definition somebody is
    part-way through changing has a URL — which is what makes it linkable, and
    what makes the browser's back button mean "leave the editor". */
@@ -102,6 +117,35 @@ const editScheduleRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/EditPages'), 'EditSchedulePage'),
 })
 
+/* One organisation's projects: where the organisation switcher lands, since
+   switching organisation means choosing a project in it. The organisation is
+   in the query so the page is linkable and says which one it is about. */
+const orgProjectsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/org/projects',
+  validateSearch: (s: Record<string, unknown>): { org?: string } =>
+    typeof s.org === 'string' && s.org ? { org: s.org } : {},
+  component: lazyRouteComponent(() => import('./routes/OrgProjectsPage'), 'OrgProjectsPage'),
+})
+
+/* The organisation's own settings: its name and its logo, apart from any
+   project's. */
+const orgSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/org/settings',
+  component: lazyRouteComponent(() => import('./routes/OrgSettingsPage'), 'OrgSettingsPage'),
+})
+
+/* The platform console: the deployment rather than a tenant, in a frame of
+   its own. One route and one chunk for all of it, because none of it belongs
+   on a tenant's first screen; the console chooses its page from the rest of
+   the path (components/PlatformShell). */
+const platformRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/$',
+  component: lazyRouteComponent(() => import('./components/PlatformShell'), 'PlatformShell'),
+})
+
 const schedulesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/schedules',
@@ -110,8 +154,9 @@ const schedulesRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   indexRoute, newReportRoute, reportRoute, settingsRoute, accountRoute,
-  dataRoute, schedulesRoute, activityRoute, sharedRoute, invitationRoute, resetRoute,
-  editReportRoute, editDatasetRoute, editSourceRoute, editScheduleRoute,
+  dataRoute, schedulesRoute, activityRoute, performanceRoute, sharedRoute, invitationRoute, resetRoute,
+  editReportRoute, editDatasetRoute, editSourceRoute, editScheduleRoute, orgProjectsRoute,
+  orgSettingsRoute, platformRoute,
 ])
 
 /* defaultPreload 'intent' fetches the route chunk on hover, so the split is

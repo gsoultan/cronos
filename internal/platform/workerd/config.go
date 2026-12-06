@@ -27,6 +27,9 @@ type Config struct {
 	Every time.Duration
 	// Self is the binary to run each organization's cronosd with.
 	Self string
+	// Portal is the built portal, served to viewers at every address. Empty
+	// where there is none, and then an address answers the API only.
+	Portal string
 }
 
 // FromEnv reads the configuration.
@@ -37,6 +40,7 @@ func FromEnv() (Config, error) {
 		Dir:      env("CRONOS_WORKER_DIR", "/var/lib/cronos-worker"),
 		Addr:     env("CRONOS_ADDR", ":8090"),
 		Every:    30 * time.Second,
+		Portal:   portalDir(os.Getenv("CRONOS_PORTAL_DIR")),
 	}
 	if v := os.Getenv("CRONOS_SYNC_EVERY"); v != "" {
 		d, err := time.ParseDuration(v)
@@ -62,4 +66,15 @@ func env(name, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// portalDir is the portal the image ships, unless told otherwise.
+func portalDir(set string) string {
+	if set != "" {
+		return set
+	}
+	if _, err := os.Stat("/srv/portal/index.html"); err == nil {
+		return "/srv/portal"
+	}
+	return ""
 }

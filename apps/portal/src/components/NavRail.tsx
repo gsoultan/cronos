@@ -1,68 +1,76 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Icon, type IconName } from './Icon'
-
-/* `also` is the other paths a section owns, so its entry stays lit there. */
-const NAV: { to: string; label: string; icon: IconName; also?: string[] }[] = [
-  { to: '/', label: 'Reports', icon: 'reports', also: ['/reports'] },
-  { to: '/data', label: 'Data', icon: 'data' },
-  { to: '/schedules', label: 'Schedules', icon: 'schedules', also: ['/activity'] },
-  { to: '/settings', label: 'Settings', icon: 'settings' },
-]
+import { Icon } from './Icon'
+import { useWorkspace } from '../lib/WorkspaceContext'
+import { effectiveRole } from '../lib/workspace'
+import { lit, orgNav, projectNav, type NavEntry } from '../lib/navigation'
 
 /**
- * The four destinations.
+ * The menu: the project's pages, then the organisation's.
+ *
+ * Two groups, each headed by the name of what it belongs to, because the two
+ * are different scopes and the difference matters — a project's Data is that
+ * project's sources, and nothing on it reaches the next project. Which project
+ * and which organisation are chosen in the header; this lists what is in them.
+ *
+ * Each group holds only what this person can use there. An entry they cannot
+ * use is absent rather than greyed: it would be a click that ends in a
+ * refusal. A member of an organisation has nothing in it to administer, so the
+ * organisation's group is not drawn for them at all.
  *
  * None of them Dashboards: there is no Dashboard artifact. A dashboard is a
  * report whose only output is interactive — see docs/report-format.md.
  *
- * Run history is the History tab of Schedules, at its own URL. It still lists
- * every run across every schedule — "did anything fail last night" is not a
- * question about one schedule — but it is where people look after asking
- * what is scheduled, so it no longer needs a place of its own in the rail.
- *
- * One line per entry. Each used to carry a second line describing itself,
- * which is read once and then is ten rows of text between somebody and the
- * word they are looking for.
- *
  * `collapsed` narrows the rail at md and up only. Below that the rail is a
- * drawer, and a drawer that opens to four unlabelled icons is a worse memory
- * test than the one collapsing was meant to avoid — so the collapse styling is
- * all `md:`-prefixed and the labels survive on a phone either way.
+ * drawer, and a drawer that opens to unlabelled icons is a worse memory test
+ * than the one collapsing was meant to avoid — so the collapse styling is all
+ * `md:`-prefixed and the labels survive on a phone either way.
  */
 export function NavRail({ collapsed }: { collapsed: boolean }) {
-  const path = useRouterState({ select: (s) => s.location.pathname })
+  const { org, project } = useWorkspace()
+  const groups: { label: string; aria: string; items: NavEntry[] }[] = [
+    { label: project.name, aria: 'Project', items: projectNav(effectiveRole(org, project), org.role) },
+    { label: org.name, aria: 'Organization', items: orgNav(org.role) },
+  ].filter((g) => g.items.length > 0)
 
   return (
-    <nav aria-label="Main" className="min-w-0">
-      <ul className="grid gap-1">
-        {NAV.map((item) => {
-          /* Reports owns '/' and every '/reports/*' route, so opening or
-             building a report keeps its own section lit. */
-          const active = (item.to === '/' ? path === '/' : path.startsWith(item.to))
-            || (item.also ?? []).some((p) => path.startsWith(p))
+    <div className="grid min-w-0 gap-5">
+      {groups.map((g) => (
+        <nav key={g.aria} aria-label={g.aria} data-testid={`nav-${g.aria.toLowerCase()}`}
+          className="min-w-0">
+          <p className={`mb-1 truncate px-3 text-micro font-semibold tracking-[0.06em]
+                         text-ink-muted uppercase ${collapsed ? 'md:hidden' : ''}`}>
+            {g.label}
+          </p>
+          <ul className="grid gap-1">
+            {g.items.map((item) => <Entry key={item.to} item={item} collapsed={collapsed} />)}
+          </ul>
+        </nav>
+      ))}
+    </div>
+  )
+}
 
-          return (
-            <li key={item.to}>
-              {/* Native `title`, not a Mantine Tooltip: this is the app shell,
-                  so anything imported here lands in the eager bundle — the
-                  library tooltip alone costs ~30 KB there, and a nav rail hint
-                  is precisely what the attribute is for. */}
-              <Link to={item.to} aria-current={active ? 'page' : undefined}
-                title={collapsed ? item.label : undefined}
-                className={`flex shrink-0 items-center gap-3 rounded-md px-3 py-2 no-underline
-                  transition-colors duration-150 ease-out-quick hover:bg-hover
-                  ${collapsed ? 'md:size-10 md:justify-center md:p-0' : ''}
-                  ${active ? 'bg-accent-wash text-ink' : 'text-ink'}`}>
-                <Icon name={item.icon} className={`size-[18px] shrink-0 ${
-                  active ? 'text-accent' : 'text-ink-muted'}`} />
-                <span className={`min-w-0 text-body font-medium ${collapsed ? 'md:hidden' : ''}`}>
-                  {item.label}
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </nav>
+function Entry({ item, collapsed }: { item: NavEntry; collapsed: boolean }) {
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  const active = lit(item, path)
+  return (
+    <li>
+      {/* Native `title`, not a Mantine Tooltip: this is the app shell, so
+          anything imported here lands in the eager bundle — the library
+          tooltip alone costs ~30 KB there, and a nav rail hint is precisely
+          what the attribute is for. */}
+      <Link to={item.to} aria-current={active ? 'page' : undefined}
+        title={collapsed ? item.label : undefined}
+        className={`flex shrink-0 items-center gap-3 rounded-md px-3 py-2 no-underline
+          transition-colors duration-150 ease-out-quick hover:bg-hover
+          ${collapsed ? 'md:size-10 md:justify-center md:p-0' : ''}
+          ${active ? 'bg-accent-wash text-ink' : 'text-ink'}`}>
+        <Icon name={item.icon} className={`size-[18px] shrink-0 ${
+          active ? 'text-accent' : 'text-ink-muted'}`} />
+        <span className={`min-w-0 text-body font-medium ${collapsed ? 'md:hidden' : ''}`}>
+          {item.label}
+        </span>
+      </Link>
+    </li>
   )
 }

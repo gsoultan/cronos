@@ -221,6 +221,7 @@ moved, and will trust the ones that did not.
 | `endpoint` | attribute — cronos base URL |
 | `token` | attribute — signed embed token, opaque |
 | `report` | attribute — report name |
+| `live` | attribute — `off` stops the report updating itself while open |
 | `filters` | **property** — `{ status: { op: 'in', values: ['overdue'] } }`; assigning reloads |
 | `cronos:load` | event — a render completed |
 | `cronos:error` | event — `detail.message` is safe to show a person |
@@ -235,6 +236,13 @@ itself, so its copy does not fall behind.
 Filters are a property rather than an attribute because they are structured,
 and serialising them through an attribute would invite a host page to build
 that string themselves.
+
+Left open, a report updates itself on the interval its definition gives
+(`live`, 30 seconds unless set): it asks with a tag of what it shows, is told
+"unchanged" in an empty answer while nothing is, and redraws only when the
+figures moved. It does not blank to "Loading…" between checks, keeps the last
+figures through a failed one, and does not ask while the page is hidden.
+`cronos:load` fires on each redraw.
 
 One request is in flight at a time; a superseded one is aborted. Filters change
 faster than a report loads, and a slow earlier response landing after a fast

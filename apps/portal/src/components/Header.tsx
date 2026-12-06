@@ -1,10 +1,17 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { Icon } from './Icon'
 import { Brand } from './Brand'
-import { currentUser, endSession, type SignedInUser } from '../lib/api'
+import { currentUser, type SignedInUser } from '../lib/api'
+import { OrgSwitcher } from './OrgSwitcher'
+import { ProjectSwitcher } from './ProjectSwitcher'
+import { useWorkspace } from '../lib/WorkspaceContext'
+import { useMenu } from '../lib/useMenu'
 
 /* The list behind ⌘K, fetched the first time somebody opens it. */
+/* What the account button opens, fetched the first time it is. */
+const AccountPanel = lazy(() => import('./AccountPanel').then((m) => ({ default: m.AccountPanel })))
+
 const JumpTo = lazy(() => import('./JumpTo').then((m) => ({ default: m.JumpTo })))
 
 interface Props {
@@ -35,8 +42,9 @@ const SECTIONS: Record<string, string> = {
   schedules: 'Schedules',
   // Run history is a tab of Schedules, so it is named as one.
   activity: 'Schedules',
-  settings: 'Settings',
+  settings: 'Project settings',
   account: 'Your account',
+  org: 'Projects',
 }
 
 /* What /data holds, since it holds two things and they are not interchangeable. */
@@ -59,6 +67,8 @@ const KINDS: Record<string, string> = { sources: 'Sources', datasets: 'Datasets'
  * "Edit" is not a crumb. The editor is unmistakably an editor, and the last
  * crumb should name the thing rather than the verb.
  */
+const ORG_PAGES: Record<string, string> = { projects: 'Projects', settings: 'Organization settings' }
+
 export function crumbs(path: string): string[] {
   const [section, ...rest] = path.replace(/^\/+|\/+$/g, '').split('/')
   const head = SECTIONS[section ?? '']
@@ -70,6 +80,8 @@ export function crumbs(path: string): string[] {
   if (section === 'reports' && parts[0] === 'new') return [head, 'New report']
 
   if (section === 'activity') return [head, 'History']
+  // The organisation's pages are named by the page, not by "org".
+  if (section === 'org') return ORG_PAGES[rest[0] ?? ''] ? [ORG_PAGES[rest[0] ?? '']!] : []
 
   const kind = KINDS[parts[0] ?? '']
   return [head, ...(kind ? [kind, ...parts.slice(1)] : parts)]
@@ -142,11 +154,32 @@ export function Header({ collapsed, onToggleSidebar, drawerOpen, onToggleDrawer,
         ))}
       </nav>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex min-w-0 items-center gap-2">
         <JumpButton />
+        <Context />
         <AccountMenu theme={theme} onToggleTheme={onToggleTheme} />
       </div>
     </header>
+  )
+}
+
+/**
+ * Which organisation and which project, side by side at the top right.
+ *
+ * Both in the header rather than one in the sidebar: they are the same
+ * question at two sizes — whose account, and which part of it — and an
+ * account with several organisations each with several projects reads them as
+ * one line, "Acme Logistics / Finance". The sidebar is then only what is in
+ * them.
+ */
+function Context() {
+  const { org, project, setContext, branding } = useWorkspace()
+  return (
+    <div className="flex min-w-0 items-center gap-1" data-testid="workspace-context">
+      <OrgSwitcher org={org} mark={branding.mark?.url} />
+      <span className="text-lead font-light text-line" aria-hidden>/</span>
+      <ProjectSwitcher org={org} project={project} onChange={setContext} />
+    </div>
   )
 }
 
@@ -201,26 +234,9 @@ function AccountMenu({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onTogg
   // shell down to the sign-in page, so there is nothing here to keep in step.
   const me = currentUser()
   const path = useRouterState({ select: (s) => s.location.pathname })
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
+  const { open, setOpen, root: box } = useMenu()
 
-  useEffect(() => { setOpen(false) }, [path])
-  useEffect(() => {
-    if (!open) return
-    const away = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', away)
-    window.addEventListener('keydown', esc)
-    return () => {
-      document.removeEventListener('mousedown', away)
-      window.removeEventListener('keydown', esc)
-    }
-  }, [open])
-
-  const ITEM = `flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left
-                text-body text-ink no-underline hover:bg-hover`
+  useEffect(() => { setOpen(false) }, [path, setOpen])
 
   return (
     <div ref={box} className="relative">
@@ -232,30 +248,9 @@ function AccountMenu({ theme, onToggleTheme }: { theme: 'light' | 'dark'; onTogg
         {initials(me)}
       </button>
       {open && (
-        <div role="menu" aria-label="Your account"
-          className="absolute top-10 right-0 z-60 grid w-60 gap-0.5 rounded-lg border border-line
-                     bg-surface p-1.5 shadow-pop">
-          {me && (
-            <div className="border-b border-line px-2.5 pt-1 pb-2">
-              <p className="truncate text-body font-medium text-ink">{me.name || me.email}</p>
-              {me.name && <p className="truncate text-caption text-ink-muted">{me.email}</p>}
-            </div>
-          )}
-          <Link to="/account" role="menuitem" data-testid="account-link" className={ITEM}>
-            <Icon name="user" className="size-4 text-ink-muted" />Your account
-          </Link>
-          <button type="button" role="menuitem" onClick={onToggleTheme} className={ITEM}
-            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}>
-            <Icon name={theme === 'light' ? 'moon' : 'sun'} className="size-4 text-ink-muted" />
-            {theme === 'light' ? 'Dark theme' : 'Light theme'}
-          </button>
-          {me && (
-            <button type="button" role="menuitem" onClick={() => void endSession()}
-              data-testid="sign-out" className={`${ITEM} border-t border-line`}>
-              <Icon name="sign-out" className="size-4 text-ink-muted" />Sign out
-            </button>
-          )}
-        </div>
+        <Suspense fallback={null}>
+          <AccountPanel me={me} theme={theme} onToggleTheme={onToggleTheme} />
+        </Suspense>
       )}
     </div>
   )

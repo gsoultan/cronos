@@ -37,7 +37,7 @@ func ask(f *front, host string, hdr map[string]string) (int, string) {
 }
 
 func TestTheHostAloneDecidesWhichOrganizationAnswers(t *testing.T) {
-	f := newFront()
+	f := newFront(nil)
 	f.serve([]worker.Serve{
 		{Org: "impack", Project: "main", Host: "dashboard.impack.test"},
 		{Org: "mulford", Project: "main", Host: "dashboard.mulford.test"},
@@ -60,7 +60,7 @@ func TestTheHostAloneDecidesWhichOrganizationAnswers(t *testing.T) {
 }
 
 func TestAnOrganizationNotYetUpIsUnavailableNotAnother(t *testing.T) {
-	f := newFront()
+	f := newFront(nil)
 	f.serve([]worker.Serve{
 		{Org: "impack", Project: "main", Host: "dashboard.impack.test"},
 		{Org: "mulford", Project: "main", Host: "dashboard.mulford.test"},

@@ -24,6 +24,11 @@ const payload = (overdue) => ({
 
 let requests = 0
 let scripts = 0
+/* The host backend's token route, for the tokenProvider case: each token
+   lives a minute, so the component's renewal comes round within the run. */
+let issued = 0
+let tokenDown = false
+const bearers = []
 let fail = false
 let noScript = false
 
@@ -45,8 +50,15 @@ const server = createServer((req, res) => {
     res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' })
     return res.end(readFileSync('../embed/dist/cronos-embed.js'))
   }
+  if (req.url === '/api/report-token') {
+    if (tokenDown) return res.writeHead(503).end()
+    issued++
+    res.writeHead(200, { 'content-type': 'application/json' })
+    return res.end(JSON.stringify({ token: `tok-${issued}`, expiresAt: Math.floor(Date.now() / 1000) + 61 }))
+  }
   if (req.url.startsWith('/v1/embed/reports/')) {
     requests++
+    bearers.push(req.headers.authorization)
     let body = ''
     req.on('data', (c) => (body += c))
     return req.on('end', () => {
@@ -64,7 +76,9 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, r))
 const base = `http://localhost:${server.address().port}`
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] })
+const browser = await chromium.launch(process.env.CHROMIUM_PATH
+  ? { executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] }
+  : { channel: 'chrome', args: ['--no-sandbox'] })
 const page = await browser.newPage()
 let fails = 0
 const ok = (name, cond) => { console.log(`  ${cond ? 'ok  ' : 'FAIL'} ${name}`); if (!cond) fails++ }
@@ -150,6 +164,30 @@ await bare.waitForFunction(() =>
 ok('an element the server cannot supply reaches onError', true)
 ok('and nothing half-defined is rendered', await bare.locator('cronos-report').count() === 0)
 noScript = false
+
+/* tokenProvider: the component asks the host's backend, opens the report
+   with what it gets, and asks again before that runs out. */
+const viaProvider = await browser.newPage()
+await viaProvider.goto(`${base}/#provider`, { waitUntil: 'domcontentloaded' })
+await viaProvider.locator('cronos-report').locator('.stat').waitFor()
+ok('a tokenProvider opens the report with the token it fetched',
+  bearers.some((b) => /^Bearer tok-\d+$/.test(b ?? '')))
+const firstIssued = issued
+await viaProvider.waitForTimeout(6500)
+ok(`the token is renewed before it expires, unasked (${issued - firstIssued} more)`, issued > firstIssued)
+ok('and the report is opened with the new one',
+  bearers.at(-1) === `Bearer tok-${issued}`)
+
+/* A token route that is down before any token arrived is a report that
+   cannot open, said through onError. */
+tokenDown = true
+const down = await browser.newPage()
+await down.goto(`${base}/#provider`, { waitUntil: 'domcontentloaded' })
+await down.waitForFunction(() =>
+  document.querySelector('[data-testid=events]')?.textContent?.includes('error:Could not get a token'))
+ok('a token route that fails reaches onError, in words', true)
+ok('and no element is rendered without a token', await down.locator('cronos-report').count() === 0)
+tokenDown = false
 
 console.log(fails ? `\n${fails} failed` : '\nall passed')
 await browser.close()

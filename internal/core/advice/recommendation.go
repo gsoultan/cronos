@@ -31,7 +31,21 @@ type Recommendation struct {
 	// Reports the reports they run for.
 	Statements []string `json:"statements"`
 	Reports    []string `json:"reports"`
-	Evidence   []Check  `json:"evidence"`
-	Fix        Fix      `json:"fix"`
-	Saving     Saving   `json:"saving"`
+	// Database is the physical database the change is made on, named by
+	// its driver, host and database and never its credentials. Projects
+	// are each project's part in it, where several read that database.
+	Database string  `json:"database"`
+	Projects []Share `json:"projects"`
+	// OtherProjects counts the projects it also helps that the reader
+	// cannot see: a number, never their names, reports or statements.
+	OtherProjects int     `json:"otherProjects,omitempty"`
+	Evidence      []Check `json:"evidence"`
+	// Runnable says Cronos may run the fix on this database for this reader:
+	// the fix can run online in one go, a source reading the database allows
+	// schema changes, and the reader administers the organization.
+	Runnable bool `json:"runnable,omitempty"`
+	Fix      Fix  `json:"fix"`
+	// Moves are the schedules a stagger would start later, the reader's own.
+	Moves  []Move `json:"moves,omitempty"`
+	Saving Saving `json:"saving"`
 }

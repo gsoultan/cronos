@@ -21,4 +21,6 @@ const (
 	Limit Kind = "limit"
 	// Parts is a ClickHouse table holding too many parts.
 	Parts Kind = "parts"
+	// Stagger is schedules that start together on one database.
+	Stagger Kind = "stagger"
 )

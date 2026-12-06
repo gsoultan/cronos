@@ -217,6 +217,8 @@ let requests = 0
 let lastBody = null
 let unauthorized = false
 let future = false
+/* A report on a wall screen: what it shows, and what the screen asked. */
+const wall = { billed: 10, asks: 0, unchanged: 0, down: false }
 
 /* A large map: a million places, sent as the cells the server gathers them
    into — here a grid of 1,200, in two categories — with the way to ask for more.
@@ -378,6 +380,27 @@ const server = createServer((req, res) => {
   if (req.url === '/v1/embed/reports/large-map') {
     res.writeHead(200, { 'content-type': 'application/json' })
     return res.end(JSON.stringify(largeMap()))
+  }
+  if (req.url === '/wall') {
+    res.writeHead(200, { 'content-type': 'text/html' })
+    return res.end(HOST.replace('report="monthly"', 'report="wall"'))
+  }
+  if (req.url === '/v1/embed/reports/wall') {
+    wall.asks++
+    const tag = `"w${wall.billed}"`
+    if (req.headers['if-none-match'] === tag) {
+      wall.unchanged++
+      return res.writeHead(304, { etag: tag }).end()
+    }
+    if (wall.down) {
+      res.writeHead(503, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ error: 'down for a moment' }))
+    }
+    res.writeHead(200, { 'content-type': 'application/json', etag: tag })
+    return res.end(JSON.stringify({
+      title: 'Wall', live: 0.25,
+      blocks: [{ kind: 'stat', title: 'Billed', value: `€${wall.billed}` }],
+    }))
   }
   if (req.url.startsWith('/v1/embed/reports/every-chart')) {
     // The payload this server actually produces, written by
@@ -1249,6 +1272,47 @@ ok('a block kind from a newer server renders a message, not an exception',
   (await fresh.locator('#r').locator('.grid').innerText()).includes('newer viewer'))
 ok('and nothing was thrown into the host page', thrown.length === 0)
 await fresh.close()
+
+/* -- Live ----------------------------------------------------------------- */
+/* A report left open on a screen asks again on the interval the server gives,
+   is told "unchanged" while nothing changed, and redraws when it did, without
+   blanking to "Loading…" in between or turning into an error when one check
+   fails. */
+const screen = await browser.newPage()
+await screen.goto(`${base}/wall`, { waitUntil: 'domcontentloaded' })
+await screen.evaluate((b) => document.querySelector('#r').setAttribute('endpoint', b), base)
+const wallReport = screen.locator('#r')
+await wallReport.locator('.panel').first().waitFor()
+await screen.evaluate(() => {
+  const seen = { loading: false }
+  const root = document.querySelector('#r').shadowRoot
+  new MutationObserver(() => { if (root.textContent.includes('Loading')) seen.loading = true })
+    .observe(root, { subtree: true, childList: true, characterData: true })
+  window.__seen = seen
+})
+await screen.waitForTimeout(900)
+ok('a report left open asks again on its interval', wall.asks >= 3)
+ok('and is told it is unchanged while nothing changed', wall.unchanged >= 2)
+wall.billed = 42
+await screen.waitForFunction(() =>
+  document.querySelector('#r').shadowRoot.textContent.includes('€42'), null, { timeout: 3000 })
+ok('a change reaches the screen without a reload', true)
+wall.down = true
+wall.billed = 43
+await screen.waitForTimeout(700)
+ok('a failed check keeps the figures on screen',
+  (await screen.evaluate(() => document.querySelector('#r').shadowRoot.textContent)).includes('€42'))
+wall.down = false
+await screen.waitForFunction(() =>
+  document.querySelector('#r').shadowRoot.textContent.includes('€43'), null, { timeout: 3000 })
+ok('and the next one catches up', true)
+ok('and it never blanked to "Loading…" in between',
+  !(await screen.evaluate(() => window.__seen.loading)))
+await screen.evaluate(() => document.querySelector('#r').remove())
+const wallAsked = wall.asks
+await screen.waitForTimeout(700)
+ok('a removed report stops asking', wall.asks === wallAsked)
+await screen.close()
 
 console.log(fails ? `\n${fails} failed` : '\nall passed')
 await browser.close()
