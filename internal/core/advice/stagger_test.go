@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
 // SPDX-License-Identifier: BUSL-1.1
+//
+// Tests that schedules starting together on one database are spread out, and what each reader sees.
 
 package advice_test
 
