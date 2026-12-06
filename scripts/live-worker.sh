@@ -131,7 +131,8 @@ added=$(curl -sf -X POST -H "Authorization: Bearer $ops" "$API/v1/platform/worke
 id=$(echo "$added" | json '["worker"]["id"]')
 enroll=$(echo "$added" | json '["enrollToken"]')
 
-CRONOS_PLATFORM="$API" CRONOS_ENROLL="$enroll" CRONOS_WORKER_DIR="$work/worker" \
+CRONOS_PORTAL_DIR="$PWD/apps/portal/dist" \
+	CRONOS_PLATFORM="$API" CRONOS_ENROLL="$enroll" CRONOS_WORKER_DIR="$work/worker" \
 	CRONOS_ADDR="127.0.0.1:$WPORT" CRONOS_SYNC_EVERY=2s "$work/cronos-worker" >"$work/worker.log" 2>&1 &
 worker=$!
 for _ in $(seq 100); do
@@ -166,6 +167,18 @@ rina=$(signin rina@impack.example dashboard.impack.test "$WK" | json '["token"]'
 curl -s -H "Host: dashboard.impack.test" -H "Authorization: Bearer $rina" "$WK/v1/reports/sales" |
 	grep -q "IMPACK ONLY" || die "Impack's viewer"
 ok "Impack's viewer reads Impack's rows at Impack's address"
+
+say "A viewing address, not a second platform"
+for call in "POST /v1/definitions" "PUT /v1/secrets/anything" "GET /v1/people" \
+	"POST /v1/groups" "PUT /v1/reports/sales/grants" "POST /v1/shares" "POST /v1/preview"; do
+	got=$(curl -s -o /dev/null -w '%{http_code}' -X "${call% *}" -H "Host: dashboard.impack.test" \
+		-H "Authorization: Bearer $rina" -H 'content-type: application/json' -d '{}' "$WK${call#* }")
+	[ "$got" = 403 ] || die "$call at Impack's address answered $got"
+done
+ok "building, sharing, people and secrets are refused at the worker"
+page=$(curl -s -H "Host: dashboard.impack.test" "$WK/reports/sales")
+echo "$page" | grep -q '"viewer":true' || die "the portal at Impack's address: $page"
+ok "the portal is served at the address, told it is a viewer's"
 
 say "A change on the platform reaches the worker"
 madmin=$(signin admin@mulford.id | json '["token"]')
