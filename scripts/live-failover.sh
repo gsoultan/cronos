@@ -27,7 +27,10 @@ cd "$(dirname "$0")/.."
 command -v podman >/dev/null 2>&1 || { echo "skipped: needs podman to stop a database"; exit 0; }
 
 PORT=8784; API="http://localhost:$PORT"
-PG=cronos-failover-test; PGPORT=55434
+PG=cronos-failover-test
+# A port nothing holds right now, not a fixed one: on a shared runner another
+# job's container can already have 55434.
+PGPORT=${PGPORT:-$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}
 work=$(mktemp -d)
 cleanup() {
 	rm -rf "$work" || true
