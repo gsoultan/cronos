@@ -237,6 +237,15 @@ export function shape(kind: TileKind) {
         </>
       )
 
+    case 'candlestick':
+      // Wicks and bodies, rising in one tone and falling in the other.
+      return ([[16, 14, 52, 22, 40, 1], [38, 10, 44, 18, 34, 1], [60, 6, 40, 12, 26, 0], [82, 16, 54, 24, 42, 0], [104, 8, 46, 14, 30, 1]] as const).map(([x, hi, lo, top, bottom, up], i) => (
+        <g key={i} stroke={up ? 'var(--cr-up, #2a78d6)' : 'var(--cr-down, #e34948)'} fill={up ? 'var(--cr-up, #2a78d6)' : 'var(--cr-down, #e34948)'}>
+          <line x1={x} x2={x} y1={hi} y2={lo} strokeWidth="1.5" />
+          <rect x={x - 5} y={top} width="10" height={bottom - top} rx="1" />
+        </g>
+      ))
+
     case 'control':
       // A band behind a line, its average dashed through it, and one point
       // above the band in red.

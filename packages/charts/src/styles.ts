@@ -276,6 +276,9 @@ td.shaded { border-bottom-color: var(--cr-surface, #fff); font-weight: 550 }
 .gap-bad { fill: var(--cr-down) }
 .swatch.gap-good { background: var(--cr-up) }
 .swatch.gap-bad { background: var(--cr-down) }
+.candle .wick { stroke: currentColor; stroke-width: 1.25 }
+.candle.gap-good { color: var(--cr-up) }
+.candle.gap-bad { color: var(--cr-down) }
 .dumbbell-link { stroke: var(--cr-line); stroke-width: 3; stroke-linecap: round }
 .dumbbell-from { fill: var(--cr-surface); stroke: var(--cr-ink-muted); stroke-width: 2 }
 .dumbbell-to { stroke: var(--cr-surface); stroke-width: 1.5 }

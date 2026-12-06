@@ -1472,6 +1472,27 @@ test('a variance writes its plan, its actual and which way is better, and reads 
   expect(b?.metrics?.map((m) => m.field)).toEqual(['spend_budget', 'spend'])
 })
 
+test('a candlestick writes its four measures in quote order, and reads them back', () => {
+  const input = {
+    name: 'Prices', slug: 'prices', dataset: 'quotes',
+    blocks: [
+      { kind: 'candlestick', title: 'Copper, month by month', groupBy: 'day', grain: 'month',
+        metrics: [
+          { field: 'open', aggregate: 'avg', label: 'Open' }, { field: 'high', aggregate: 'max' },
+          { field: 'low', aggregate: 'min' }, { field: 'close', aggregate: 'avg' },
+        ] },
+    ],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: candlestick')
+  expect(emitted).not.toMatch(/\n\s+y:/)
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  const b = back.input.blocks[0]
+  expect(b?.kind).toBe('candlestick')
+  expect(b?.metrics?.map((m) => `${m.aggregate} ${m.field}`)).toEqual(['avg open', 'max high', 'min low', 'avg close'])
+})
+
 test('a diverging chart writes its levels in order and reads them back', () => {
   const input = {
     name: 'Survey', slug: 'survey', dataset: 'answers',

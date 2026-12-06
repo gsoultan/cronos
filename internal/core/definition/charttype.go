@@ -107,6 +107,11 @@ const (
 	// left to right from the top, each box with its own measure and its
 	// branch's: an org chart, a cost centre tree.
 	TreeChart ChartType = "tree"
+	// CandlestickChart draws each bucket of x as a candle from four metrics:
+	// a body from where it opened to where it closed, coloured by which way
+	// it went, and a wick from its low to its high — a price's period, its
+	// direction and its range at once.
+	CandlestickChart ChartType = "candlestick"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -117,7 +122,7 @@ var chartTypes = []ChartType{
 	RadarChart, BulletChart, HistogramChart, BoxplotChart, SankeyChart, SunburstChart,
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
 	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
-	WaffleChart, TreeChart,
+	WaffleChart, TreeChart, CandlestickChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -154,7 +159,7 @@ func (c ChartType) Mixes() bool { return c == ComboChart }
 // a stage dimension, which is the other honest shape. Both are supported
 // because both are what the data already looks like.
 func (c ChartType) Metered() bool {
-	return c == ComboChart || c == FunnelChart || c.Pairs()
+	return c == ComboChart || c == FunnelChart || c.Pairs() || c == CandlestickChart
 }
 
 // Pairs reports whether the chart reads exactly two metrics against each

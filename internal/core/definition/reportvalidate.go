@@ -223,6 +223,9 @@ func (b Block) validateChart(output string, i int) error {
 	if b.Chart.Pairs() {
 		return b.validatePair(output, i)
 	}
+	if b.Chart == CandlestickChart {
+		return b.validateCandle(output, i)
+	}
 	if b.X.Field == "" || b.Y.Field == "" {
 		return fmt.Errorf("%w: %s chart %d needs both x and y", ErrInvalid, output, i)
 	}
@@ -344,6 +347,9 @@ func (b Block) validateMetrics(output string, i int) error {
 	mixes := b.Chart.Mixes()
 	if b.Chart.Pairs() {
 		return b.validatePair(output, i)
+	}
+	if b.Chart == CandlestickChart {
+		return b.validateCandle(output, i)
 	}
 	if mixes && len(b.Metrics) < 2 {
 		return fmt.Errorf("%w: %s chart %d is a combo, which is two or more measures drawn "+

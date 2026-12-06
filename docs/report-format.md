@@ -562,6 +562,7 @@ The type is a closed set, checked when the report is stored:
 | `marimekko` | `x` + `series` dimensions, `y` | Each category a column as wide as its share, split by its series' shares |
 | `waffle` | `x` dimension, `y` | A hundred squares, each category filling its share of them |
 | `tree` | `x` + `series` (its parent) dimensions, `y` | A hierarchy, each box joined to its parent, with its branch's total |
+| `candlestick` | `x` dimension, four `metrics` | Each period's open, high, low and close: a wick and a body |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -673,6 +674,33 @@ otherwise. It takes exactly two metrics and an `x`, and no `y` or `series`.
   metrics:
     - {field: sla_h, aggregate: avg, label: SLA}
     - {field: resolution_h, aggregate: avg, label: Took}
+```
+
+A `candlestick` draws each bucket of `x`, usually a date by its grain, as a
+wick from its low to its high with a body over it from where it opened to
+where it closed. The body is blue where the period closed at or above its
+open and red where it closed below. It takes exactly four `metrics`, in the
+order a price is quoted: open, high, low, close. It takes no `y` or `series`.
+The scale runs over where the prices are rather than from nothing, and a high
+quoted under the body, or a low over it, is widened to reach it. Every figure
+is in the first metric's format, and the tooltip gives all four.
+
+The aggregates fold each bucket's rows. With one row a bucket, any of them
+reads the row as it is. With several, `max` and `min` are the true high and
+low, but no aggregate picks the first open or the last close, so give the
+table one row a period for those.
+
+```yaml
+- kind: chart
+  chart: candlestick
+  dataset: merino
+  title: What merino cost a kilo, month by month
+  x: {field: month, grain: month}
+  metrics:
+    - {field: open}
+    - {field: high}
+    - {field: low}
+    - {field: close}
 ```
 
 A `variance` draws each category of `x` as a bar from nothing to the gap

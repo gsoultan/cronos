@@ -78,7 +78,7 @@ portal, the embed, the PDF and the builder. The demo's tickets dataset gains a
 `rating` field, and the customer service report how customers rated each team.
 
 **The embed bundle's budget is 45 KB gzip**, up from 40, to carry the new
-chart types; it is 41.2 KB today. A host that budgeted its page around 40 KB
+chart types; it is 41.5 KB today. A host that budgeted its page around 40 KB
 should allow for the rest.
 
 **Bump charts.** `chart: bump` with an `x`, a `series` and a `y` ranks the
@@ -104,6 +104,13 @@ hours to resolve month by month.
 each value held until the next point, then straight up or down to it. In the
 portal, the embed, the PDF and the builder ("Draw as steps"). The demo's
 customer service report steps the SLA it promised.
+
+**Candlestick charts.** `chart: candlestick` takes an `x` and four `metrics`,
+open, high, low and close. Each period is drawn as a wick from its low to its
+high and a body from its open to its close, blue where it closed higher and
+red where it closed lower. In the portal, the embed, the PDF and the builder,
+under Over time. The demo's management P&L charts what merino wool cost a
+kilo each month.
 
 **Tree charts.** `chart: tree` takes an `x`, a `series` that names each
 row's parent, and a `y`. It draws an org chart or any other hierarchy left to

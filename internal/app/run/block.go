@@ -57,6 +57,8 @@ type Block struct {
 	Points []Point `json:"points,omitempty"`
 	XAxis  *Axis   `json:"xAxis,omitempty"`
 	YAxis  *Axis   `json:"yAxis,omitempty"`
+	// Candles are a candlestick chart's periods, read against YAxis.
+	Candles []Candle `json:"candles,omitempty"`
 	// Tree is a tree chart's boxes and where each sits.
 	Tree *Tree `json:"tree,omitempty"`
 	// Squares are a waffle's categories, each with its count of a hundred.

@@ -232,7 +232,7 @@ export function BlockInspector({
           Then this only groups them, and saying "Labelled by" would name the
           wrong control. */}
       {(is(CATEGORICAL, block.kind) || is(PLOTS, block.kind) || block.kind === 'map'
-        || block.kind === 'combo' || block.kind === 'dumbbell' || block.kind === 'variance' || block.kind === 'bullet' || block.kind === 'boxplot'
+        || block.kind === 'combo' || block.kind === 'dumbbell' || block.kind === 'variance' || block.kind === 'candlestick' || block.kind === 'bullet' || block.kind === 'boxplot'
         || block.kind === 'timeline' || byRows(block)) && (
         <Field label={block.kind === 'map' && !block.map?.region ? 'Labelled by'
           : block.kind === 'pivot' ? 'Across the top' : 'Grouped by'}
@@ -537,12 +537,14 @@ function Metrics({ kind, metrics, measures, onChange }: {
     onChange(metrics.map((m, j) => (j === i ? { ...m, ...patch } : m)))
 
   return (
-    <Field label={combo ? 'Measures' : kind === 'variance' ? 'Plan and actual' : pair ? 'From and to' : 'Stages'}
+    <Field label={combo ? 'Measures' : kind === 'variance' ? 'Plan and actual' : pair ? 'From and to' : kind === 'candlestick' ? 'Open, high, low, close' : 'Stages'}
       data-testid="metrics"
       help={combo
         ? 'Drawn together against the same buckets.'
         : kind === 'variance'
           ? 'Two measures: the plan first, then the actual measured against it.'
+        : kind === 'candlestick'
+          ? 'Four measures, in this order: where each period opened, its high, its low, and where it closed.'
         : pair
           ? 'Two measures: an open dot where each row ran from, a filled one where it ran to.'
           : metrics.length
@@ -582,7 +584,7 @@ function Metrics({ kind, metrics, measures, onChange }: {
           </div>
         ))}
         <button type="button" data-testid="add-metric"
-          disabled={measures.length === 0 || (pair && metrics.length >= 2)}
+          disabled={measures.length === 0 || (pair && metrics.length >= 2) || (kind === 'candlestick' && metrics.length >= 4)}
           onClick={() => onChange([...metrics, {
             field: measures[0]?.name ?? '', aggregate: 'sum',
             draw: combo ? (metrics.length === 0 ? 'bar' : 'line') : undefined,

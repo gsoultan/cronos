@@ -56,6 +56,11 @@ func (b *Block) writeChart(blk definition.Block, ds definition.Dataset) {
 	case blk.Chart == definition.VarianceChart:
 		b.writeVariances(blk, ds)
 		return
+	case blk.Chart == definition.CandlestickChart:
+		if len(blk.Metrics) > 0 {
+			b.writeCandles(formatOf(ds, blk.Metrics[0].Field))
+		}
+		return
 	case blk.Chart == definition.TreeChart:
 		b.Tree.writeAs(y)
 		return
