@@ -16,6 +16,9 @@ type DatasetPlan struct {
 	// dataset somebody changed since.
 	Version string   `json:"version,omitempty"`
 	Reports []string `json:"reports"`
+	// Original is the query as it reads now, for the review page to set
+	// beside its translation.
+	Original string `json:"original"`
 	// Query and RowScopes are the dataset's SQL and its row-level security
 	// predicates, translated.
 	Query     translate.Translation   `json:"query"`

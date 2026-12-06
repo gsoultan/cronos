@@ -697,6 +697,14 @@ export function testDataSource(name: string) {
   return call<ProbeResult>(`/v1/datasources/${encodeURIComponent(name)}/test`, { method: 'POST' })
 }
 
+/**
+ * One step of moving a project's reports to another source: plan, copy,
+ * compare, apply or undo. The bodies and answers are in ./moves.
+ */
+export function moveStep<T>(step: string, body: unknown) {
+  return call<T>(`/v1/moves/${step}`, { method: 'POST', body: JSON.stringify(body) })
+}
+
 export interface SendResult {
   sent: string[]
   failed?: Record<string, string>
