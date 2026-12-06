@@ -191,6 +191,15 @@ export function BlockInspector({
         </Field>
       )}
 
+      {/* A trend run on needs periods it can name: a date by month, quarter
+          or year, and one line rather than a split. */}
+      {block.kind === 'line' && !block.series && ['month', 'quarter', 'year'].includes(block.grain ?? '') && (
+        <Field label="Forecast ahead" help="Runs the straight-line trend on this many periods, with the range each is likely to fall in. Empty draws none.">
+          <NumberInput min={0} max={24} value={block.forecast ?? ''} placeholder="None" data-testid="line-forecast"
+            onChange={(v) => onChange({ forecast: typeof v === 'number' && v >= 1 ? Math.min(v, 24) : undefined })} />
+        </Field>
+      )}
+
       {/* Three deviations is the textbook band; two flags more, and sooner. */}
       {block.kind === 'control' && (
         <Field label="Limits at" help="How far either side of the average a point has to land to be marked.">

@@ -119,6 +119,9 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 	if err == nil && blk.Chart == definition.ControlChart {
 		out.control(blk.Spread())
 	}
+	if err == nil && blk.Forecast > 0 {
+		out.forecast(blk.Forecast, blk.X.Grain)
+	}
 	return err
 }
 

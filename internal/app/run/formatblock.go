@@ -111,6 +111,13 @@ func (b *Block) writeMarks(nf numberFormat) {
 		b.Days[i].Formatted = nf.short(b.Days[i].Value)
 	}
 	b.writeMeasured(nf)
+	if f := b.Forecast; f != nil {
+		writeBars(f.Fit, nf)
+		for i := range f.Ahead {
+			a := &f.Ahead[i]
+			a.Formatted, a.LowSaid, a.HighSaid = nf.short(a.Value), nf.short(a.Low), nf.short(a.High)
+		}
+	}
 }
 
 // writeMeasured rewrites the marks that carry more than one figure each.

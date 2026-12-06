@@ -57,6 +57,8 @@ type Block struct {
 	Points []Point `json:"points,omitempty"`
 	XAxis  *Axis   `json:"xAxis,omitempty"`
 	YAxis  *Axis   `json:"yAxis,omitempty"`
+	// Forecast is a line's trend along its buckets and past the last one.
+	Forecast *Forecast `json:"forecast,omitempty"`
 	// Limits are a control chart's average and band, read against YAxis, and
 	// Outside the indexes of its points beyond them.
 	Limits  *Limits `json:"limits,omitempty"`
