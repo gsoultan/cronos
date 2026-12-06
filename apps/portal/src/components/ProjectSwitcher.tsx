@@ -40,8 +40,10 @@ export function ProjectSwitcher({ org, project, onChange }: Props) {
 
   const face = (
     <>
+      {/* No badge on a phone: the organisation's is beside it, and the
+          project's name is what the width is for. */}
       <span className="grid size-6 shrink-0 place-items-center rounded-sm bg-accent-wash
-                       text-[10px] font-bold text-accent" aria-hidden>
+                       text-[10px] font-bold text-accent max-md:hidden" aria-hidden>
         {initialsOf(project.name)}
       </span>
       <span className="grid min-w-0 leading-tight">

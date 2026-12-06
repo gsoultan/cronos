@@ -52,6 +52,25 @@ for (const [path, name] of [['/', 'reports'], ['/data', 'data'], ['/settings', '
   const w = await phone.evaluate(() => document.documentElement.scrollWidth)
   ok(`${name} fits a 390px screen (${w}px)`, w <= 390)
 }
+/* The switchers on a phone: both in the header, the project named in full,
+   and their menus inside the screen rather than hanging off its left edge. */
+await phone.goto(B + '/', { waitUntil: 'domcontentloaded' })
+await phone.waitForSelector('[data-testid=workspace-trigger]')
+ok('the project is named in the header on a phone',
+  (await phone.locator('[data-testid=workspace-trigger]').innerText()).includes('Finance'))
+for (const [trigger, item, name] of [['org-trigger', 'org-item', 'organization'],
+                                     ['workspace-trigger', 'workspace-item', 'project']]) {
+  await phone.click(`[data-testid=${trigger}]`)
+  await phone.waitForSelector(`[data-testid=${item}]`)
+  const box = await phone.locator(`[data-testid=${item}]`).first().evaluate((el) => {
+    const r = el.closest('[role=menu]').getBoundingClientRect()
+    return { left: r.left, right: r.right }
+  })
+  ok(`the ${name} menu fits the screen (${Math.round(box.left)}–${Math.round(box.right)})`,
+    box.left >= 0 && box.right <= 390)
+  await phone.keyboard.press('Escape')
+}
+
 /* The rail is a drawer below md: content starts under the header, not under
    400px of navigation. */
 await phone.goto(B + '/', { waitUntil: 'domcontentloaded' })

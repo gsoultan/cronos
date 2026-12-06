@@ -6,7 +6,7 @@
  * globex/retail with Dewi an editor in the first and a viewer in the second,
  * acme's owner in acme alone, and ops, who administers the deployment.
  */
-import { chromium } from 'playwright'
+import { chromium, devices } from 'playwright'
 
 const B = process.env.BASE ?? 'http://localhost:5175'
 const SHOTS = process.env.SHOTS
@@ -17,15 +17,15 @@ const shot = async (page, name) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` })
 }
 
-async function signIn(email) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })
+async function signIn(email, device) {
+  const ctx = await browser.newContext(device ?? { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 })
   const page = await ctx.newPage()
   await page.goto(B, { waitUntil: 'domcontentloaded' })
   await page.locator('[data-testid=sign-in]').waitFor({ timeout: 20000 })
   await page.fill('input[type=email]', email)
   await page.fill('input[type=password]', 'a-long-enough-password')
   await page.click('[data-testid=submit]')
-  await page.locator('[data-testid=sidebar]').waitFor({ timeout: 20000 })
+  await page.locator('[data-testid=workspace-context]').waitFor({ timeout: 20000 })
   return page
 }
 
@@ -137,6 +137,24 @@ await dewi.goto(`${B}/platform`, { waitUntil: 'domcontentloaded' })
 await dewi.locator('[data-testid=platform-refused]').waitFor({ timeout: 15000 })
 ok('anybody else is told it is for platform administrators',
   await dewi.locator('[data-testid=platform-tenants]').count() === 0)
+
+/* -- On a phone ------------------------------------------------------------ */
+const phone = await signIn('owner@acme.example', devices['iPhone 14'])
+await phone.locator('[data-testid=workspace-trigger]').waitFor({ timeout: 10000 })
+ok('on a phone the header still names the project',
+  (await phone.locator('[data-testid=workspace-trigger]').innerText()).includes('finance'))
+await phone.click('[data-testid=workspace-trigger]')
+await phone.locator('[data-testid=workspace-item]').first().waitFor({ timeout: 5000 })
+const menu = await phone.locator('[data-testid=workspace-menu]').boundingBox()
+ok('and its project menu fits the screen', menu.x >= 0 && menu.x + menu.width <= 390)
+await shot(phone, 'live-phone-project-menu')
+await phone.keyboard.press('Escape')
+await phone.click('[data-testid=drawer-toggle]')
+await phone.locator('[data-testid=nav-organization]').waitFor({ timeout: 5000 })
+ok('the drawer holds both groups',
+  await phone.locator('[data-testid=nav-project]').isVisible() &&
+  await phone.locator('[data-testid=nav-organization]').isVisible())
+await shot(phone, 'live-phone-drawer')
 
 await browser.close()
 console.log(fails ? `\n${fails} failed` : '\nall passed')
