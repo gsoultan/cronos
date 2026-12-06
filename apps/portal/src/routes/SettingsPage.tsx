@@ -2,15 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Button, Switch, TextInput } from '@mantine/core'
 import { PageHeader } from '../components/PageHeader'
-import { EmptyState } from '../components/EmptyState'
 import { Tag } from '../components/StatusPill'
 import { PersonRow } from '../components/settings/PersonRow'
 import { InviteMemberForm } from '../forms/InviteMemberForm'
 import { LivePeople } from '../components/LivePeople'
 import { connected } from '../lib/api'
-import { ProjectForm } from '../forms/ProjectForm'
 import { useWorkspace } from '../lib/WorkspaceContext'
-import { canEdit, effectiveRole, projects } from '../lib/workspace'
+import { canEdit } from '../lib/workspace'
 import {
   invitations as seedInvitations, people as seedPeople, peopleIn,
   type Invitation, type Person,
@@ -19,20 +17,19 @@ import { relativeTime } from '../lib/format'
 import { SecurityPolicy } from '../components/settings/SecurityPolicy'
 import { ChannelsPanel } from '../components/settings/ChannelsPanel'
 import { GroupsPanel } from '../components/settings/GroupsPanel'
-import { OrganizationPanel } from '../components/settings/OrganizationPanel'
 import { SecretsPanel } from '../components/settings/SecretsPanel'
-import { LivePlatform } from '../components/LivePlatform'
-import { ApiError, platformAdmins, policy, profile, setPolicy } from '../lib/api'
+import { ApiError, policy, setPolicy } from '../lib/api'
 
 /*
- * Four tabs, grouped by the question somebody arrives with, and a fifth for
- * the deployment where it applies. There were eight, side by side: Groups
- * apart from People, Projects apart from the organisation that holds them,
- * Secrets apart from Security. Each part is now a section of the tab its
- * question belongs to, and none of them was removed.
+ * Three tabs, grouped by the question somebody arrives with. There were eight,
+ * then five: the organisation's own settings moved to its section of the menu
+ * (/org/settings), its projects to /org/projects, and the deployment's to the
+ * platform console (/platform) — each is a different scope, and a page that
+ * held all of them made a project setting look like it reached the whole
+ * organisation, and the platform's look like an organisation's.
  */
-type Tab = 'organization' | 'people' | 'security' | 'delivery' | 'platform'
-type Panel = 'none' | 'invite' | 'new-project'
+type Tab = 'people' | 'security' | 'delivery'
+type Panel = 'none' | 'invite'
 
 const CARD = 'mb-4 overflow-hidden rounded-lg border border-line bg-surface shadow-card'
 const HEAD = 'flex flex-wrap items-center justify-between gap-4 border-b border-line p-4'
@@ -43,23 +40,11 @@ const HEAD = 'flex flex-wrap items-center justify-between gap-4 border-b border-
  * The people list is person-centric rather than project-centric because the
  * question an administrator actually arrives with is "what can Dewi see?" —
  * answering it by opening each project in turn is the wrong shape. Each row
- * expands to that person's project grants; the Projects tab covers the other
- * direction.
+ * expands to that person's project grants; the organisation's project list
+ * (/org/projects) covers the other direction.
  */
 export function SettingsPage() {
-  const [tab, setTab] = useState<Tab>('organization')
-  /* Null until asked, and null for ever on a deployment where this account does
-     not administer the platform — the server answers 404 rather than 403 to
-     anybody else, so an ordinary administrator simply never sees the tab. */
-  const [platform, setPlatform] = useState<string | null>(null)
-  useEffect(() => {
-    if (!connected()) return
-    let live = true
-    void profile()
-      .then((me) => platformAdmins().then(() => { if (live) setPlatform(me.id) }))
-      .catch(() => { /* not a platform administrator, or no server. */ })
-    return () => { live = false }
-  }, [])
+  const [tab, setTab] = useState<Tab>('people')
   const [panel, setPanel] = useState<Panel>('none')
   const [query, setQuery] = useState('')
   const [directory, setDirectory] = useState<Person[]>(seedPeople)
@@ -67,7 +52,6 @@ export function SettingsPage() {
 
   const { org, project } = useWorkspace()
   const canAdminOrg = org.role === 'owner' || org.role === 'admin'
-  const canAdminProject = effectiveRole(org, project) === 'admin'
   const editor = canEdit(org, project)
 
   const members = useMemo(() => {
@@ -86,21 +70,20 @@ export function SettingsPage() {
     const close = () => setPanel('none')
     return (
       <>
-        <PageHeader title={panel === 'new-project' ? 'New project' : 'Invite people'} />
-        {panel === 'new-project'
-          ? <ProjectForm onDone={close} onCancel={close} />
-          : <InviteMemberForm scope="organization" scopeName={org.name}
-              onDone={close} onCancel={close} />}
+        <PageHeader title="Invite people" />
+        <InviteMemberForm scope="organization" scopeName={org.name}
+          onDone={close} onCancel={close} />
       </>
     )
   }
 
   return (
     <>
-      <PageHeader title="Settings" description="Your organization, its people, and how it signs in and sends." />
+      <PageHeader eyebrow={project.name} title="Project settings"
+        description="Who is in this project, how they sign in, and where its documents are sent." />
 
       <div className="mb-4 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
-        {(tabs(platform !== null)).map(([id, label]) => (
+        {TABS.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id}
             onClick={() => setTab(id)}
             className={`shrink-0 cursor-pointer border-b-2 px-3 py-2.5 text-small font-medium ${
@@ -207,10 +190,6 @@ export function SettingsPage() {
         </>
       )}
 
-      {/* Keyed by organisation: the panel holds draft edits to the name and
-          API name, and a draft belongs to the organisation it was typed into.
-          Without this the fields keep the previous org's values after a switch. */}
-      {tab === 'organization' && <OrganizationPanel key={org.id} canAdmin={canAdminOrg} />}
 
       {/* Beside the people rather than under Security: a group is who somebody
           is, and an administrator arriving to confine a person looks where the
@@ -239,51 +218,6 @@ export function SettingsPage() {
           ever says no. */}
       {tab === 'security' && editor && <div className="mt-4"><SecretsPanel /></div>}
 
-      {tab === 'platform' && platform !== null && <LivePlatform me={platform} />}
-
-      {tab === 'organization' && (
-        <section className={CARD}>
-          <div className={HEAD}>
-            <div>
-              <h2 className="text-lead font-semibold text-ink">Projects in {org.name}</h2>
-              <p className="mt-1 text-small text-ink-secondary">
-                Each project keeps its own sources, datasets and reports. Nothing
-                crosses between them.
-              </p>
-            </div>
-            {canAdminOrg && <Button onClick={() => setPanel('new-project')}>New project</Button>}
-          </div>
-          {projects.filter((p) => p.orgId === org.id).length === 0 ? (
-            <EmptyState title="No projects yet"
-              description="A project is an isolation boundary for sources, datasets and reports." />
-          ) : (
-            <ul>
-              {projects.filter((p) => p.orgId === org.id).map((p) => {
-                const count = directory.filter((x) =>
-                  x.orgId === org.id &&
-                  (!!x.projectRoles[p.id] || x.orgRole === 'owner' || x.orgRole === 'admin')).length
-                return (
-                  <li key={p.id}
-                    className="flex flex-wrap items-center gap-4 border-b border-line px-4 py-3 last:border-b-0">
-                    <span className="min-w-[160px] flex-1 font-medium text-ink">{p.name}</span>
-                    <span className="text-small text-ink-secondary">{p.reportCount} reports</span>
-                    <span className="text-small text-ink-secondary">
-                      {count} {count === 1 ? 'person' : 'people'}
-                    </span>
-                    <Tag>{effectiveRole(org, p) ?? 'no access'}</Tag>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-          {!canAdminProject && (
-            <p className="border-t border-line px-4 py-3 text-small text-ink-muted">
-              You need to be a project admin to change who can reach a project.
-              Expand a person under People to manage their access.
-            </p>
-          )}
-        </section>
-      )}
     </>
   )
 }
@@ -326,22 +260,12 @@ function LiveSecurity() {
   )
 }
 
-/**
- * The tabs, with the platform one only where it applies.
- *
- * Hidden rather than disabled: a tab that exists and refuses is a tab that says
- * there is a deployment-administration tier and this account is not in it,
- * which is exactly what the server's 404 declines to say.
- */
-function tabs(isPlatformAdmin: boolean): (readonly [Tab, string])[] {
-  const shown: (readonly [Tab, string])[] = [
-    ['organization', 'Organization'],
-    ['people', 'People'],
-    ['security', 'Security'],
-    ['delivery', 'Delivery'],
-  ]
-  return isPlatformAdmin ? [...shown, ['platform', 'Deployment'] as const] : shown
-}
+/** The tabs, in the order people look for them. */
+const TABS: (readonly [Tab, string])[] = [
+  ['people', 'People'],
+  ['security', 'Security'],
+  ['delivery', 'Delivery'],
+]
 
 /**
  * The requirement, and who it will ask to enrol.

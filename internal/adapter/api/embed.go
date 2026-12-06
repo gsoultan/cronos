@@ -150,7 +150,7 @@ func (e *Embed) renderWith(w http.ResponseWriter, r *http.Request,
 	if !ok {
 		return
 	}
-	send(w, http.StatusOK, view)
+	sendView(w, r, view)
 }
 
 /*

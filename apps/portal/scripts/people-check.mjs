@@ -10,7 +10,7 @@ let f = 0
 const ok = (n, c) => { console.log(`  ${c ? 'ok  ' : 'FAIL'} ${n}`); if (!c) f++ }
 
 await p.goto(B + '/settings', { waitUntil: 'domcontentloaded' })
-// Settings opens on Organization; People is a tab away.
+// Project settings opens on People.
 await p.click('[role=tab]:has-text("People")')
 await p.waitForSelector('[data-testid=people-list]')
 const rows = p.locator('[data-testid=people-list] li')
@@ -22,8 +22,10 @@ ok('a member gets no Invite button',
   await p.locator('button:has-text("Invite people")').count() === 0)
 
 // Northwind: you are an admin, so management is live.
-await p.click('[data-testid=workspace-trigger]')
-await p.click('[data-testid=workspace-item]:has-text("Northwind")')
+await p.click('[data-testid=org-trigger]')
+await p.click('[data-testid=org-item]:has-text("Northwind")')
+await p.click('[data-testid=org-project] >> nth=0')
+await p.click('[data-testid=nav-project] a:has-text("Settings")')
 await p.waitForTimeout(400)
 await p.click('[role=tab]:has-text("People")')
 await p.waitForSelector('[data-testid=people-list]')
@@ -74,11 +76,16 @@ ok('a person expands to their project grants',
 ok('a last-seen time is never in the future',
   await p.locator('[data-testid=people-list] >> text=/^in /').count() === 0)
 
-// Projects are a section of Organization, under its name and logo.
-await p.click('[role=tab]:has-text("Organization")')
-await p.waitForTimeout(300)
-ok('the organization tab counts people per project',
-  await p.locator('text=/\\d+ (person|people)/').first().isVisible())
+// Project settings is about this project: no organisation tab, no projects.
+ok('project settings has no organisation tab',
+  await p.locator('[role=tab]:has-text("Organization")').count() === 0)
+// The organisation's projects are in its own section, where an admin adds one.
+await p.click('[data-testid=nav-organization] a:has-text("Projects")')
+await p.waitForSelector('[data-testid=org-projects]')
+ok('the organisation section lists its projects',
+  await p.locator('[data-testid=org-project]').count() >= 1)
+ok('and offers an admin a new project',
+  await p.locator('[data-testid=new-project]').isVisible())
 
 console.log(errs.length ? '\nERRORS:\n' + errs.join('\n') : '\nno console errors')
 console.log(f ? `${f} failed` : 'all passed')

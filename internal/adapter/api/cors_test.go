@@ -38,6 +38,29 @@ func TestThePreflightNamesEveryMethodTheAPIAnswers(t *testing.T) {
 	}
 }
 
+// A header the API reads from a browser must be allowed, and a header the
+// browser must read must be exposed. Exposing ETag is what lets the editor send
+// If-Match with a save; without If-Match allowed alongside it, every save was
+// refused in the browser before it was sent.
+func TestThePreflightAllowsTheHeadersThePortalSends(t *testing.T) {
+	h := api.NewCORS([]string{"http://localhost:5174"}, http.NotFoundHandler())
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodOptions, "/v1/definitions", nil)
+	req.Header.Set("Origin", "http://localhost:5174")
+	h.ServeHTTP(rec, req)
+
+	allowed := strings.ToLower(rec.Header().Get("Access-Control-Allow-Headers"))
+	for _, header := range []string{"authorization", "content-type", "if-match", "if-none-match"} {
+		if !strings.Contains(allowed, header) {
+			t.Errorf("%s is missing from %q, so a browser will not send one", header, allowed)
+		}
+	}
+	if got := rec.Header().Get("Access-Control-Expose-Headers"); !strings.Contains(got, "ETag") {
+		t.Errorf("ETag is not exposed (%q), so an open screen cannot say what it shows", got)
+	}
+}
+
 // A wildcard on an endpoint that reads an Authorization header means any page
 // on the internet can make an authenticated request with a token it obtained —
 // and embed tokens live in host pages, where they are obtainable.
