@@ -305,6 +305,17 @@ export function BlockInspector({
         </Field>
       )}
 
+      {/* The order is the chart: which levels fall left of the middle and
+          which right. Left empty, they come in the order they sort. */}
+      {block.kind === 'diverging' && (
+        <Field label="Levels, most negative first" required={false}
+          help="Type each answer in order. Left empty, they come in the order they sort.">
+          <TagsInput value={block.levels ?? []} data-testid="diverging-levels" maxTags={7}
+            placeholder="Strongly disagree, Disagree, …" splitChars={[',']}
+            onChange={(v) => onChange({ levels: v.length ? v : undefined })} />
+        </Field>
+      )}
+
       {block.kind === 'map' && (
         <MapFields block={block} dimensions={dimensions} onChange={onChange} />
       )}
@@ -453,6 +464,7 @@ function seriesHelp(kind: Tile['kind']): string {
   if (kind === 'sankey') return 'Where each flow goes: one node down the right per value.'
   if (kind === 'sunburst') return 'The inner ring: one segment per value, its parts around it.'
   if (kind === 'treemap') return 'Groups the rectangles, drawing one box per value.'
+  if (kind === 'diverging') return 'The levels each row is split into: the first half left of the middle, the rest right.'
   if (kind === 'timeline') return 'Colours each bar by its value: a status, a team.'
   return 'Draws one series per value of this field.'
 }
@@ -590,6 +602,7 @@ function pairedLabel(kind: Tile['kind']): string | undefined {
   if (is(GRIDDED, kind)) return 'Down the side'
   if (kind === 'sankey') return 'Flows to'
   if (kind === 'sunburst') return 'Inner ring'
+  if (kind === 'diverging') return 'Answers'
   return undefined
 }
 

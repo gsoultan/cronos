@@ -148,7 +148,7 @@ func headline(y float64, label string, size, most float64) document.Mark {
 // shades and the palette's one light hue, white over the rest.
 func inkOn(tone string) string {
 	switch tone {
-	case "ramp-1", "ramp-2", "ramp-3", "step-1", "series-4", "frame", "line":
+	case "ramp-1", "ramp-2", "ramp-3", "step-1", "series-4", "frame", "line", "div-3", "div-4":
 		return "ink"
 	}
 	return "white"

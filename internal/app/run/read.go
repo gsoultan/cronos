@@ -79,6 +79,8 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 		out.Spans, out.XAxis, err = readTimeline(blk, rows)
 	case blk.Chart == definition.DumbbellChart:
 		out.Dumbbells, out.Ends, out.XAxis, err = readDumbbells(blk, rows)
+	case blk.Chart == definition.DivergingChart:
+		out.Divergences, out.Levels, out.XAxis, err = readDiverging(blk, rows)
 	case blk.Chart == definition.VarianceChart:
 		out.Variances, out.Ends, out.XAxis, err = readVariances(blk, rows)
 	case blk.Chart == definition.ParetoChart:

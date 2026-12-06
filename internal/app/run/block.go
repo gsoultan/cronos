@@ -98,6 +98,11 @@ type Block struct {
 	// Variances are a variance chart's rows, each gap read along XAxis from
 	// nothing, and Ends the plan's and the actual's names, in that order.
 	Variances []Variance `json:"variances,omitempty"`
+	// Divergences are a diverging chart's rows, each part placed along
+	// XAxis, a share scale through nothing; Levels its levels in order,
+	// each with its tone.
+	Divergences []Divergence `json:"divergences,omitempty"`
+	Levels      []Level      `json:"levels,omitempty"`
 	// Spans are a timeline's bars, read along XAxis, which is days.
 	Spans []Span `json:"spans,omitempty"`
 	// Today is the present day across a timeline, placed on XAxis in days,

@@ -389,6 +389,8 @@ export interface ReportBlockInput {
   bins?: number
   /** A variance chart whose gap under plan is the good news. */
   better?: string
+  /** A diverging chart's levels, most negative first. */
+  levels?: string[]
   /** Lines across a chart's value scale. */
   references?: { value?: number; stat?: string; label?: string }[]
   /** A stat's number over time. */
@@ -445,7 +447,7 @@ export function tileOf(b: ReportBlockInput): Omit<Tile, 'id' | 'span'> {
     startField: b.startField, endField: b.endField,
     metrics: b.metrics as Tile['metrics'], target: b.target as Tile['target'],
     bands: b.bands, bins: b.bins, trend: b.trend as Tile['trend'],
-    better: b.better === 'lower' ? 'lower' : undefined,
+    better: b.better === 'lower' ? 'lower' : undefined, levels: b.levels,
     references: b.references as Tile['references'],
     columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter,
     sort: b.sort?.map((k) => ({ field: k.field, dir: k.dir as 'asc' | 'desc' | undefined })),
@@ -462,7 +464,7 @@ export function blockInput(b: Tile): ReportBlockInput {
     series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked, facet: b.facet, today: b.today,
     xField: b.xField, sizeField: b.sizeField, map: b.map,
     startField: b.startField, endField: b.endField,
-    metrics: b.metrics, target: b.target, bands: b.bands, bins: b.bins, trend: b.trend, better: b.better,
+    metrics: b.metrics, target: b.target, bands: b.bands, bins: b.bins, trend: b.trend, better: b.better, levels: b.levels,
     references: b.references,
     columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter, sort: b.sort,
   }
@@ -522,7 +524,7 @@ const CHARTS: Record<string, string> = {
   heatmap: 'heatmap', gauge: 'gauge', treemap: 'treemap',
   radar: 'radar', bullet: 'bullet', histogram: 'histogram', boxplot: 'boxplot',
   sankey: 'sankey', sunburst: 'sunburst', calendar: 'calendar', pareto: 'pareto', timeline: 'timeline',
-  dumbbell: 'dumbbell', variance: 'variance',
+  dumbbell: 'dumbbell', variance: 'variance', diverging: 'diverging',
 }
 
 /** The chart types whose horizontal axis is a measure rather than a bucket. */
@@ -629,6 +631,7 @@ function block(b: ReportBlockInput): Yaml {
       bands: chart === 'bullet' && b.bands?.length ? b.bands : undefined,
       bins: chart === 'histogram' && b.bins ? b.bins : undefined,
       better: chart === 'variance' && b.better ? b.better : undefined,
+      levels: chart === 'diverging' && b.levels?.length ? b.levels : undefined,
       references: REFERENCED.has(chart) && b.references?.length ? b.references : undefined,
       series: b.series ? { field: b.series } : undefined,
       stacked: b.stacked || undefined,
@@ -1204,6 +1207,7 @@ function readBlock(v: Yaml): ReportBlockInput {
       xField: (chart === 'histogram' ? str(x.field) : str(asMap(b.xValue).field)) || undefined,
       bins: chart === 'histogram' ? num(b.bins) : undefined,
       better: chart === 'variance' ? str(b.better) || undefined : undefined,
+      levels: chart === 'diverging' && asList(b.levels).length ? asList(b.levels).map(str) : undefined,
       references: REFERENCED.has(chart) && asList(b.references).length
         ? asList(b.references).map((raw) => {
           const r = asMap(raw)

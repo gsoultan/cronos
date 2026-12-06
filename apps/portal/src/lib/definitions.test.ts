@@ -1471,3 +1471,21 @@ test('a variance writes its plan, its actual and which way is better, and reads 
   expect(b?.better).toBe('lower')
   expect(b?.metrics?.map((m) => m.field)).toEqual(['spend_budget', 'spend'])
 })
+
+test('a diverging chart writes its levels in order and reads them back', () => {
+  const input = {
+    name: 'Survey', slug: 'survey', dataset: 'answers',
+    blocks: [
+      { kind: 'diverging', title: 'How we did', groupBy: 'question', series: 'answer', field: 'id', aggregate: 'count',
+        levels: ['Disagree', 'Neutral', 'Agree'] },
+    ],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: diverging')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  const b = back.input.blocks[0]
+  expect(b?.kind).toBe('diverging')
+  expect(b?.series).toBe('answer')
+  expect(b?.levels).toEqual(['Disagree', 'Neutral', 'Agree'])
+})

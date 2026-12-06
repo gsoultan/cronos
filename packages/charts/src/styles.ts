@@ -252,6 +252,9 @@ td.barred .databar.neg { background: color-mix(in srgb, var(--cr-serious, #e3494
 td.barred .figure { position: relative }
 /* A shaded pivot's cells sit edge to edge, as a heatmap's do. */
 td.shaded { border-bottom-color: var(--cr-surface, #fff); font-weight: 550 }
+.middle-line { stroke: var(--cr-ink); stroke-width: 1.25 }
+.part-label { fill: #fff; font-size: 11px; font-weight: 600; pointer-events: none }
+.part-label.on-div-3, .part-label.on-div-4 { fill: var(--cr-ink) }
 .gap-good { fill: var(--cr-up) }
 .gap-bad { fill: var(--cr-down) }
 .swatch.gap-good { background: var(--cr-up) }
