@@ -34,6 +34,23 @@ project admin reads their own project's. Everyone else gets a 404, including
 a platform administrator who isn't a member. Recording needs a database store.
 A deployment reading definitions from a directory records nothing.
 
+**The portal has a Performance page.** Organization owners and administrators
+find it in the menu at `/org/performance`; a project administrator sees the
+same page narrowed to their project. Recommendations are grouped by the
+physical database each change is made on, named by driver, host and database
+and never by its credentials. Projects whose sources read one database share
+one recommendation, whose saving is all of theirs, so an index two projects
+need is one decision rather than two. A project administrator sees only their
+own project's part of such a fix and a count of the other projects it helps,
+never their names, reports or statements. Each fix opens to its evidence (the
+plan, with the full scan marked, and every check behind it), the SQL to run
+with a copy button, and the queries it speeds up. `GET
+/v1/org/performance/recommendations` gains `database`, `projects` and
+`otherProjects`. A source whose DSN is a `${secret}` reference is not located
+and stands as a database of its own. Members, editors, viewers and platform
+administrators who are not organization administrators are not offered the
+page, and the server refuses them as before.
+
 **Cronos recommends what to change to make reports faster.**
 `GET /v1/org/performance/recommendations?days=7&project=` audits every
 statement in the window against its latest plan and returns what to change,

@@ -82,9 +82,9 @@ func workloadReader(records *sqlstore.Store) api.Workload {
 
 // adviser is what the performance pages read recommendations from, or nil
 // with no store, for the same reason as workloadReader.
-func adviser(records *sqlstore.Store) api.Advisor {
+func adviser(records *sqlstore.Store, where appwl.Locator) api.Advisor {
 	if records == nil {
 		return nil
 	}
-	return appwl.NewService(records)
+	return appwl.NewService(records).Locating(where)
 }

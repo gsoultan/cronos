@@ -1,16 +1,21 @@
 import { Link, useRouterState } from '@tanstack/react-router'
 import { Icon, type IconName } from './Icon'
+import { useWorkspace } from '../lib/WorkspaceContext'
+import { canReadPerformance } from '../lib/workspace'
 
-/* `also` is the other paths a section owns, so its entry stays lit there. */
-const NAV: { to: string; label: string; icon: IconName; also?: string[] }[] = [
+/* `also` is the other paths a section owns, so its entry stays lit there.
+   `admins` is an entry only administrators are shown: the server refuses
+   everybody else, and an entry that leads to a refusal is a broken link. */
+const NAV: { to: string; label: string; icon: IconName; also?: string[]; admins?: true }[] = [
   { to: '/', label: 'Reports', icon: 'reports', also: ['/reports'] },
   { to: '/data', label: 'Data', icon: 'data' },
   { to: '/schedules', label: 'Schedules', icon: 'schedules', also: ['/activity'] },
+  { to: '/org/performance', label: 'Performance', icon: 'performance', admins: true },
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ]
 
 /**
- * The four destinations.
+ * The four destinations, and Performance for administrators.
  *
  * None of them Dashboards: there is no Dashboard artifact. A dashboard is a
  * report whose only output is interactive — see docs/report-format.md.
@@ -31,11 +36,13 @@ const NAV: { to: string; label: string; icon: IconName; also?: string[] }[] = [
  */
 export function NavRail({ collapsed }: { collapsed: boolean }) {
   const path = useRouterState({ select: (s) => s.location.pathname })
+  const { org, project } = useWorkspace()
+  const admin = canReadPerformance(org, project)
 
   return (
     <nav aria-label="Main" className="min-w-0">
       <ul className="grid gap-1">
-        {NAV.map((item) => {
+        {NAV.filter((item) => !item.admins || admin).map((item) => {
           /* Reports owns '/' and every '/reports/*' route, so opening or
              building a report keeps its own section lit. */
           const active = (item.to === '/' ? path === '/' : path.startsWith(item.to))

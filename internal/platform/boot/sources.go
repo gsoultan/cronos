@@ -42,12 +42,30 @@ type sources struct {
 	sink   appwl.Sink
 	where  appwl.Where
 	driver string
+	// dsn is the configured database's, read only to name where it is.
+	dsn string
 }
 
-// timeInto times every query this project runs into sink. driver names what
-// the configured database speaks, for the development path.
-func (s *sources) timeInto(sink appwl.Sink, where appwl.Where, driver string) {
-	s.sink, s.where, s.driver = sink, where, driver
+// timeInto times every query this project runs into sink. driver and dsn
+// are the configured database's, for the development path.
+func (s *sources) timeInto(sink appwl.Sink, where appwl.Where, driver, dsn string) {
+	s.sink, s.where, s.driver, s.dsn = sink, where, driver, dsn
+}
+
+/*
+location names the physical database a source, as describe named it, reads:
+driver, host and database, never credentials. Empty for a federation, which
+reads several, and for a source whose address is a secret, which is not read
+just to compare two of them.
+*/
+func (s *sources) location(source string) string {
+	switch {
+	case source == "default":
+		return registry.Locate(s.driver, s.dsn)
+	case strings.Contains(source, "+"):
+		return ""
+	}
+	return s.registry.Location(source)
 }
 
 /*

@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
 import { EmptyState } from '../components/EmptyState'
 import { LiveReport } from '../components/LiveReport'
-import { openShare, readShared, readSharedMap, type ReportView } from '../lib/api'
+import type { ReportView } from '../lib/api'
+import { openShare, readShared, readSharedMap } from '../lib/shared'
 
 /**
  * A report opened by a link, by somebody who is not in the project.
