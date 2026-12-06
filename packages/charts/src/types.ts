@@ -748,6 +748,8 @@ export interface ChartBlock {
   squares?: Square[]
   /** A marimekko's columns. */
   segments?: Segment[]
+  /** A line or an area drawn as steps. */
+  step?: boolean
   /** A line's trend, and the periods past its data it runs through. */
   forecast?: Forecast
   /** A control chart's band, and the indexes of its points beyond it. */

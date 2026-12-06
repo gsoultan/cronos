@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
 // SPDX-License-Identifier: BUSL-1.1
 //
-// Tests for naming the periods a forecast runs through.
+// Tests for naming the periods a forecast runs through, and for steps.
 
 package run
 
@@ -26,5 +26,13 @@ func TestTheBucketsAheadAreNamedAsTheDatabaseWould(t *testing.T) {
 		if got := nextBuckets(c.last, c.grain, 3); !slices.Equal(got, c.want) {
 			t.Errorf("after %q by %s: %q, want %q", c.last, c.grain, got, c.want)
 		}
+	}
+}
+
+func TestAStepHoldsEachValueToTheNextPoint(t *testing.T) {
+	got := stepped([][2]float64{{0.1, 0.9}, {0.5, 0.4}, {0.9, 0.6}})
+	want := [][2]float64{{0.1, 0.9}, {0.5, 0.9}, {0.5, 0.4}, {0.9, 0.4}, {0.9, 0.6}}
+	if !slices.Equal(got, want) {
+		t.Errorf("steps %v, want %v", got, want)
 	}
 }

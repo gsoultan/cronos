@@ -264,6 +264,9 @@ func (b Block) validateChartFields(output string, i int) error {
 	case b.Target.Set() && !b.Chart.Targeted():
 		return fmt.Errorf("%w: %s chart %d sets a target, which only a gauge or a bullet "+
 			"chart reads", ErrInvalid, output, i)
+	case b.Step && b.Chart != LineChart && b.Chart != AreaChart:
+		return fmt.Errorf("%w: %s chart %d draws steps, which only a line or an area chart does",
+			ErrInvalid, output, i)
 	case b.Today && b.Chart != TimelineChart:
 		return fmt.Errorf("%w: %s chart %d draws today, which only a timeline does", ErrInvalid, output, i)
 	case (b.Start.Field != "" || b.End.Field != "") && b.Chart != TimelineChart:

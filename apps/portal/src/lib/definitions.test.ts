@@ -1587,3 +1587,15 @@ test('a tree writes its parent and reads it back', () => {
   expect(back.drops).toEqual([])
   expect(back.input.blocks[0]).toMatchObject({ kind: 'tree', series: 'reports_to', groupBy: 'team' })
 })
+
+test('a stepped line writes its steps and reads them back', () => {
+  const input = {
+    name: 'Price', slug: 'price', dataset: 'sales',
+    blocks: [{ kind: 'line', title: 'List price', groupBy: 'ordered_at', grain: 'month', field: 'revenue', aggregate: 'avg', step: true }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('step: true')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'line', step: true })
+})

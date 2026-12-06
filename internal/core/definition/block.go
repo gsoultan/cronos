@@ -71,6 +71,10 @@ type Block struct {
 	// list leaves out follow it in the order they sort. Empty takes them in
 	// the order they sort.
 	Levels []string `json:"levels,omitempty" yaml:"levels,omitempty"`
+	// Step draws a line or an area as steps: level until the next point, then
+	// straight up or down to it — a price, a rate, a headcount, which hold
+	// between changes rather than drift.
+	Step bool `json:"step,omitempty" yaml:"step,omitempty"`
 	// Forecast runs a line chart's straight-line trend this many periods past
 	// its last, with the range the next values are likely to fall in. See
 	// forecast.go.

@@ -63,6 +63,8 @@ type Block struct {
 	Squares []Square `json:"squares,omitempty"`
 	// Segments are a marimekko's columns, each as wide as its share of the whole.
 	Segments []Segment `json:"segments,omitempty"`
+	// Step says a line or an area is drawn as steps.
+	Step bool `json:"step,omitempty"`
 	// Forecast is a line's trend along its buckets and past the last one.
 	Forecast *Forecast `json:"forecast,omitempty"`
 	// Limits are a control chart's average and band, read against YAxis, and

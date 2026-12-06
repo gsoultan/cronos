@@ -468,6 +468,14 @@ function BlockLook({ block, measures, onChange }: {
             onChange={(e) => onChange({ facet: e.currentTarget.checked || undefined })} />
         )}
 
+        {/* A price or a rate holds between changes; steps say so. */}
+        {(block.kind === 'line' || block.kind === 'area') && (
+          <Checkbox label="Draw as steps" data-testid="chart-step"
+            description="Level until the next point, then straight up or down: for prices, rates and counts that hold."
+            checked={block.step ?? false}
+            onChange={(e) => onChange({ step: e.currentTarget.checked || undefined })} />
+        )}
+
         {block.kind === 'table' && (block.columns ?? []).some((c) => measures.some((m) => m.name === c)) && (
           <Field label="Data bars" required={false}
             help="Draws each figure as a bar behind it, as long as its share of the column's largest.">
