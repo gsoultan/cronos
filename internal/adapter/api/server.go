@@ -87,6 +87,8 @@ type Deps struct {
 	// Fleet is the platform's workers. Absent for a file-backed deployment,
 	// which has nowhere to keep them.
 	Fleet Fleet
+	// Snapshots is what a worker is sent for an organization it serves.
+	Snapshots Snapshotter
 	// OrgProjects answers which projects an organization has, for an
 	// administrator entering one they are not a member of.
 	OrgProjects OrgProjects
@@ -489,6 +491,10 @@ func Routes(d Deps) http.Handler {
 				mux.Handle(path, workers)
 			}
 			link := NewWorkerLink(d.Fleet, d.Log)
+			if d.Snapshots != nil {
+				link = link.WithSnapshots(d.Snapshots)
+				mux.Handle("/v1/worker/snapshot", link)
+			}
 			mux.Handle("/v1/worker/enroll", limited(link, NewLimit(signInRate, signInBurst),
 				"Too many attempts. Try again in a minute."))
 			mux.Handle("/v1/worker/hello", link)

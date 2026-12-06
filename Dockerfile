@@ -102,6 +102,7 @@ RUN LDFLAGS="-s -w -X github.com/gsoultan/cronos/internal/platform/build.version
     go build -trimpath -ldflags="$LDFLAGS" -o /out/cronosd ./cmd/cronosd && \
     go build -trimpath -ldflags="$LDFLAGS" -o /out/cronos-token ./cmd/cronos-token && \
     go build -trimpath -ldflags="$LDFLAGS" -o /out/cronos-user ./cmd/cronos-user && \
+    go build -trimpath -ldflags="$LDFLAGS" -o /out/cronos-worker ./cmd/cronos-worker && \
     go build -trimpath -ldflags="$LDFLAGS" -o /out/cronos-import ./cmd/cronos-import
 
 # --- The typesetter ---------------------------------------------------------
@@ -134,6 +135,9 @@ RUN apk add --no-cache ca-certificates tzdata && \
 COPY --from=server /out/cronosd /usr/local/bin/cronosd
 COPY --from=server /out/cronos-token /usr/local/bin/cronos-token
 COPY --from=server /out/cronos-user /usr/local/bin/cronos-user
+# A worker is the same image started as cronos-worker instead of cronosd: it
+# needs Typst and the fonts exactly as the server does, because it renders.
+COPY --from=server /out/cronos-worker /usr/local/bin/cronos-worker
 # The migration tool ships in the image because the person holding four hundred
 # .jrxml files is running a container, not a Go toolchain — and they need it
 # before the deployment is worth keeping, not after.

@@ -10,8 +10,10 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 
+	"github.com/gsoultan/cronos/internal/app/fleet"
 	"github.com/gsoultan/cronos/internal/core/worker"
 )
 
@@ -33,11 +35,15 @@ is asked is still one somebody can lean on.
 // WorkerLink serves /v1/worker.
 type WorkerLink struct {
 	fleet Fleet
+	snaps Snapshotter
 	log   *slog.Logger
 }
 
 // NewWorkerLink wires the handler.
 func NewWorkerLink(f Fleet, log *slog.Logger) *WorkerLink { return &WorkerLink{fleet: f, log: log} }
+
+// WithSnapshots lets workers sync the organizations they serve.
+func (h *WorkerLink) WithSnapshots(s Snapshotter) *WorkerLink { h.snaps = s; return h }
 
 // ServeHTTP dispatches by path.
 func (h *WorkerLink) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -46,6 +52,8 @@ func (h *WorkerLink) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.enroll(w, r)
 	case r.URL.Path == "/v1/worker/hello" && r.Method == http.MethodPost:
 		h.hello(w, r)
+	case r.URL.Path == "/v1/worker/snapshot" && r.Method == http.MethodGet && h.snaps != nil:
+		h.snapshot(w, r)
 	default:
 		fail(w, http.StatusMethodNotAllowed, "Not a method this endpoint takes.")
 	}
@@ -82,6 +90,41 @@ func (h *WorkerLink) hello(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	send(w, http.StatusOK, map[string]any{"worker": wk})
+}
+
+/*
+snapshot sends one organization's share of the platform to a worker that
+serves it, or 304 when the worker already holds exactly that.
+
+The organization is the worker's to ask for; the projects are not. Which
+projects of it the worker serves is read from the platform's own record of the
+worker, so a worker cannot widen what it is sent by asking differently.
+*/
+func (h *WorkerLink) snapshot(w http.ResponseWriter, r *http.Request) {
+	wk, ok := h.Worker(w, r)
+	if !ok {
+		return
+	}
+	protocol, _ := strconv.Atoi(r.Header.Get("Cronos-Worker-Protocol"))
+	snap, err := h.snaps.For(r.Context(), wk, r.URL.Query().Get("org"), protocol)
+	switch {
+	case errors.Is(err, fleet.ErrNotServed):
+		fail(w, http.StatusForbidden, "This worker does not serve that organization.")
+		return
+	case errors.Is(err, fleet.ErrProtocol):
+		fail(w, http.StatusUpgradeRequired, err.Error())
+		return
+	case err != nil:
+		h.log.Error("could not build a snapshot", "worker", wk.ID, "err", err)
+		fail(w, http.StatusInternalServerError, "Could not build the snapshot.")
+		return
+	}
+	w.Header().Set("ETag", `"`+snap.Digest+`"`)
+	if r.Header.Get("If-None-Match") == `"`+snap.Digest+`"` {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	send(w, http.StatusOK, snap)
 }
 
 // Worker recognises the calling worker by its key, or answers 401 and
