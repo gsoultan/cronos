@@ -30,6 +30,9 @@ func (r Report) Validate() error {
 				ErrInvalid, r.Name, param)
 		}
 	}
+	if err := r.validateLive(); err != nil {
+		return err
+	}
 	return r.validateOutputs()
 }
 

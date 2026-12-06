@@ -260,6 +260,17 @@ export class ApiError extends Error {
 }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(path, init)
+  if (res.status === 204) return undefined as T
+  return (await res.json()) as T
+}
+
+/**
+ * The request itself, with the session's handling of a refusal: what every
+ * call shares. A 304 is not a refusal — it is a screen being told that what it
+ * already shows is current — and is handed back for the caller to read.
+ */
+export async function send(path: string, init: RequestInit = {}): Promise<Response> {
   const cfg = apiConfig()
   if (!cfg) throw new ApiError(0, 'Not connected to a cronos server.')
 
@@ -290,9 +301,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (!provesACode(path)) signOut()
     throw new ApiError(401, await serverMessage(res))
   }
-  if (!res.ok) throw new ApiError(res.status, await serverMessage(res))
-  if (res.status === 204) return undefined as T
-  return (await res.json()) as T
+  if (!res.ok && res.status !== 304) throw new ApiError(res.status, await serverMessage(res))
+  return res
 }
 
 /**
@@ -503,6 +513,8 @@ export interface ReportView {
   description?: string
   filters?: ReportFilter[]
   blocks: ReportBlock[]
+  /** Seconds a view left open waits before asking again. */
+  live?: number
 }
 
 /**
@@ -537,12 +549,6 @@ export interface RunFilters {
   [name: string]: { op: string; values: unknown[] }
 }
 
-export function runReport(name: string, body: { filters?: RunFilters; params?: Record<string, unknown> }) {
-  return call<ReportView>(`/v1/reports/${encodeURIComponent(name)}`, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
-}
 
 /** A plain-language reading of a report, or of one of its blocks. */
 export interface Explanation {

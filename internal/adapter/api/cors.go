@@ -42,7 +42,10 @@ func (c *CORS) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// Echoing the origin means the response varies by it, and a shared
 		// cache that misses this serves one customer's headers to another.
 		w.Header().Add("Vary", "Origin")
-		w.Header().Set("Access-Control-Allow-Headers", "authorization, content-type")
+		// If-None-Match and ETag are how an open screen asks "anything new?"
+		// and is told no in a header; see sendView.
+		w.Header().Set("Access-Control-Allow-Headers", "authorization, content-type, if-none-match")
+		w.Header().Set("Access-Control-Expose-Headers", "ETag")
 		// Every method the API answers. Three times now a method has been
 		// added to a handler and not to this line, and the failure is the same
 		// each time: the browser refuses the request before sending it, and

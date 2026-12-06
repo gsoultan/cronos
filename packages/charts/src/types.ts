@@ -850,6 +850,8 @@ export interface ReportPayload {
   description?: string
   filters?: FilterDef[]
   blocks: Block[]
+  /** Seconds between checks for new figures while the report is on screen. */
+  live?: number
 }
 
 /** What a host page sets to narrow the report. */
