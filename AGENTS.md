@@ -90,6 +90,7 @@ internal/
     schedule/            Cron loop, no catch-up, no overlap        ✓
     vault/               A project's secrets, sealed, write-only   ✓
     explain/             A rendered view, read aloud by a model   ✓
+    move/                Reports onto another vendor's source, in place ✓
     fleet/               Adding, enrolling and recognising workers ✓
   adapter/             Port implementations.
     codec/yaml/          The file format authors write, read and written ✓
