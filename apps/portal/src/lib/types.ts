@@ -81,7 +81,7 @@ export type TileKind =
   | 'scatter' | 'bubble' | 'map'
   | 'combo' | 'funnel' | 'waterfall' | 'heatmap' | 'gauge' | 'treemap'
   | 'radar' | 'bullet' | 'histogram' | 'boxplot' | 'sankey' | 'sunburst' | 'calendar' | 'pareto' | 'timeline'
-  | 'dumbbell'
+  | 'dumbbell' | 'variance'
 
 /** The tiles that bucket a dimension and fold a measure. */
 export const CATEGORICAL: TileKind[] = [
@@ -90,7 +90,7 @@ export const CATEGORICAL: TileKind[] = [
 ]
 
 /** The tiles that read a list of measures rather than one. */
-export const METERED: TileKind[] = ['combo', 'funnel', 'dumbbell']
+export const METERED: TileKind[] = ['combo', 'funnel', 'dumbbell', 'variance']
 
 /** The tiles that need a second dimension to place a value. */
 export const GRIDDED: TileKind[] = ['heatmap', 'pivot']
@@ -171,6 +171,9 @@ export interface Tile {
   bands?: number[]
   /** About how many bins a histogram cuts its range into. */
   bins?: number
+  /** Which way a variance chart's gap is good news: over plan, the default,
+   *  or under it, for a cost. */
+  better?: 'lower'
   /** Lines across a chart's value scale: a target, an average. Kept as
    *  read; the inspector does not edit them yet. */
   references?: TileReference[]
