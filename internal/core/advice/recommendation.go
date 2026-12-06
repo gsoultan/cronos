@@ -43,7 +43,9 @@ type Recommendation struct {
 	// Runnable says Cronos may run the fix on this database for this reader:
 	// the fix can run online in one go, a source reading the database allows
 	// schema changes, and the reader administers the organization.
-	Runnable bool   `json:"runnable,omitempty"`
-	Fix      Fix    `json:"fix"`
-	Saving   Saving `json:"saving"`
+	Runnable bool `json:"runnable,omitempty"`
+	Fix      Fix  `json:"fix"`
+	// Moves are the schedules a stagger would start later, the reader's own.
+	Moves  []Move `json:"moves,omitempty"`
+	Saving Saving `json:"saving"`
 }

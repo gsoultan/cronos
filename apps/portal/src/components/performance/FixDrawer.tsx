@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Severity } from './Severity'
+import { ScheduleMoves } from './ScheduleMoves'
 import { Tag } from '../StatusPill'
 import { useApply, usePlans } from '../../lib/usePerformance'
-import { alsoHelps, databaseLabel, duration } from '../../lib/performance'
+import { alsoHelps, databaseLabel, duration, savingLabel } from '../../lib/performance'
 import { compact } from '../../lib/format'
 import type { PlanNode, Recommendation, WorkloadQuery } from '../../lib/api'
 
@@ -39,7 +40,7 @@ export function FixDrawer({ recommendation: r, queries, onClose }: {
         className="h-full w-full max-w-[840px] overflow-y-auto bg-surface p-6 shadow-pop">
         <div className="flex items-start justify-between gap-4">
           <Severity value={r.severity}>
-            <span>· saves ≈ {duration(r.saving.msPerWeek)} / week</span>
+            <span>· {r.kind === 'stagger' ? savingLabel(r) : `saves ≈ ${duration(r.saving.msPerWeek)} / week`}</span>
           </Severity>
           <button ref={close} type="button" onClick={onClose} aria-label="Close" data-testid="fix-close"
             className="cursor-pointer rounded-md px-2 py-1 text-small text-ink-muted hover:bg-hover hover:text-ink">
@@ -50,7 +51,7 @@ export function FixDrawer({ recommendation: r, queries, onClose }: {
         <p className="mt-2 text-ink-secondary">
           On {databaseLabel(r.database, r.source).name}, for {r.projects.map((s) => s.project).join(', ')}
           {alsoHelps(r) && `; it ${alsoHelps(r)}`}.
-          {r.saving.estimated && ' The saving is an estimate from the plan, until the change is made and measured.'}
+          {r.saving.estimated && r.kind !== 'stagger' && ' The saving is an estimate from the plan, until the change is made and measured.'}
         </p>
 
         <div className="mt-5 flex gap-1 border-b border-line" role="tablist">
@@ -147,9 +148,13 @@ function Fix({ r }: { r: Recommendation }) {
   return (
     <>
       <section>
-        <h3 className="text-body font-semibold text-ink">{r.fix.script ? 'Script' : 'Change'} to run on {where.name}</h3>
+        <h3 className="text-body font-semibold text-ink">
+          {r.moves?.length ? 'New times for the schedules on' : r.fix.script ? 'Script to run on' : 'Change to run on'} {where.name}
+        </h3>
         <p className="mt-1 text-small text-ink-muted">{where.where}</p>
-        {r.fix.sql ? (
+        {r.moves?.length ? (
+          <ScheduleMoves moves={r.moves} others={r.otherProjects ?? 0} />
+        ) : r.fix.sql ? (
           <pre className="mt-2 overflow-x-auto rounded-md border border-line bg-sunken px-3 py-2.5 font-mono text-caption
                           leading-relaxed text-ink" data-testid="fix-sql"><code>{r.fix.sql}</code></pre>
         ) : (
@@ -172,7 +177,7 @@ function Fix({ r }: { r: Recommendation }) {
           {r.fix.notes?.map((n) => <li key={n}>{n}</li>)}
         </ul>
       )}
-      {r.fix.sql && !r.fix.script && <Make r={r} where={where.name} />}
+      {((r.fix.sql && !r.fix.script) || (r.moves?.length ?? 0) > 0) && <Make r={r} where={where.name} />}
     </>
   )
 }
@@ -228,7 +233,9 @@ function Make({ r, where }: { r: Recommendation; where: string }) {
         </p>
       )}
       <p className="text-caption text-ink-muted">
-        {r.runnable
+        {r.kind === 'stagger'
+          ? "Change the schedules' crons, then say so here; the new times count from their next runs."
+          : r.runnable
           ? 'Cronos re-measures these queries after the change and shows the before and after under Fixes made.'
           : 'Cronos does not run this here: no source on this database allows schema changes. Run it at a quiet time, then say so, and Cronos shows the before and after under Fixes made.'}
       </p>

@@ -13,4 +13,6 @@ type Share struct {
 	Statements []string `json:"statements"`
 	Reports    []string `json:"reports"`
 	Saving     Saving   `json:"saving"`
+	// Moves are this project's schedules a stagger would start later.
+	Moves []Move `json:"moves,omitempty"`
 }

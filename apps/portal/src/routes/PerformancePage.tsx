@@ -10,7 +10,7 @@ import { AppliedList } from '../components/performance/AppliedList'
 import { useWorkspace } from '../lib/WorkspaceContext'
 import { useApplied, useRecommendations, useWorkload } from '../lib/usePerformance'
 import {
-  alsoHelps, because, byDatabase, canReadPerformance, duration, readsWholeOrg, summarize,
+  alsoHelps, because, byDatabase, canReadPerformance, duration, readsWholeOrg, savingLabel, summarize,
   type DatabaseGroup,
 } from '../lib/performance'
 import type { Recommendation, WorkloadQuery } from '../lib/api'
@@ -97,7 +97,12 @@ function Audit({ description, recommendations, queries, only, openId, onOpen, on
     (!only || r.projects.some((s) => s.project === only)) && (!kind || r.kind === kind))
   const sum = summarize(shown, only ? queries.filter((q) => q.project === only) : queries, DAYS)
   const groups = byDatabase(shown)
-  const open = recommendations.find((r) => r.id === openId)
+  // The open one is kept once a fix for it is made and the list no longer
+  // has it, so the drawer can say what happened instead of vanishing.
+  const found = recommendations.find((r) => r.id === openId)
+  const [kept, setKept] = useState<Recommendation>()
+  if (found && found !== kept) setKept(found)
+  const open = found ?? (kept?.id === openId ? kept : undefined)
   const rank = new Map(shown.map((r, i) => [r.id, i + 1]))
 
   return (
@@ -189,7 +194,7 @@ function Row({ r, n, share, onOpen }: { r: Recommendation; n: number; share: num
       <span className="grid w-40 gap-1">
         <span className="flex items-center gap-2">
           <span className="text-small font-semibold tabular-nums text-ink" data-testid="saving">
-            {duration(r.saving.msPerWeek)}
+            {savingLabel(r)}
           </span>
           <Severity value={r.severity} />
         </span>

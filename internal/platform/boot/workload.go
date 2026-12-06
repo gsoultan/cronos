@@ -88,7 +88,7 @@ func adviser(records *sqlstore.Store, where locations, recorder *appwl.Recorder)
 	if records == nil {
 		return nil
 	}
-	svc := appwl.NewService(records).Locating(where)
+	svc := appwl.NewService(records).Locating(where).Timing(where)
 	if recorder != nil {
 		svc.Changing(where, recorder)
 	}

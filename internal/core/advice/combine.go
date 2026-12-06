@@ -28,7 +28,7 @@ func Combine(recs []Recommendation, locate func(project, source string) string) 
 		if db == "" {
 			db = r.Project + "/" + r.Source
 		}
-		share := Share{Project: r.Project, Source: r.Source, Statements: r.Statements, Reports: r.Reports, Saving: r.Saving}
+		share := Share{Project: r.Project, Source: r.Source, Statements: r.Statements, Reports: r.Reports, Saving: r.Saving, Moves: r.Moves}
 		key := strings.Join([]string{db, string(r.Kind), r.Title, r.Fix.SQL}, "\x00")
 		if i, ok := byKey[key]; ok {
 			out[i].Projects = append(out[i].Projects, share)
@@ -80,9 +80,10 @@ func Within(recs []Recommendation, projects []string) []Recommendation {
 // sum sets the recommendation's own statements, reports and saving from its
 // shares, so what it shows is always the total of what the reader can see.
 func (r *Recommendation) sum() {
-	r.Statements, r.Reports, r.Saving = nil, nil, Saving{}
+	r.Statements, r.Reports, r.Saving, r.Moves = nil, nil, Saving{}, nil
 	for i, s := range r.Projects {
 		r.Statements = append(r.Statements, s.Statements...)
+		r.Moves = append(r.Moves, s.Moves...)
 		for _, rep := range s.Reports {
 			if !contains(r.Reports, rep) {
 				r.Reports = append(r.Reports, rep)

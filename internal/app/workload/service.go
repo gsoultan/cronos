@@ -29,6 +29,7 @@ type Service struct {
 	locate  Locator
 	change  Changer
 	measure Remeasurer
+	times   Timetable
 	// background runs a fix off the request; tests run it in place.
 	background func(func())
 }
@@ -42,6 +43,13 @@ func NewService(store Store) *Service {
 // through the recorder.
 func (s *Service) Changing(change Changer, measure Remeasurer) *Service {
 	s.change, s.measure = change, measure
+	return s
+}
+
+// Timing has the audit read org's schedules, to find those that start
+// together on one database.
+func (s *Service) Timing(t Timetable) *Service {
+	s.times = t
 	return s
 }
 
@@ -172,6 +180,9 @@ func (s *Service) audit(ctx context.Context, org string, days int) ([]advice.Rec
 		return nil, err
 	}
 	recs := advice.Audit(advice.Input{Days: days, Queries: qs, Plans: plans, Now: s.now()})
+	if s.times != nil {
+		recs = append(recs, advice.Spread(s.times.Scheduled(org, s.now()), qs, s.where(org))...)
+	}
 	return pending(advice.Combine(recs, s.where(org)), made, plans), nil
 }
 

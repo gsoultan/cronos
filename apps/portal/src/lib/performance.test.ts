@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { alsoHelps, byDatabase, canReadPerformance, databaseLabel, duration, summarize } from './performance'
+import { alsoHelps, byDatabase, canReadPerformance, databaseLabel, duration, savingLabel, summarize } from './performance'
 import type { Recommendation, WorkloadQuery } from './api'
 
 function rec(over: Partial<Recommendation>): Recommendation {
@@ -61,5 +61,18 @@ describe('performance', () => {
     expect(s.crossing).toBe(1)
     expect(alsoHelps(rec({ otherProjects: 1 }))).toBe('also helps 1 other project')
     expect(alsoHelps(rec({}))).toBe('')
+  })
+})
+
+describe('savingLabel', () => {
+  test('a stagger says how often its schedules collide, not a time', () => {
+    const r = rec({ kind: 'stagger' })
+    r.saving = { ...r.saving, runsPerWeek: 15, msPerWeek: 0 }
+    expect(savingLabel(r)).toBe('15 runs a week start together')
+  })
+  test('anything else is the time it gives back', () => {
+    const r = rec({ kind: 'index' })
+    r.saving = { ...r.saving, msPerWeek: 120_000 }
+    expect(savingLabel(r)).toBe(duration(120_000))
   })
 })

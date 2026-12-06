@@ -97,3 +97,13 @@ export function alsoHelps(r: Recommendation): string {
   if (n === 0) return ''
   return `also helps ${n} other project${n === 1 ? '' : 's'}`
 }
+
+/**
+ * What a recommendation gives back, as its list row and drawer say it. A
+ * stagger has no time to measure in advance, only how often the schedules
+ * collide, so it says that rather than "0 ms".
+ */
+export function savingLabel(r: Recommendation): string {
+  if (r.kind === 'stagger') return `${r.saving.runsPerWeek} runs a week start together`
+  return duration(r.saving.msPerWeek)
+}

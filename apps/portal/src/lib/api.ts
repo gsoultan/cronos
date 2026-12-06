@@ -1465,7 +1465,7 @@ export interface AdviceShare {
 
 export interface Recommendation {
   id: string
-  kind: 'index' | 'rewrite' | 'statistics' | 'partition' | 'limit' | 'parts'
+  kind: 'index' | 'rewrite' | 'statistics' | 'partition' | 'limit' | 'parts' | 'stagger'
   severity: 'high' | 'medium' | 'low'
   title: string
   project: string
@@ -1484,6 +1484,18 @@ export interface Recommendation {
   saving: Saving
   /** Cronos may run the fix here, for this reader. */
   runnable?: boolean
+  /** A stagger's schedules, the reader's own, and when each would start. */
+  moves?: ScheduleMove[]
+}
+
+/** One schedule a stagger starts later. No `to` means move it by hand. */
+export interface ScheduleMove {
+  schedule: string
+  title?: string
+  cron: string
+  to?: string
+  timezone: string
+  byMinutes: number
 }
 
 /** A fix that was made, and how its queries ran before and since. */

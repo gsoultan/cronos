@@ -51,6 +51,15 @@ and stands as a database of its own. Members, editors, viewers and platform
 administrators who are not organization administrators are not offered the
 page, and the server refuses them as before.
 
+**The Performance page finds schedules that start together on one
+database.** When three or more schedules, or two that run a while, start in
+the same minute on the same physical database, across any of the
+organization's projects, Cronos recommends new times: the first keeps its own,
+and each next one starts once the one before is expected to be done, from how
+long its reports' queries took when it last ran. A project administrator sees
+only their own project's schedules, and the rest as a count. Schedules that
+never ran are not counted. **Upgrading:** nothing to do.
+
 **A recommended fix can be made from the Performance page, and measured
 after.** An organization owner or administrator can have Cronos run a fix's SQL
 on the database, from the fix's drawer, once the data source says
