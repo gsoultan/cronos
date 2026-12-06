@@ -307,6 +307,16 @@ export interface DrawOptions {
   filter?: (name: string, value: { op: string; values: unknown[] } | null) => void
 }
 
+/** A report filter a click on a chart sets — see run.ChartPick — on its
+ *  categories (`x`) or its series, and what it holds now: the labels picked,
+ *  or a date's two ends. A date's labels are buckets at grain. */
+export interface ChartPick {
+  filter: string
+  on: 'x' | 'series'
+  grain?: string
+  values?: string[]
+}
+
 /** The report filter a click on a map sets — see run.MapPick — and what it
  *  holds now. */
 export interface MapPick {
@@ -538,6 +548,8 @@ export interface ChartBlock {
   xAxis?: Axis
   yAxis?: Axis
   map?: GeoMap
+  /** The filters a click on this chart sets, in a browser. */
+  picks?: ChartPick[]
   /** A combo chart's measures, and the second scale when one opted out. */
   tracks?: Track[]
   axis2?: Axis

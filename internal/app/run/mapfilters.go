@@ -78,24 +78,59 @@ reach a row the reader could not already see.
 func (s *Service) control(ctx context.Context, r definition.Report, out definition.Output,
 	blk definition.Block, f query.Filters) query.Filters {
 
-	if blk.Map == nil || out.Renderer != definition.Interactive {
+	if out.Renderer != definition.Interactive || (blk.Map == nil && pickDims(blk) == nil) {
 		return f
 	}
 	ds, err := s.datasets.Dataset(ctx, blk.DatasetFor(r.Dataset))
 	if err != nil {
 		return f
 	}
-	p, ok := pickFilter(r, blk, ds)
-	if _, set := f.Values[p.Name]; !ok || !set {
+	own := controls(r, blk, ds, f.Values)
+	if len(own) == 0 {
 		return f
 	}
 	values := make(map[string]query.FilterValue, len(f.Values))
 	for name, v := range f.Values {
-		if name != p.Name {
+		if !own[name] {
 			values[name] = v
 		}
 	}
 	return query.Filters{Defs: f.Defs, Values: values}
+}
+
+/*
+controls names the filters a block is the control for, as they are set now: a
+map's pick, and a chart's — a text filter holding the labels clicked, or a date
+filter holding exactly one of the chart's buckets. A chart shows every bar with
+the picked one marked, for the reason a map shows every place.
+*/
+func controls(r definition.Report, blk definition.Block, ds definition.Dataset,
+	values map[string]query.FilterValue) map[string]bool {
+
+	own := map[string]bool{}
+	if blk.Map != nil {
+		if p, ok := pickFilter(r, blk, ds); ok {
+			if _, set := values[p.Name]; set {
+				own[p.Name] = true
+			}
+		}
+		return own
+	}
+	for _, d := range pickDims(blk) {
+		f, grain, ok := dimFilter(r, ds, d.ref)
+		if !ok {
+			continue
+		}
+		v, set := values[f.Name]
+		switch {
+		case !set:
+		case grain == "" && (v.Op == query.In || v.Op == query.Eq):
+			own[f.Name] = true
+		case grain != "" && isBucket(v, grain):
+			own[f.Name] = true
+		}
+	}
+	return own
 }
 
 // texts is a pick filter's values, when it is picking — `in` or `eq`.

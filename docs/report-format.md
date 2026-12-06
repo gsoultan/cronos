@@ -798,6 +798,32 @@ against its left scale), `waterfall`, `boxplot` (stats of the medians),
 shares. A line is not a series: it is not in the legend, and hiding every
 series leaves it where it is.
 
+### Charts that filter
+
+A chart is also a control, the same way a map is (see "Maps that filter"
+below). When a report filter is bound, in the chart's dataset, to the field the
+chart groups by, a click on a mark in a browser opens a menu that narrows the
+report to it:
+
+- **Text.** A `string` or `enum` filter bound to `x` or `series` takes the
+  label clicked, as `in`. On a stacked column, clicking one part offers both
+  its month and its series.
+- **Dates.** A `date` filter bound to a date `x` takes the bucket clicked, as
+  the `between` of its first and last day. This works at `month`, `quarter` and
+  `year` grain, and for a calendar's days. `day` and `week` buckets are
+  labelled without their year, so they offer nothing.
+
+The rest of the report narrows, and the chart stays whole with what was picked
+highlighted, so another bar can still be picked. The menu over a picked mark
+offers "Clear filter". A date filter only counts as picked when it holds
+exactly one of the chart's buckets. A range typed into the filter bar narrows
+the chart like any other block. On paper, nothing can be clicked, so the chart
+is narrowed like everything else.
+
+Every chart that buckets a category takes part. Waterfalls, funnels, gauges,
+histograms and the "Other" a sankey folds the smallest flows into do not,
+because their marks are not values of a field.
+
 ### Several measures at once
 
 `metrics:` replaces `y` on the types that read a list. A combo draws each

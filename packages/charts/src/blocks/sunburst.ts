@@ -4,6 +4,7 @@ import { svg, n } from '../svg'
 import { arc, label, sizeToFit } from '../frame'
 import { chartPanel, hue, nothing } from '../chart'
 import { legend } from '../legend'
+import { stands } from '../drill'
 import { withTips } from '../tip'
 
 const SIZE = 240
@@ -32,13 +33,15 @@ export function sunburstBlock(b: ChartBlock): HTMLElement {
   let from = 0
   for (const p of parents) {
     const span = (p.total / grand) * Math.PI * 2
-    segment(dial, p.g.slot, 50, 86, from, span, pad, 'slice', tips,
+    const ring = segment(dial, p.g.slot, 50, 86, from, span, pad, 'slice', tips,
       p.g.label, `${formatShare(p.total, grand)} of the whole`)
+    if (ring) stands(ring, undefined, p.g.label)
     let at = from
     for (const child of p.children) {
       const part = (child.value / grand) * Math.PI * 2
-      segment(dial, p.g.slot, 89, 116, at, part, pad, 'slice child', tips,
+      const leaf = segment(dial, p.g.slot, 89, 116, at, part, pad, 'slice child', tips,
         `${p.g.label} · ${child.label}`, `${child.formatted} · ${formatShare(child.value, p.total)} of ${p.g.label}`)
+      if (leaf) stands(leaf, child.label, p.g.label)
       at += part
     }
     from += span
@@ -58,8 +61,8 @@ export function sunburstBlock(b: ChartBlock): HTMLElement {
 }
 
 function segment(into: SVGSVGElement, slot: number, r0: number, r1: number, from: number, span: number,
-  pad: number, cls: string, tips: ReturnType<typeof withTips>, name: string, said: string) {
-  if (span <= 0) return
+  pad: number, cls: string, tips: ReturnType<typeof withTips>, name: string, said: string): SVGPathElement | undefined {
+  if (span <= 0) return undefined
   const path = svg('path', { class: cls, part: 'slice',
     d: arc(MID, MID, r0, r1, from + pad / 2, from + Math.max(span - pad / 2, pad / 2 + 1e-4)) })
   path.style.fill = hue(slot)
@@ -75,6 +78,7 @@ function segment(into: SVGSVGElement, slot: number, r0: number, r1: number, from
   if (holds(x, y, own.length * LABEL_PX * 0.62 / 2 + 2, LABEL_PX / 2, r0, r1, from, span)) {
     into.append(label(MID + x, MID + y + 3.5, own, cls.includes('child') ? 'sun-label outer' : 'sun-label'))
   }
+  return path
 }
 
 /**

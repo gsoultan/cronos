@@ -4,6 +4,7 @@ import { bar, canvas, fit, label, measure, sized, type Measure } from '../frame'
 import { chartPanel, host, hue, nothing } from '../chart'
 import { legend } from '../legend'
 import { withTips, type Tips } from '../tip'
+import { stands } from '../drill'
 
 const LABEL_PX = 12
 
@@ -95,8 +96,8 @@ function draw(width: number, b: ChartBlock, groups: Group[], shown: boolean[], m
       const v = g.bars[i]
       if (!v) return
       const y = top + k * (thick + 3)
-      mark(marks, x(Math.min(0, v.value)), y, Math.abs(x(v.value) - x(0)), thick, v.value, g.slot, tips,
-        live.length > 1 ? `${g.label} · ${bucket.label}` : bucket.label, v)
+      stands(mark(marks, x(Math.min(0, v.value)), y, Math.abs(x(v.value) - x(0)), thick, v.value, g.slot, tips,
+        live.length > 1 ? `${g.label} · ${bucket.label}` : bucket.label, v), bucket.label, b.groups ? g.label : undefined)
       value(text, x, v.value, v.formatted, y + thick / 2)
     })
   })
@@ -136,18 +137,19 @@ function stack(into: SVGGElement, groups: Group[], i: number, top: number, thick
     const left = x(from) + 1
     const w = Math.abs(x(from + Math.abs(s)) - x(from)) - 2
     const said = percent ? { ...v, formatted: `${v.formatted} · ${Math.round(s * 1000) / 10}%` } : v
-    mark(into, left, top, w, thick, s, g.slot, tips, `${g.label} · ${bucket}`, said, 1)
+    stands(mark(into, left, top, w, thick, s, g.slot, tips, `${g.label} · ${bucket}`, said, 1), bucket, g.label)
   }
 }
 
 function mark(into: SVGGElement, x: number, y: number, w: number, h: number, v: number, slot: number,
-  tips: Tips, name: string, datum: Bar, radius = 4) {
+  tips: Tips, name: string, datum: Bar, radius = 4): SVGPathElement {
   // A value of nothing still shows, as a sliver: a bar that is not there
   // reads as a row that was filtered out.
   const path = svg('path', { class: 'fill', part: 'bar', d: bar(x, y, Math.max(w, 2), h, v < 0 ? 'left' : 'right', radius) })
   path.style.fill = hue(slot)
   tips.bind(path, name, datum.formatted)
   into.append(path)
+  return path
 }
 
 /** A bar's number, just past its end: right of a gain, left of a loss. */
