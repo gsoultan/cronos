@@ -90,6 +90,8 @@ type Service struct {
 	   embedder that wires publish itself.
 	*/
 	channels []string
+	// keeper seals what a datasource carries in the clear; see WithKeeper.
+	keeper Keeper
 }
 
 // New wires a Service. The repository satisfies both lookups, so callers pass
@@ -186,6 +188,12 @@ func (s *Service) PublishIf(ctx context.Context, raw []byte, pr principal.Princi
 		if err := s.unchanged(ctx, pr, kind, name, expect); err != nil {
 			return Result{}, err
 		}
+	}
+
+	// After the checks, so a document refused for any other reason stores
+	// nothing in the vault either.
+	if raw, err = s.sealed(ctx, pr, kind, raw); err != nil {
+		return Result{}, err
 	}
 
 	version, err := s.store.Put(ctx, pr, kind, name, raw)

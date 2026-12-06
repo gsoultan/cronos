@@ -242,3 +242,34 @@ func (s secretsPerProject) Delete(ctx context.Context, pr principal.Principal, n
 	}
 	return v.Delete(ctx, pr, name)
 }
+
+/*
+sealStored lifts every username and password still written into a stored
+datasource into the project's vault, at startup — what a store written before
+publishing sealed them holds, and what an empty store adopting a definitions
+directory has just copied into it.
+
+Loud either way. Sealed is logged by source name, never by value; a source
+that stays in the clear because this deployment has no secrets key is an
+error, because it is a password in every backup of the store.
+*/
+func sealStored(ctx context.Context, rt *runtime, log *slog.Logger) error {
+	pr := principal.Principal{
+		Subject: "cronosd", OrgID: rt.tenant.org, ProjectID: rt.tenant.project,
+		ProjectRole: principal.ProjectEditor, Member: true,
+	}
+	sealed, clear, err := rt.publish.SealStored(ctx, pr)
+	if err != nil {
+		return fmt.Errorf("%s: %w", rt.tenant, err)
+	}
+	if len(sealed) > 0 {
+		log.Info("datasource credentials sealed", "project", rt.tenant.String(),
+			"sources", sealed)
+	}
+	if len(clear) > 0 {
+		log.Error("datasources hold a username or password in the clear — set CRONOS_SECRETS_KEY "+
+			"with CRONOS_STORE_DSN to seal them, or write ${secret:name} in their place",
+			"project", rt.tenant.String(), "sources", clear)
+	}
+	return nil
+}

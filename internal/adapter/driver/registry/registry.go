@@ -215,7 +215,7 @@ func open(def definition.DataSource, secrets secret.Resolver) (*source, error) {
 		   text this wraps.
 		*/
 		return nil, fmt.Errorf("datasource %q (driver %q): %w",
-			def.Name, def.Driver, secret.Redact(err, dsn))
+			def.Name, def.Driver, secret.Redact(err, append(hidden(def.Name, def.Driver, dsn), dsn)...))
 	}
 
 	// The pool is bounded because somebody else operates this database. A
@@ -446,14 +446,28 @@ func (r *Registry) Probe(ctx context.Context, name string) (time.Duration, error
 	defer cancel()
 
 	started := time.Now()
-	if err := db.PingContext(ctx); err != nil {
-		return time.Since(started), err
+	err := db.PingContext(ctx)
+	if err == nil {
+		var one int
+		err = db.QueryRowContext(ctx, "SELECT 1").Scan(&one)
 	}
-	var one int
-	if err := db.QueryRowContext(ctx, "SELECT 1").Scan(&one); err != nil {
-		return time.Since(started), err
+	if err != nil {
+		// The driver's sentence goes back to the editor who pressed Test, and a
+		// driver is free to quote what it was given.
+		return time.Since(started), r.redacted(name, err)
 	}
 	return time.Since(started), nil
+}
+
+// redacted takes the source's password out of an error the driver wrote.
+func (r *Registry) redacted(name string, err error) error {
+	r.mu.RLock()
+	src, ok := r.sources[name]
+	r.mu.RUnlock()
+	if !ok {
+		return err
+	}
+	return secret.Redact(err, hidden(src.def.Name, src.def.Driver, src.def.DSN)...)
 }
 
 // probeTimeout is how long a source has to prove it is there. Five seconds is

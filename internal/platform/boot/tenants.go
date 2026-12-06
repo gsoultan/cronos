@@ -168,11 +168,13 @@ func finish(ctx context.Context, cfg config.Server, rt *runtime,
 		Definitions: rt.repo,
 		Probes:      engines.probes(),
 	}
-	rt.publish = publishing(defs, rt.repo, records, engines, channelNames(cfg, log), log)
+	rt.publish = publishing(defs, rt.repo, records, engines, rt.vault, channelNames(cfg, log), log)
 	rt.close = closeEngines
 	// After the registry exists: a secret that changes reopens what read it.
 	rt.vault.OnChange(reopen(rt, log))
-	return nil
+	// After both: sealing a stored datasource stores its secrets and reopens
+	// its connection through them.
+	return sealStored(ctx, rt, log)
 }
 
 /*
