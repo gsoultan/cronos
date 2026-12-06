@@ -546,6 +546,7 @@ The type is a closed set, checked when the report is stored:
 | `bump` | `x` + `series` dimensions, `y` | Each series' rank in each bucket, first at the top |
 | `control` | `x` dimension, `y`; `sigma:` | A line with its average, limits either side, and the points beyond them |
 | `cohort` | `x` + `series` dimensions, `y` | A retention triangle: each cohort's measure by period, as a share of its first |
+| `marimekko` | `x` + `series` dimensions, `y` | Each category a column as wide as its share, split by its series' shares |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -766,6 +767,24 @@ what gives the chart its triangle. Number-like periods are put in numeric order
   y: {field: member, aggregate: count}
   sort:
     - {field: joined, dir: desc}
+```
+
+A `marimekko` chart draws a column for each category of `x`. Each column's
+width is that category's share of the whole, and it is split top to bottom by
+each `series` value's share of the column. This shows how big each segment is
+and who holds it in one view. Each part shows its share inside it where the
+share fits. Each column's name and its share of the whole sit under it, and
+the tooltip gives the value. The widest column comes first unless the block
+has a `sort:`. Only values above zero take up space. `series` is required, and
+`stacked` is refused.
+
+```yaml
+- kind: chart
+  chart: marimekko
+  title: Revenue by region and channel
+  x: {field: region}
+  series: {field: channel}
+  y: {field: revenue, aggregate: sum}
 ```
 
 A `scatter` or a `bubble` chart takes `quadrants:`, which splits it into four

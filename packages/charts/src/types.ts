@@ -225,6 +225,31 @@ export interface Quadrants {
   labels?: string[]
 }
 
+/** A marimekko's column: as wide as its share of the whole, `from` and `to`
+ *  across the chart, its parts stacked down it. */
+export interface Segment {
+  label: string
+  value: number
+  formatted: string
+  share: number
+  said: string
+  from: number
+  to: number
+  parts: SegmentPart[]
+}
+
+/** One series within a marimekko's column, `from` and `to` down it. */
+export interface SegmentPart {
+  label: string
+  slot: number
+  value: number
+  formatted: string
+  share: number
+  said: string
+  from: number
+  to: number
+}
+
 /** One period past a line's data: its trend there and its likely range. */
 export interface Ahead {
   label: string
@@ -650,6 +675,8 @@ export interface ChartBlock {
   variances?: Variance[]
   /** A scatter's or a bubble chart's two-by-two, read against its axes. */
   quadrants?: Quadrants
+  /** A marimekko's columns. */
+  segments?: Segment[]
   /** A line's trend, and the periods past its data it runs through. */
   forecast?: Forecast
   /** A control chart's band, and the indexes of its points beyond it. */

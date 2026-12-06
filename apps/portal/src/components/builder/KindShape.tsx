@@ -249,6 +249,16 @@ export function shape(kind: TileKind) {
         </>
       )
 
+    case 'marimekko':
+      // Columns of different widths, each split into shares top to bottom.
+      return ([[6, 46, [24, 20]], [54, 34, [12, 32]], [90, 24, [30, 14]]] as const).map(([x, w, [a, b]], i) => (
+        <g key={i}>
+          <rect x={x} y="6" width={w} height={a} rx="2" fill={s(1)} />
+          <rect x={x} y={8 + a} width={w} height={b} rx="2" fill={s(2)} />
+          <rect x={x} y={10 + a + b} width={w} height={54 - a - b} rx="2" fill={s(3)} />
+        </g>
+      ))
+
     case 'cohort':
       // A triangle of cells, each row one shorter than the one above and
       // fading left to right, as an intake thins out.

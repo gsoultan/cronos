@@ -113,7 +113,7 @@ const FAMILIES: TileKind[][] = [
   ['stat', 'gauge'],
   ['scatter', 'bubble'],
   ['histogram', 'boxplot'],
-  ['heatmap', 'pivot', 'sankey', 'sunburst', 'diverging', 'bump', 'cohort'],
+  ['heatmap', 'pivot', 'sankey', 'sunburst', 'diverging', 'bump', 'cohort', 'marimekko'],
   ['combo', 'funnel', 'dumbbell', 'variance'],
 ]
 

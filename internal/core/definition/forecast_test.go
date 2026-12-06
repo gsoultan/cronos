@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
 // SPDX-License-Identifier: BUSL-1.1
 //
-// Tests for forecast.go.
+// Tests for forecast.go, and for the marimekko's required series.
 
 package definition
 
@@ -39,5 +39,17 @@ func TestAForecastIsChecked(t *testing.T) {
 		if !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), c.says) {
 			t.Errorf("%s: %v, want it to say %q", c.name, err, c.says)
 		}
+	}
+}
+
+func TestAMarimekkoNeedsItsSeries(t *testing.T) {
+	b := Block{Kind: ChartBlock, Chart: MarimekkoChart, X: DimensionRef{Field: "region"},
+		Series: DimensionRef{Field: "channel"}, Y: MeasureRef{Field: "revenue"}}
+	if err := b.validateChart("interactive", 0); err != nil {
+		t.Fatalf("a plain marimekko was refused: %v", err)
+	}
+	b.Series = DimensionRef{}
+	if err := b.validateChart("interactive", 0); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "needs series") {
+		t.Errorf("a marimekko with nothing to split its columns by: %v", err)
 	}
 }

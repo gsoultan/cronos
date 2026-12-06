@@ -264,7 +264,7 @@ td.shaded { border-bottom-color: var(--cr-surface, #fff); font-weight: 550 }
 .bump-rank { fill: #fff; font-size: 10px; font-weight: 700; text-anchor: middle; pointer-events: none }
 .middle-line { stroke: var(--cr-ink); stroke-width: 1.25 }
 .part-label { fill: #fff; font-size: 11px; font-weight: 600; pointer-events: none }
-.part-label.on-div-3, .part-label.on-div-4 { fill: var(--cr-ink) }
+.part-label.on-div-3, .part-label.on-div-4, .part-label.on-series-4 { fill: var(--cr-ink) }
 .gap-good { fill: var(--cr-up) }
 .gap-bad { fill: var(--cr-down) }
 .swatch.gap-good { background: var(--cr-up) }

@@ -57,6 +57,8 @@ type Block struct {
 	Points []Point `json:"points,omitempty"`
 	XAxis  *Axis   `json:"xAxis,omitempty"`
 	YAxis  *Axis   `json:"yAxis,omitempty"`
+	// Segments are a marimekko's columns, each as wide as its share of the whole.
+	Segments []Segment `json:"segments,omitempty"`
 	// Forecast is a line's trend along its buckets and past the last one.
 	Forecast *Forecast `json:"forecast,omitempty"`
 	// Limits are a control chart's average and band, read against YAxis, and
