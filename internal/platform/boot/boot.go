@@ -290,7 +290,7 @@ func Serve(log *slog.Logger) error {
 
 	handler := api.Routes(api.Deps{
 		Projects: projects, Signer: signer, EmbedSigner: embedSigner,
-		Origins: cfg.Origins, Log: log,
+		Origins: cfg.Origins, Log: log, ViewOnly: cfg.ViewOnly,
 
 		Publish: publishingBy(projects, runtimes),
 		Store:   defs,

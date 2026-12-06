@@ -36,10 +36,39 @@ export interface ApiConfig {
   token: string
 }
 
+/**
+ * What the server that sent this page said about it, at the moment it was
+ * served: a worker's address puts `{ api: "", viewer: true }` here, because the
+ * build only knows the platform's API and a worker answers at many addresses.
+ */
+interface Served {
+  api?: string
+  viewer?: boolean
+}
+
+function served(): Served | undefined {
+  if (typeof window === 'undefined') return undefined
+  return (window as unknown as { __CRONOS__?: Served }).__CRONOS__
+}
+
 /** Where the API is, whether or not anybody has signed in. */
 export function apiBase(): string | null {
+  const here = served()
+  if (here?.api !== undefined) {
+    // An empty api is this address: the worker serving the page serves the API.
+    return (here.api || window.location.origin).replace(/\/$/, '')
+  }
   const base = import.meta.env.VITE_CRONOS_API as string | undefined
   return base ? base.replace(/\/$/, '') : null
+}
+
+/**
+ * Whether this is a viewing address. Reports are read here, and built,
+ * shared and managed on the platform, which refuses nothing a viewer does and
+ * everything else at this address.
+ */
+export function isViewer(): boolean {
+  return served()?.viewer === true
 }
 
 /** Where the API is, or null when the portal is running on samples. */
