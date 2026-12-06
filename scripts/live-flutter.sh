@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the Flutter package's FrameSession against a real cronosd.
+# Drives the Flutter package against a real cronosd: both of its renderers.
 #
 # Chrome, over the DevTools protocol, plays the WebView: the session the
 # package's widget runs speaks to the page cronosd serves, renews its token on
@@ -35,7 +35,11 @@ done
 
 export CRONOS_BASE="http://localhost:${PORT}"
 export CRONOS_TOKEN="$(./bin/cronos-token -scope customer_id=c-1 -report billing-summary)"
+export CRONOS_TOKEN_PNL="$(./bin/cronos-token -report management-pnl)"
 export CRONOS_TOKEN_C2="$(./bin/cronos-token -scope customer_id=c-2 -report billing-summary)"
 cd packages/flutter
 flutter pub get >/dev/null
+echo '-- the web renderer: FrameSession through the frame page'
 dart run tool/live_frame.dart
+echo '-- the native renderer: the client, auto mode, taps and rows'
+dart run tool/live_native.dart

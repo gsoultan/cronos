@@ -21,17 +21,36 @@ import (
 )
 
 // orgLike answers with a fixed set of projects, and a fixed set of
-// memberships keyed by project.
+// memberships keyed by project, all in acme — plus, for the tests that cross
+// organizations, projects, memberships and organization roles elsewhere.
 type orgLike struct {
 	projects []string
 	member   map[string]string
+	// elsewhere is other organizations' projects, by organization.
+	elsewhere map[string][]string
+	// away is memberships outside acme.
+	away []identity.Membership
+	// roles is organization roles held outside acme. Acme's own travels in
+	// the token, as it does in a real session.
+	roles map[string]principal.Role
 }
 
-func (o orgLike) ProjectsInOrg(context.Context, string) ([]string, error) {
-	return o.projects, nil
+func (o orgLike) ProjectsInOrg(_ context.Context, org string) ([]string, error) {
+	if org == "acme" {
+		return o.projects, nil
+	}
+	return o.elsewhere[org], nil
 }
 
-func (o orgLike) MembershipIn(_ context.Context, _, _, project string) (string, bool, error) {
+func (o orgLike) MembershipIn(_ context.Context, _, org, project string) (string, bool, error) {
+	if org != "acme" {
+		for _, m := range o.away {
+			if m.Org == org && m.Project == project {
+				return m.Role, true, nil
+			}
+		}
+		return "", false, nil
+	}
 	role, ok := o.member[project]
 	return role, ok, nil
 }
@@ -42,7 +61,15 @@ func (o orgLike) MembershipsOf(_ context.Context, _ string) ([]identity.Membersh
 		out = append(out, identity.Membership{Org: "acme", Project: project, Role: role})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Project < out[j].Project })
-	return out, nil
+	return append(out, o.away...), nil
+}
+
+func (o orgLike) OrgRoleIn(_ context.Context, _, org string) (principal.Role, error) {
+	return o.roles[org], nil
+}
+
+func (o orgLike) OrgRolesOf(_ context.Context, _ string) (map[string]principal.Role, error) {
+	return o.roles, nil
 }
 
 func enterHandler(t *testing.T) (*api.EnterProject, *token.Signer) {
@@ -259,11 +286,10 @@ func TestAnOrgAdminEntersAndGetsASessionForThatProject(t *testing.T) {
 /*
 TestEnteringIsBoundedByTheOrganization is the containment.
 
-The organization comes from the token and never from the body, so an
-administrator of one cannot name a project in another. A project that is not in
-their organization is answered as absent rather than refused, because they do
-administer this organization and the honest answer is that it has no such
-project — a 403 would confirm one exists somewhere else.
+A project that is not in their organization is answered as absent rather than
+refused, because they do administer this organization and the honest answer is
+that it has no such project — a 403 would confirm one exists somewhere else.
+Naming another organization is covered by the tests that cross one.
 */
 func TestEnteringIsBoundedByTheOrganization(t *testing.T) {
 	h, signer := enterHandler(t)

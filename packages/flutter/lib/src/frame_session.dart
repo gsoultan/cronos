@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'controller.dart';
 import 'events.dart';
 import 'filter.dart';
 import 'token.dart';
@@ -25,7 +26,7 @@ abstract interface class FrameHost {
 /// `cronosFrame.setToken`, never in a URL, where it would sit in the
 /// WebView's history and the server's logs. Every value crosses as JSON,
 /// which is a JavaScript literal, so nothing the app passes is ever code.
-class FrameSession {
+class FrameSession implements ReportDriver {
   FrameSession({
     required this.host,
     required this.report,
@@ -60,6 +61,7 @@ class FrameSession {
   Timer? _renewal;
 
   /// The filters the report is under now, including any a reader set.
+  @override
   CronosFilters get filters => Map.unmodifiable(_filters);
 
   /// A message the page posted on the `CronosHost` channel.
@@ -110,12 +112,14 @@ class FrameSession {
   }
 
   /// Applies filters; the report reloads under them.
+  @override
   Future<void> setFilters(CronosFilters filters) async {
     _filters = Map.of(filters);
     if (_ready) await _call('setFilters', filtersToJson(_filters));
   }
 
   /// Opens the report again with a fresh token: the retry after an error.
+  @override
   Future<void> reload() => open();
 
   void dispose() {
