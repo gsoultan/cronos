@@ -42,6 +42,9 @@ func (sqlserver) tables(ctx context.Context, db *sql.DB, names []string) ([]work
 		if out[i].Indexes, err = sqlserverIndexes(ctx, db, out[i].Schema, out[i].Name); err != nil {
 			return nil, err
 		}
+		if out[i].Columns, err = sqlserverColumns(ctx, db, out[i].Schema, out[i].Name); err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
 }
@@ -71,6 +74,31 @@ func sqlserverIndexes(ctx context.Context, db *sql.DB, schema, table string) ([]
 			out = append(out, workload.Index{Name: name, Unique: unique, Primary: primary})
 		}
 		out[len(out)-1].Columns = append(out[len(out)-1].Columns, col)
+	}
+	return out, rows.Err()
+}
+
+// sqlserverColumns are a table's columns and their types.
+func sqlserverColumns(ctx context.Context, db *sql.DB, schema, table string) ([]workload.Column, error) {
+	rows, err := db.QueryContext(ctx, `
+		SELECT c.name, ty.name
+		FROM sys.columns c
+		JOIN sys.types ty ON ty.user_type_id = c.user_type_id
+		JOIN sys.tables t ON t.object_id = c.object_id
+		JOIN sys.schemas s ON s.schema_id = t.schema_id
+		WHERE s.name = @p1 AND t.name = @p2
+		ORDER BY c.column_id`, schema, table)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []workload.Column
+	for rows.Next() {
+		var c workload.Column
+		if err := rows.Scan(&c.Name, &c.Type); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
 	}
 	return out, rows.Err()
 }

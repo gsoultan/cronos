@@ -304,6 +304,7 @@ func Serve(log *slog.Logger) error {
 		Runs:      history(records),
 		Workload:  workloadReader(records),
 		Plans:     planReader(records),
+		Advice:    adviser(records),
 		Users:     users(records),
 		Shares:    sharingFor(records, embedSigner, projects, runtimes),
 		Roster:    roster(records),

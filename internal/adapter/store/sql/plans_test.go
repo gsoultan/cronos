@@ -44,6 +44,9 @@ func plansAreReplacedAndStayInTheirOrg(t *testing.T, s *sqlstore.Store) {
 		all[0].Org != "acme" || all[0].Tables[0].Rows != 300000 {
 		t.Fatalf("want the latest plan per statement, newest first: %+v", all)
 	}
+	if every, _ := s.OrgPlans(ctx, "acme", nil); len(every) != 2 || every[0].Org != "acme" {
+		t.Fatalf("an organization's plans: %+v", every)
+	}
 	sales, _ := s.Plans(ctx, "acme", []string{"sales"}, "abc")
 	none, _ := s.Plans(ctx, "acme", []string{}, "abc")
 	if len(sales) != 1 || sales[0].Project != "sales" || len(none) != 0 {

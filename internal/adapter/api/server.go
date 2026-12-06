@@ -63,7 +63,9 @@ type Deps struct {
 	Workload Workload
 	// Plans is how the database planned each slow statement. Nil like
 	// Workload, and for the same reason.
-	Plans  Plans
+	Plans Plans
+	// Advice is what to change, worked out from both. Nil like Workload.
+	Advice Advisor
 	Users  Users
 	Shares Sharing
 	// Channels are the ways this deployment can deliver something, so an
@@ -608,6 +610,9 @@ func Routes(d Deps) http.Handler {
 		}
 		if d.Plans != nil {
 			mux.Handle("/v1/org/performance/plans/{fingerprint}", NewPerformancePlans(d.Plans, author, d.Log))
+		}
+		if d.Advice != nil {
+			mux.Handle("/v1/org/performance/recommendations", NewPerformanceAdvice(d.Advice, author, d.Log))
 		}
 
 		// Behind the admin key and never the embed token: a run record names

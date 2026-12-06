@@ -81,6 +81,7 @@ internal/
     access/              Who may open which report              ✓
     identity/            Users and passwords (SSO is ee/)       ✓
     workload/            A query's shape, cost and hourly rollup ✓
+    advice/              Recommendations from timings and plans ✓
     translate/           SQL from one database's dialect to another's ✓
     worker/              A machine that serves projects at their own address ✓
   app/                 Use cases. Declares the ports it needs, as consumer-side interfaces.

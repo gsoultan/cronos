@@ -93,6 +93,18 @@ func (m *memStore) Plans(_ context.Context, org string, projects []string, fp st
 	return out, nil
 }
 
+func (m *memStore) OrgPlans(_ context.Context, org string, projects []string) ([]workload.Inspection, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []workload.Inspection
+	for _, p := range m.plans {
+		if p.Org == org && in(projects, p.Project) {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
 func (m *memStore) saved() []workload.Inspection {
 	m.mu.Lock()
 	defer m.mu.Unlock()
