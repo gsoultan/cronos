@@ -16,10 +16,10 @@ import {
   effectiveRole, type Organization, type Project,
 } from '../lib/workspace'
 import type { Group } from '../lib/types'
+import { datasets, reports } from '../lib/mock'
 import {
-  billedByMonth, collectionsTrend, datasets, invoiceRows, outstandingTrend,
-  overdueCountTrend, reports, STATUSES,
-} from '../lib/mock'
+  billedByMonth, collectionsTrend, invoiceRows, outstandingTrend, overdueCountTrend, STATUSES,
+} from '../lib/sampleResult'
 import { currency, monthLabel } from '../lib/format'
 import { useRowWorker } from '../lib/useRowWorker'
 import { useReport } from '../lib/useReport'

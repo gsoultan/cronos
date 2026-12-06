@@ -8,7 +8,7 @@ interface Props {
 export type IconName =
   | 'reports' | 'data' | 'schedules' | 'activity' | 'settings'
   | 'sidebar' | 'menu' | 'search' | 'sun' | 'moon' | 'user' | 'chevron'
-  | 'sign-out'
+  | 'sign-out' | 'projects'
 
 /*
  * A hand-drawn icon set, not a library.
@@ -21,6 +21,7 @@ export type IconName =
  * weight as the 13–14px text beside them.
  */
 const PATHS: Record<IconName, string> = {
+  projects: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z',
   reports: 'M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z M14 3v5h5 M9.5 13h6 M9.5 17h4',
   data: 'M4 6c0-1.1 3.6-2 8-2s8 .9 8 2-3.6 2-8 2-8-.9-8-2Z M4 6v6c0 1.1 3.6 2 8 2s8-.9 8-2V6 M4 12v6c0 1.1 3.6 2 8 2s8-.9 8-2v-6',
   schedules: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z M12 7v5l3.5 2',
