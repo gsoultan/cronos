@@ -4,7 +4,7 @@
  *
  * Started by scripts/live-switcher.sh, which serves acme/finance and
  * globex/retail with Dewi an editor in the first and a viewer in the second,
- * and acme's owner in acme alone.
+ * acme's owner in acme alone, and ops, who administers the deployment.
  */
 import { chromium } from 'playwright'
 
@@ -89,6 +89,54 @@ await owner.locator('[data-testid=workspace-item]').first().waitFor({ timeout: 5
 await shot(owner, 'live-owner-projects-menu')
 const listed = await owner.locator('[data-testid=workspace-item]').allInnerTexts()
 ok('the project menu lists acme projects only', listed.every((t) => !t.includes('retail')))
+
+await owner.keyboard.press('Escape')
+
+/* -- Settings, split by scope ---------------------------------------------- */
+await owner.click('[data-testid=nav-project] a:has-text("Project settings")')
+await owner.locator('h1:has-text("Project settings")').waitFor({ timeout: 10000 })
+const tabs = await owner.locator('[role=tab]').allInnerTexts()
+ok(`project settings is about the project (${tabs.join(', ')})`,
+  tabs.join('|').replace(/\d+/g, '') === 'People|Security|Delivery')
+await owner.click('[data-testid=nav-organization] a:has-text("Settings")')
+await owner.locator('[data-testid=branding]').waitFor({ timeout: 10000 })
+ok('and the logo is under the organisation\'s settings',
+  new URL(owner.url()).pathname === '/org/settings' &&
+  await owner.locator('h1:has-text("Organization settings")').isVisible())
+await shot(owner, 'live-org-settings')
+
+await owner.click('[data-testid=account-menu]')
+await owner.locator('[data-testid=account-link]').waitFor({ timeout: 5000 })
+await owner.waitForTimeout(1000)
+ok('an owner of one organisation is not offered the platform console',
+  await owner.locator('[data-testid=platform-link]').count() === 0)
+
+/* -- The platform console --------------------------------------------------- */
+const ops = await signIn('ops@acme.example')
+await ops.click('[data-testid=account-menu]')
+await ops.locator('[data-testid=platform-link]').waitFor({ timeout: 10000 })
+ok('a platform administrator is offered the console from the account menu', true)
+await ops.click('[data-testid=platform-link]')
+await ops.locator('[data-testid=platform-tenants]').waitFor({ timeout: 15000 })
+ok('it opens in a frame of its own, with no organisation or project switcher',
+  await ops.locator('[data-testid=platform-shell]').isVisible() &&
+  await ops.locator('[data-testid=org-trigger]').count() === 0 &&
+  await ops.locator('[data-testid=sidebar]').count() === 0)
+const tenants = await text(ops, '[data-testid=platform-tenants]')
+ok('and lists the deployment\'s organisations', tenants.includes('acme') && tenants.includes('globex'))
+await shot(ops, 'live-platform-console')
+await ops.click('[data-testid=platform-nav]:has-text("Workers")')
+await ops.locator('[data-testid=workers-slot]').waitFor({ timeout: 5000 })
+ok('workers have their own page in the console', new URL(ops.url()).pathname === '/platform/workers')
+await ops.click('[data-testid=platform-back]')
+await ops.locator('[data-testid=sidebar]').waitFor({ timeout: 10000 })
+ok('and one link goes back to the project', new URL(ops.url()).pathname === '/')
+
+/* Somebody else who follows a link to it is told, and shown nothing. */
+await dewi.goto(`${B}/platform`, { waitUntil: 'domcontentloaded' })
+await dewi.locator('[data-testid=platform-refused]').waitFor({ timeout: 15000 })
+ok('anybody else is told it is for platform administrators',
+  await dewi.locator('[data-testid=platform-tenants]').count() === 0)
 
 await browser.close()
 console.log(fails ? `\n${fails} failed` : '\nall passed')

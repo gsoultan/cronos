@@ -113,6 +113,24 @@ const orgProjectsRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/OrgProjectsPage'), 'OrgProjectsPage'),
 })
 
+/* The organisation's own settings: its name and its logo, apart from any
+   project's. */
+const orgSettingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/org/settings',
+  component: lazyRouteComponent(() => import('./routes/OrgSettingsPage'), 'OrgSettingsPage'),
+})
+
+/* The platform console: the deployment rather than a tenant, in a frame of
+   its own. One route and one chunk for all of it, because none of it belongs
+   on a tenant's first screen; the console chooses its page from the rest of
+   the path (components/PlatformShell). */
+const platformRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/platform/$',
+  component: lazyRouteComponent(() => import('./components/PlatformShell'), 'PlatformShell'),
+})
+
 const schedulesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/schedules',
@@ -123,6 +141,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute, newReportRoute, reportRoute, settingsRoute, accountRoute,
   dataRoute, schedulesRoute, activityRoute, sharedRoute, invitationRoute, resetRoute,
   editReportRoute, editDatasetRoute, editSourceRoute, editScheduleRoute, orgProjectsRoute,
+  orgSettingsRoute, platformRoute,
 ])
 
 /* defaultPreload 'intent' fetches the route chunk on hover, so the split is
