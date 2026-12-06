@@ -256,9 +256,23 @@ spec:
 
 Read exactly as a Google sheet is — every tab a table in a schema named for
 the source, the same header and typing rules, the same refresh and limits —
-through **Synology's Spreadsheet API**, which is not part of DSM. Synology
-ships it as a container, `synology/spreadsheet-api`, that you run on the NAS
-(or beside it) with Container Manager:
+one of two ways, chosen by what `credentials` holds.
+
+**Through Synology Drive** — the default, and nothing to install. Synology
+Drive Server comes with Synology Office, and its Download turns a spreadsheet
+into an `.xlsx`; cronos signs in to DSM and asks for the same export, then
+reads the workbook. Formulas read as what they last came to, and dates are
+told from numbers by their cell's format. Needs DSM 7 with Synology Drive
+Server and Synology Office.
+
+```
+username=reports;password=…;dsm=https://nas.acme.lan:5001
+```
+
+**Through Synology's Spreadsheet API**, if you already run it. It is not part
+of DSM: Synology ships it as a container, `synology/spreadsheet-api`, that you
+run on the NAS (or beside it) with Container Manager. Its credentials add
+where it listens:
 
 ```yaml
 # compose.yaml on the NAS
@@ -271,34 +285,34 @@ services:
     restart: unless-stopped
 ```
 
-**`credentials` holds four fields**, in a secret:
-
 ```
 username=reports;password=…;api=http://nas.acme.lan:8791;dsm=https://nas.acme.lan:5001
 ```
 
 | Field | For |
 | :--- | :--- |
-| `username`, `password` | A DSM account that can open the spreadsheet. **Without two-factor sign-in** — the API has no field for a code. A dedicated read-only account is the shape to prefer. |
-| `api` | Where the Spreadsheet API container listens, with its scheme. |
-| `dsm` | The DiskStation the container signs in to: the scheme and host of the link Office shows, with the port. Use the name on the NAS's certificate — the API refuses a bare IP over HTTPS. |
+| `username`, `password` | A DSM account that can open the spreadsheet. **Without two-factor sign-in** — neither way has a field for a code. A dedicated read-only account is the shape to prefer. |
+| `dsm` | The DiskStation: the scheme and host of the link Office shows, with the port. Through Drive, cronos signs in here and its certificate must be one cronos trusts — or use `http://` and port 5000 on a network you trust. Through the API, the container signs in here, and the API refuses a bare IP over HTTPS. |
+| `api` | Only for the Spreadsheet API: where the container listens, with its scheme. Leave it out to read through Synology Drive. |
 
-Both addresses sit in the secret, beside the password, rather than in the
-definition, because they are where the password is sent. An editor who may
-change a definition may not be someone who may read its secret, and an address
-they could edit is one they could point at themselves. `endpoint` is refused on
-this driver for the same reason. The portal's card asks for the link, the API
-address, the account and the password, and seals the four together.
+The addresses sit in the secret, beside the password, rather than in the
+definition, because they are where the password is sent — and so does the
+choice of way, which is the presence of `api`. An editor who may change a
+definition may not be someone who may read its secret, and an address they
+could edit is one they could point at themselves. `endpoint` is refused on this
+driver for the same reason. The portal's card asks which way, then the link,
+the account and the password (and the API address, for the API), and seals
+them together.
 
 A password with a `;` in it cannot be written in this form; choose another for
 the reporting account.
 
 The file has to be one the account can open: a spreadsheet in somebody's own My
 Drive is not readable by any other account, so put it in a team folder the
-account can read, or share it with that account. A sign-in lasts 28 days and
-ends with the DSM session — a NAS restart ends it, and the next read signs in
-again. Each read signs out when the copy is closed, so a NAS's session list does
-not fill with cronos.
+account can read, or share it with that account. A spreadsheet protected with a
+password cannot be exported, so cannot be read through Drive. A DSM session ends
+when the NAS restarts, and the next read signs in again; each copy signs out
+when it is closed, so a NAS's session list does not fill with cronos.
 
 ## Dataset
 

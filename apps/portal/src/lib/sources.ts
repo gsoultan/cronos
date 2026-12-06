@@ -100,8 +100,9 @@ export const SOURCE_KINDS: SourceSpec[] = [
   },
   {
     id: 'synology', label: 'Synology Office', hint: 'A spreadsheet on your NAS', icon: '▥', shape: 'synology',
-    connectHint: 'Every tab becomes a table, as with Google Sheets. cronos reads through Synology’s '
-      + 'Spreadsheet API — the synology/spreadsheet-api image, run on the NAS — as a DSM account.',
+    connectHint: 'Every tab becomes a table, as with Google Sheets. cronos signs in to DSM as an '
+      + 'account that can open the spreadsheet, and reads it through Synology Drive, or through '
+      + 'Synology’s Spreadsheet API if you run it.',
     pushdown: 'none',
     pushdownLabel: 'Filters run on a copy',
     pushdownHint: 'The sheet is read whole and kept for five minutes, then read again when a '
