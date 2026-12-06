@@ -83,6 +83,31 @@ type flight struct {
 	res    result
 	whole  bool
 	err    error
+
+	// Who still wants the answer, under shared.mu. When the last of them hangs
+	// up the query is cancelled on the database, as it would be unshared.
+	watchers int
+	abandon  context.CancelFunc
+	// The unshareable rest, for the caller who started the read, and whether
+	// that caller has already gone; both under shared.mu.
+	rest       *chained
+	leaderGone bool
+}
+
+// leave is a caller hanging up. The last one out cancels the query, and takes
+// the flight off the board so a screen arriving now starts its own rather
+// than waiting on one being cancelled.
+func (c *shared) leave(key string, f *flight) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	f.watchers--
+	if f.watchers > 0 {
+		return
+	}
+	if c.flights[key] == f {
+		delete(c.flights, key)
+	}
+	f.abandon()
 }
 
 func newShared() *shared {
@@ -164,7 +189,10 @@ func (x sharingExecutor) Execute(ctx context.Context, p query.Plan) (Rows, error
 		return &replay{result: k.result}, nil
 	}
 	if f, ok := c.flights[key]; ok {
+		f.watchers++
 		c.mu.Unlock()
+		stop := context.AfterFunc(ctx, func() { c.leave(key, f) })
+		defer stop()
 		select {
 		case <-f.done:
 		case <-ctx.Done():
@@ -180,26 +208,78 @@ func (x sharingExecutor) Execute(ctx context.Context, p query.Plan) (Rows, error
 		return x.inner.Execute(ctx, p)
 	}
 	ended, finish := context.WithCancel(context.Background())
-	f := &flight{done: ended.Done(), finish: finish}
+	// Not this caller's cancellation alone: others may come to wait on the
+	// read, and a screen switched off mid-query should not fail the rest. The
+	// read runs on its own, and stops when every caller has hung up.
+	reading, abandon := context.WithCancel(context.WithoutCancel(ctx))
+	f := &flight{done: ended.Done(), finish: finish, watchers: 1, abandon: abandon}
 	c.flights[key] = f
 	c.mu.Unlock()
+	go x.fly(reading, key, p, f, every)
 
-	rows, rest, err := x.read(ctx, p, f)
+	stop := context.AfterFunc(ctx, func() { c.leave(key, f) })
+	defer stop()
+	select {
+	case <-f.done:
+	case <-ctx.Done():
+		// A result too large to share is this caller's alone; with them
+		// gone, it is closed by whichever of the two gets to it second.
+		c.mu.Lock()
+		f.leaderGone = true
+		rest := f.rest
+		f.rest = nil
+		c.mu.Unlock()
+		if rest != nil {
+			rest.Close()
+		}
+		return nil, ctx.Err()
+	}
+	switch {
+	case f.err != nil:
+		return nil, f.err
+	case f.whole:
+		return &replay{result: f.res}, nil
+	}
 	c.mu.Lock()
-	delete(c.flights, key)
+	rest := f.rest
+	f.rest = nil
+	c.mu.Unlock()
+	if rest == nil {
+		return nil, ctx.Err()
+	}
+	// The rest is read by this caller alone, so it is theirs to stop: by
+	// hanging up, or by closing it.
+	hangUp := context.AfterFunc(ctx, abandon)
+	rest.done = func() { hangUp(); abandon() }
+	return rest, nil
+}
+
+// fly is the read behind a flight: it keeps what it read whole, or hands
+// what was too large to keep to the caller who started it.
+func (x sharingExecutor) fly(ctx context.Context, key string, p query.Plan, f *flight, every time.Duration) {
+	_, rest, err := x.read(ctx, p, f)
+	c := x.c
+	c.mu.Lock()
+	if c.flights[key] == f {
+		delete(c.flights, key)
+	}
 	if err == nil && f.whole {
 		c.keep(key, f.res, every)
 	}
-	c.mu.Unlock()
 	f.err = err
+	gone := f.leaderGone
+	if !gone {
+		f.rest = rest
+	}
+	c.mu.Unlock()
+	switch {
+	case rest == nil:
+		f.abandon()
+	case gone:
+		rest.Close()
+		f.abandon()
+	}
 	f.finish()
-	if err != nil {
-		return nil, err
-	}
-	if rest != nil {
-		return rest, nil
-	}
-	return rows, nil
 }
 
 /*
@@ -207,12 +287,10 @@ read runs the query and reads it whole into f.res, unless it is too large to
 keep: then it stops reading and hands back what it has read followed by the
 rest, unread, for its own caller only.
 
-Not this caller's cancellation: others may be waiting on the read, and a
-screen switched off mid-query should not fail the rest. The source's own
-statement timeout still bounds it.
+ctx is the flight's, cancelled when everyone waiting on it has gone.
 */
-func (x sharingExecutor) read(ctx context.Context, p query.Plan, f *flight) (Rows, Rows, error) {
-	rows, err := x.inner.Execute(context.WithoutCancel(ctx), p)
+func (x sharingExecutor) read(ctx context.Context, p query.Plan, f *flight) (Rows, *chained, error) {
+	rows, err := x.inner.Execute(ctx, p)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -326,6 +404,7 @@ func (r *replay) Scan(dest ...any) error {
 type chained struct {
 	head   replay
 	tail   Rows
+	done   func()
 	onTail bool
 }
 
@@ -348,8 +427,14 @@ func (c *chained) Scan(dest ...any) error {
 	return c.head.Scan(dest...)
 }
 
-func (c *chained) Err() error   { return c.tail.Err() }
-func (c *chained) Close() error { return c.tail.Close() }
+func (c *chained) Err() error { return c.tail.Err() }
+func (c *chained) Close() error {
+	err := c.tail.Close()
+	if c.done != nil {
+		c.done()
+	}
+	return err
+}
 
 /*
 encode writes the view as JSON once, and names that JSON.

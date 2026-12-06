@@ -245,3 +245,77 @@ func TestManagersSeeTheirSubordinatesAndNeverEachOther(t *testing.T) {
 		t.Fatalf("90 screens over 3 positions ran %d queries, want %d", n, 3*per)
 	}
 }
+
+// stalling holds every query until released, and records each one the
+// database would have been told to stop.
+type stalling struct {
+	inner     run.Executor
+	release   chan struct{}
+	started   chan struct{}
+	cancelled atomic.Int64
+}
+
+func (s *stalling) Execute(ctx context.Context, p query.Plan) (run.Rows, error) {
+	s.started <- struct{}{}
+	select {
+	case <-s.release:
+		return s.inner.Execute(ctx, p)
+	case <-ctx.Done():
+		s.cancelled.Add(1)
+		return nil, ctx.Err()
+	}
+}
+
+// A shared query keeps running while anyone still waits on it, and is
+// cancelled on the database once the last screen has hung up — as an unshared
+// one would be, rather than left running for nobody.
+func TestASharedQueryStopsWhenEveryScreenHasHungUp(t *testing.T) {
+	db, err := sql.Open("sqlite", "file:hangup?mode=memory&cache=shared")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	if _, err := db.Exec(schema); err != nil {
+		t.Fatal(err)
+	}
+	ds, _ := yamlcodec.Loader{}.Dataset([]byte(datasetYAML))
+	rep, _ := yamlcodec.Loader{}.Report([]byte(orgReportYAML))
+	st := &stalling{inner: sqldriver.NewExecutor(db), release: make(chan struct{}), started: make(chan struct{}, 16)}
+	s := run.New(datasets{"invoices": ds}, run.One{Only: run.Engine{
+		Executor: st, Builder: query.NewBuilder(query.SQLite{}),
+	}}).WithSharing()
+
+	screen := func() (context.CancelFunc, <-chan error) {
+		ctx, hangUp := context.WithCancel(context.Background())
+		done := make(chan error, 1)
+		go func() {
+			_, err := s.Render(ctx, rep, run.Request{Params: map[string]any{"from": "2026-01-01"}}, customer("c-1"))
+			done <- err
+		}()
+		return hangUp, done
+	}
+
+	first, firstDone := screen()
+	<-st.started
+	second, secondDone := screen()
+	time.Sleep(50 * time.Millisecond) // the second is waiting on the first's query
+
+	first()
+	if err := <-firstDone; err == nil {
+		t.Fatal("a screen that hung up got an answer")
+	}
+	time.Sleep(50 * time.Millisecond)
+	if st.cancelled.Load() != 0 {
+		t.Fatal("the query was cancelled while another screen still waited on it")
+	}
+
+	second()
+	<-secondDone
+	deadline := time.Now().Add(2 * time.Second)
+	for st.cancelled.Load() == 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if st.cancelled.Load() != 1 {
+		t.Fatal("every screen hung up and the query kept running on the database")
+	}
+}
