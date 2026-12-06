@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { RowMenu } from './RowMenu'
 import { TestConnection } from './TestConnection'
 import { Tag } from './StatusPill'
@@ -20,16 +20,24 @@ const ACTIONS = 'relative z-10 ml-auto flex shrink-0 items-center gap-2'
  * The same two-card shape as the sample view, because a page that rearranges
  * itself when it connects teaches somebody the layout twice.
  */
-export function LiveSources({ sources, page, size, onPage }: {
+export function LiveSources({ sources, page, size, onPage, canMove = false }: {
   sources: SourceSummary[]
+  /** Whether this person may move a source's reports: a project admin. */
+  canMove?: boolean
   page: number
   size: number
   onPage: (n: number) => void
 }) {
   const view = paginate(sources, page, size)
+  const navigate = useNavigate()
+  const moving = (s: SourceSummary) => (canMove && !s.federated && s.datasets > 0 ? [{
+    label: 'Move its reports to another source…', testid: 'move-action',
+    onSelect: () => void navigate({ to: '/data/sources/$name/move', params: { name: s.name } }),
+  }] : [])
 
   return (
-    <section className={CARD} data-testid="sources-card">
+    /* Not clipped: the last row's ⋯ menu opens below the card's edge. */
+    <section className={CARD.replace('overflow-hidden', 'overflow-visible')} data-testid="sources-card">
       <div className={HEAD}>
         <h2 className="text-lead font-semibold text-ink">Sources</h2>
         <span className="text-small text-ink-muted">{sources.length}</span>
@@ -62,7 +70,8 @@ export function LiveSources({ sources, page, size, onPage }: {
                 <Tag>{s.driver}</Tag>
                 <span className={ACTIONS}>
                   <TestConnection name={s.name} />
-                  <RowMenu kind="DataSource" name={s.name} label={s.title || s.name} />
+                  <RowMenu kind="DataSource" name={s.name} label={s.title || s.name}
+                    actions={moving(s)} />
                 </span>
               </li>
             ))}

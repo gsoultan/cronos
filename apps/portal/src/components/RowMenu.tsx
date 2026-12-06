@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { DeleteAction } from './DeleteAction'
 
 /**
- * The actions a row has that are not opening it: today, deleting it.
+ * The actions a row has that are not opening it: deleting it, and whatever
+ * else the row's kind offers, such as moving a source's reports elsewhere.
  *
  * Behind ⋯ rather than spelled out beside Edit on every row. A list where
  * every line ends in "Edit Delete" is a list where Delete is always a few
@@ -10,7 +11,11 @@ import { DeleteAction } from './DeleteAction'
  * menu for the same inline confirmation as before, so the question is still
  * asked beside the row it is about.
  */
-export function RowMenu({ kind, name, label }: { kind: string; name: string; label: string }) {
+export interface RowAction { label: string; testid: string; onSelect: () => void }
+
+export function RowMenu({ kind, name, label, actions = [] }: {
+  kind: string; name: string; label: string; actions?: RowAction[]
+}) {
   const [mode, setMode] = useState<'closed' | 'open' | 'deleting'>('closed')
   const box = useRef<HTMLDivElement>(null)
 
@@ -47,8 +52,16 @@ export function RowMenu({ kind, name, label }: { kind: string; name: string; lab
       </button>
       {mode === 'open' && (
         <div role="menu" aria-label={`Actions for ${label}`}
-          className="absolute top-9 right-0 z-30 grid w-40 rounded-lg border border-line
+          className="absolute top-9 right-0 z-30 grid w-64 rounded-lg border border-line
                      bg-surface p-1 shadow-pop">
+          {actions.map((a) => (
+            <button key={a.testid} type="button" role="menuitem" data-testid={a.testid}
+              onClick={() => { setMode('closed'); a.onSelect() }}
+              className="cursor-pointer rounded-md px-2.5 py-1.5 text-left text-body
+                         text-ink hover:bg-hover">
+              {a.label}
+            </button>
+          ))}
           <button type="button" role="menuitem" data-testid="delete-action"
             onClick={() => setMode('deleting')}
             className="cursor-pointer rounded-md px-2.5 py-1.5 text-left text-body

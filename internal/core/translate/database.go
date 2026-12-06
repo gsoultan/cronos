@@ -67,3 +67,10 @@ func ForDriver(driver string) (Database, error) {
 // postgresLike reports whether d reads Postgres's own syntax: `::` casts,
 // ILIKE, date_trunc and quoted intervals.
 func (d Database) postgresLike() bool { return d == Postgres || d == DuckDB }
+
+// DefaultSchema is the schema a bare name means in d, which a translation
+// drops from a qualified name because it names nothing in another vendor's
+// database. Empty where a schema is a database of its own.
+func (d Database) DefaultSchema() string {
+	return map[Database]string{Postgres: "public", SQLServer: "dbo", SQLite: "main", DuckDB: "main"}[d]
+}

@@ -39,6 +39,9 @@ type Project struct {
 	// drawn for a draft in the builder. Absent, a draft is drawn on screen
 	// and not on paper.
 	Documents Documents
+	// Moves moves the project's reports from one datasource to another.
+	// Absent, there are no named sources to move between.
+	Moves Moving
 }
 
 /*

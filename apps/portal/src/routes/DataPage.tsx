@@ -10,7 +10,7 @@ import { SOURCE_KINDS } from '../lib/sources'
 import { connectedSources, listedDatasets } from '../lib/dataSources'
 import { relativeTime } from '../lib/format'
 import { useWorkspace } from '../lib/WorkspaceContext'
-import { canEdit } from '../lib/workspace'
+import { canEdit, effectiveRole } from '../lib/workspace'
 import { useCatalog } from '../lib/useCatalog'
 import { LiveDatasets, LiveSources } from '../components/LiveCatalog'
 
@@ -130,7 +130,8 @@ export function DataPage() {
           ) : undefined}
         />
         <LiveSources sources={catalog.data?.sources ?? []} page={livePage.sources}
-          size={PAGE_SIZE} onPage={(n) => setLivePage((p) => ({ ...p, sources: n }))} />
+          size={PAGE_SIZE} onPage={(n) => setLivePage((p) => ({ ...p, sources: n }))}
+          canMove={effectiveRole(org, project) === 'admin'} />
         <LiveDatasets datasets={catalog.data?.datasets ?? []} page={livePage.datasets}
           size={PAGE_SIZE} onPage={(n) => setLivePage((p) => ({ ...p, datasets: n }))} />
       </>

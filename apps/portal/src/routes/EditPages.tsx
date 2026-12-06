@@ -107,3 +107,8 @@ export function EditSchedulePage() {
     </Edit>
   )
 }
+
+/* Moving a source's reports is reached from the same rows as editing it, and
+   sharing this module's chunk keeps its route out of the first screen's
+   bundle: one more import() would list its own dependencies there. */
+export { MoveSourcePage } from './MoveSourcePage'

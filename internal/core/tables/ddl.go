@@ -32,8 +32,16 @@ func Create(t Table, tu Tuning, st Stats, to translate.Database) ([]string, erro
 	if to == translate.ClickHouse || to == translate.MySQL {
 		cols = append(cols, w.inlineIndexes()...)
 	}
-	create := "CREATE TABLE " + w.q(t.Name) + " (\n  " + strings.Join(cols, ",\n  ") + "\n)" + w.tail()
-	out := append([]string{create}, w.partitions()...)
+	create := "CREATE TABLE " + w.table("") + " (\n  " + strings.Join(cols, ",\n  ") + "\n)" + w.tail()
+	out := []string{create}
+	if schema, _ := Split(t.Name); schema != "" {
+		s, err := createSchema(to, schema)
+		if err != nil {
+			return nil, err
+		}
+		out = append([]string{s}, out...)
+	}
+	out = append(out, w.partitions()...)
 	return append(out, w.indexes()...), nil
 }
 
@@ -57,6 +65,48 @@ type writer struct {
 
 // q quotes a name the target's way.
 func (w writer) q(name string) string { return Quote(w.to, name) }
+
+// table is the table's name, schema and all, with suffix on its last part:
+// a partition of sales.orders is sales.orders_2026_01.
+func (w writer) table(suffix string) string {
+	schema, bare := Split(w.t.Name)
+	if schema == "" {
+		return w.q(bare + suffix)
+	}
+	return w.q(schema) + "." + w.q(bare+suffix)
+}
+
+// bare is the table's name without its schema, which an index's name is
+// built from: an index lives in its table's schema.
+func (w writer) bare() string {
+	_, b := Split(w.t.Name)
+	return b
+}
+
+// Split cuts schema.name in two; a bare name has no schema.
+func Split(name string) (schema, bare string) {
+	if i := strings.LastIndexByte(name, '.'); i >= 0 {
+		return name[:i], name[i+1:]
+	}
+	return "", name
+}
+
+// createSchema makes the schema a copied table goes into, where the target
+// has them: a database in MySQL and ClickHouse, a schema elsewhere. SQLite's
+// are attached files, which a copy does not make.
+func createSchema(to translate.Database, schema string) (string, error) {
+	q := Quote(to, schema)
+	switch to {
+	case translate.Postgres:
+		return "CREATE SCHEMA IF NOT EXISTS " + q, nil
+	case translate.MySQL, translate.ClickHouse:
+		return "CREATE DATABASE IF NOT EXISTS " + q, nil
+	case translate.SQLServer:
+		return "IF SCHEMA_ID(N'" + strings.ReplaceAll(schema, "'", "''") + "') IS NULL EXEC(N'CREATE SCHEMA " +
+			strings.ReplaceAll(q, "'", "''") + "')", nil
+	}
+	return "", fmt.Errorf("%w: SQLite has no schema %q to copy a table into", ErrUnsupported, schema)
+}
 
 // Quote writes a name the way to quotes one.
 func Quote(to translate.Database, name string) string {
@@ -89,7 +139,7 @@ func (w writer) primaryKey() string {
 		key = append(append([]string{}, key...), w.tu.Partition)
 	}
 	if w.to == translate.SQLServer {
-		return "CONSTRAINT " + w.q(name("pk", w.t.Name)) + " PRIMARY KEY CLUSTERED (" + w.list(key) + ")"
+		return "CONSTRAINT " + w.q(name("pk", w.bare())) + " PRIMARY KEY CLUSTERED (" + w.list(key) + ")"
 	}
 	return "PRIMARY KEY (" + w.list(key) + ")"
 }
@@ -133,9 +183,9 @@ func (w writer) partitions() []string {
 	last := time.Date(w.st.Latest.Year(), w.st.Latest.Month(), 1, 0, 0, 0, 0, time.UTC).AddDate(0, 2, 0)
 	for ; !m.After(last) && len(out) < mostPartitions+3; m = m.AddDate(0, 1, 0) {
 		out = append(out, fmt.Sprintf("CREATE TABLE %s PARTITION OF %s FOR VALUES FROM ('%s') TO ('%s')",
-			w.q(w.t.Name+m.Format("_2006_01")), w.q(w.t.Name), m.Format("2006-01-02"), m.AddDate(0, 1, 0).Format("2006-01-02")))
+			w.table(m.Format("_2006_01")), w.table(""), m.Format("2006-01-02"), m.AddDate(0, 1, 0).Format("2006-01-02")))
 	}
-	return append(out, "CREATE TABLE "+w.q(w.t.Name+"_default")+" PARTITION OF "+w.q(w.t.Name)+" DEFAULT")
+	return append(out, "CREATE TABLE "+w.table("_default")+" PARTITION OF "+w.table("")+" DEFAULT")
 }
 
 // inlineIndexes are the indexes written inside CREATE TABLE: ClickHouse's
@@ -143,7 +193,7 @@ func (w writer) partitions() []string {
 func (w writer) inlineIndexes() []string {
 	var out []string
 	for _, ix := range w.tu.Indexes {
-		n := w.q(name("ix", w.t.Name, ix.Columns...))
+		n := w.q(name("ix", w.bare(), ix.Columns...))
 		if w.to == translate.ClickHouse {
 			out = append(out, "INDEX "+n+" "+w.list(ix.Columns)+" TYPE "+ix.Method+" GRANULARITY 4")
 			continue
@@ -177,12 +227,12 @@ func (w writer) indexes() []string {
 		if ix.Columns = w.indexable(ix); len(ix.Columns) == 0 {
 			continue
 		}
-		n, on := w.q(name("ix", w.t.Name, ix.Columns...)), w.q(w.t.Name)
+		n, on := w.q(name("ix", w.bare(), ix.Columns...)), w.table("")
 		switch {
 		case ix.Method == "brin":
 			out = append(out, "CREATE INDEX "+n+" ON "+on+" USING brin ("+w.list(ix.Columns)+")")
 		case ix.Method == "columnstore":
-			out = append(out, "CREATE NONCLUSTERED COLUMNSTORE INDEX "+w.q(name("cs", w.t.Name))+" ON "+on+" ("+w.list(ix.Columns)+")")
+			out = append(out, "CREATE NONCLUSTERED COLUMNSTORE INDEX "+w.q(name("cs", w.bare()))+" ON "+on+" ("+w.list(ix.Columns)+")")
 		case w.to == translate.SQLServer && len(ix.Include) > 0:
 			out = append(out, "CREATE NONCLUSTERED INDEX "+n+" ON "+on+" ("+w.list(ix.Columns)+") INCLUDE ("+w.list(ix.Include)+")")
 		default:

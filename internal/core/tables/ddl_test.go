@@ -73,3 +73,29 @@ func TestInsertUpsertsWhereThereIsAKey(t *testing.T) {
 		t.Errorf("SQL Server batch of 9 columns: %d rows", n)
 	}
 }
+
+func TestASchemaIsMadeAndNamedEverywhere(t *testing.T) {
+	sales := orders
+	sales.Name = "sales.orders"
+	st := stats(tables.Huge)
+	for to, want := range map[translate.Database][]string{
+		translate.Postgres: {`CREATE SCHEMA IF NOT EXISTS "sales"`, `CREATE TABLE "sales"."orders" (`,
+			`CREATE TABLE "sales"."orders_2024_01" PARTITION OF "sales"."orders"`, `ON "sales"."orders" ("region"`},
+		translate.SQLServer:  {`IF SCHEMA_ID(N'sales') IS NULL EXEC(N'CREATE SCHEMA [sales]')`, `CONSTRAINT [pk_orders]`},
+		translate.ClickHouse: {`CREATE DATABASE IF NOT EXISTS "sales"`, `CREATE TABLE "sales"."orders"`},
+	} {
+		ddl, err := tables.Create(sales, tables.Tune(sales, reads, st, to), st, to)
+		if err != nil {
+			t.Fatal(err)
+		}
+		all := strings.Join(ddl, ";\n")
+		for _, w := range want {
+			if !strings.Contains(all, w) {
+				t.Errorf("%s: missing %s in\n%s", to, w, all)
+			}
+		}
+	}
+	if _, err := tables.Create(sales, tables.Tuning{}, st, translate.SQLite); err == nil {
+		t.Error("SQLite was given a schema")
+	}
+}

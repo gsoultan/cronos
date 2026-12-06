@@ -362,10 +362,12 @@ func (r *Registry) single(ds definition.Dataset, ref definition.SourceRef) (run.
 
 // DB returns a source's connection.
 //
-// Exposed for the development seed and for nothing else. A deployment does not
-// own the databases it reads — running DDL against somebody's warehouse
-// because a flag was set is the last thing a reporting tool should be capable
-// of, which is why the caller has to name the source explicitly.
+// Exposed for the development seed and for moving reports between sources,
+// and for nothing else. A deployment does not own the databases it reads —
+// running DDL against somebody's warehouse because a flag was set is the last
+// thing a reporting tool should be capable of, which is why the caller has to
+// name the source explicitly, and why a move's copy is a project
+// administrator pressing a button for one named table.
 func (r *Registry) DB(name string) (*sql.DB, bool) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()

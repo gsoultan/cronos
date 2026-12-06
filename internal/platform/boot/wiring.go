@@ -8,7 +8,6 @@ package boot
 import (
 	"context"
 	"fmt"
-	"github.com/gsoultan/cronos/internal/app/fleet"
 	"log/slog"
 	"os"
 
@@ -25,7 +24,10 @@ import (
 	"github.com/gsoultan/cronos/internal/adapter/render/spreadsheet"
 	"github.com/gsoultan/cronos/internal/adapter/store/file"
 	sqlstore "github.com/gsoultan/cronos/internal/adapter/store/sql"
+	"github.com/gsoultan/cronos/internal/adapter/tablecopy"
 	"github.com/gsoultan/cronos/internal/app/burst"
+	"github.com/gsoultan/cronos/internal/app/fleet"
+	"github.com/gsoultan/cronos/internal/app/move"
 	"github.com/gsoultan/cronos/internal/app/publish"
 	"github.com/gsoultan/cronos/internal/app/run"
 	"github.com/gsoultan/cronos/internal/app/schedule"
@@ -730,3 +732,14 @@ var (
 	_ vault.Store     = (*sqlstore.Store)(nil)
 	_ vault.Resealing = (*sqlstore.Store)(nil)
 )
+
+// moving wires a project's moves between its sources: over the connections
+// its reports read through, publishing through the same checks an author's
+// save goes through, and undone from the store's history where it keeps one.
+func moving(rt *runtime, defs publish.Store, records *sqlstore.Store, engines *sources) *move.Service {
+	m := move.New(rt.repo, rt.repo, engines, tablecopy.NewSources(engines.probes()), defs, rt.publish)
+	if records != nil {
+		m = m.WithHistory(records)
+	}
+	return m
+}

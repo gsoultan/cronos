@@ -606,6 +606,9 @@ func Routes(d Deps) http.Handler {
 		// sources, or no scheduler armed, answers from the project rather than
 		// from a nil check here — see Project.
 		mux.Handle("/v1/datasources/{name}/test", NewDataSources(d.Projects, author, d.Log))
+		// Moving reports to another source: an administrator's, a step at a
+		// time — see package move.
+		mux.Handle("/v1/moves/{step}", NewMoves(d.Projects, author, d.Log))
 		// Running a schedule renders and delivers a report on demand, so it is
 		// the same question as sending one.
 		mux.Handle("/v1/schedules/{name}/run",
