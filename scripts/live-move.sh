@@ -268,7 +268,9 @@ ok "a stale version is refused"
 [ "$(step apply "$body")" = 200 ] || die "apply: $(cat "$work/apply.json")"
 cp "$work/apply.json" "$work/moved.json"
 ok "moved: $(py "$work/moved.json" '", ".join(m["dataset"] for m in d)')"
-before=$(ch "SELECT count() FROM system.query_log WHERE query LIKE '%move_orders o FINAL%' AND type = 'QueryFinish'" || echo 0)
+# A fresh server makes system.query_log on its first flush, not before.
+ch 'SYSTEM FLUSH LOGS' >/dev/null
+before=$(ch "SELECT count() FROM system.query_log WHERE query LIKE '%move_orders o FINAL%' AND type = 'QueryFinish'")
 curl -s --max-time 30 -X POST -H "Authorization: Bearer $ADMIN" -H 'content-type: application/json' \
 	-d '{}' "$API/v1/reports/sales" -o "$work/report.json"
 py "$work/report.json" 'd["blocks"][0]["value"]' >/dev/null || die "the moved report does not render: $(head -c 300 "$work/report.json")"
