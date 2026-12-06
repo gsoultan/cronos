@@ -1514,7 +1514,7 @@ export interface AdviceShare {
 
 export interface Recommendation {
   id: string
-  kind: 'index' | 'rewrite' | 'statistics' | 'partition' | 'limit' | 'parts' | 'stagger'
+  kind: 'index' | 'rewrite' | 'statistics' | 'partition' | 'limit' | 'parts' | 'stagger' | 'summary'
   severity: 'high' | 'medium' | 'low'
   title: string
   project: string

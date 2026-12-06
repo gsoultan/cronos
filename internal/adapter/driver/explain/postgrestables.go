@@ -18,7 +18,7 @@ func (postgres) tables(ctx context.Context, db *sql.DB, names []string) ([]workl
 		SELECT n.nspname, c.relname, GREATEST(c.reltuples, 0)::bigint, pg_total_relation_size(c.oid),
 		       COALESCE(pg_get_partkeydef(c.oid), ''),
 		       (SELECT count(*) FROM pg_inherits i WHERE i.inhparent = c.oid),
-		       COALESCE(s.last_analyze, s.last_autoanalyze)
+		       COALESCE(s.last_analyze, s.last_autoanalyze), s.n_mod_since_analyze
 		FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 		LEFT JOIN pg_stat_all_tables s ON s.relid = c.oid
 		WHERE c.relkind IN ('r', 'p') AND pg_table_is_visible(c.oid)
@@ -31,9 +31,13 @@ func (postgres) tables(ctx context.Context, db *sql.DB, names []string) ([]workl
 	for rows.Next() {
 		var t workload.Table
 		var analyzed sql.NullTime
+		var changed sql.NullInt64
 		if err := rows.Scan(&t.Schema, &t.Name, &t.Rows, &t.Bytes, &t.PartitionKey,
-			&t.Partitions, &analyzed); err != nil {
+			&t.Partitions, &analyzed, &changed); err != nil {
 			return nil, err
+		}
+		if changed.Valid {
+			t.Changed = &changed.Int64
 		}
 		if analyzed.Valid {
 			at := analyzed.Time.UTC().Truncate(time.Second)

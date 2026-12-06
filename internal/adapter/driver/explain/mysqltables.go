@@ -9,6 +9,7 @@ import (
 	"context"
 	"database/sql"
 	"strings"
+	"time"
 
 	"github.com/gsoultan/cronos/internal/core/workload"
 )
@@ -21,7 +22,8 @@ func (mysql) tables(ctx context.Context, db *sql.DB, names []string) ([]workload
 		         WHERE p.TABLE_SCHEMA = t.TABLE_SCHEMA AND p.TABLE_NAME = t.TABLE_NAME
 		           AND p.PARTITION_NAME IS NOT NULL),
 		       COALESCE((SELECT MAX(p.PARTITION_EXPRESSION) FROM information_schema.PARTITIONS p
-		         WHERE p.TABLE_SCHEMA = t.TABLE_SCHEMA AND p.TABLE_NAME = t.TABLE_NAME), '')
+		         WHERE p.TABLE_SCHEMA = t.TABLE_SCHEMA AND p.TABLE_NAME = t.TABLE_NAME), ''),
+		       UNIX_TIMESTAMP(t.UPDATE_TIME)
 		FROM information_schema.TABLES t
 		WHERE t.TABLE_SCHEMA = DATABASE() AND t.TABLE_NAME IN (`+marks(len(names), "?")+`)`, anys(names)...)
 	if err != nil {
@@ -31,9 +33,14 @@ func (mysql) tables(ctx context.Context, db *sql.DB, names []string) ([]workload
 	var out []workload.Table
 	for rows.Next() {
 		var t workload.Table
+		var written sql.NullInt64
 		if err := rows.Scan(&t.Schema, &t.Name, &t.Rows, &t.Bytes, &t.Engine,
-			&t.Partitions, &t.PartitionKey); err != nil {
+			&t.Partitions, &t.PartitionKey, &written); err != nil {
 			return nil, err
+		}
+		if written.Valid {
+			at := time.Unix(written.Int64, 0).UTC()
+			t.Written = &at
 		}
 		out = append(out, t)
 	}

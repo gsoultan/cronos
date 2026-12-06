@@ -125,6 +125,11 @@ func (s *Service) made(ctx context.Context, pr principal.Principal,
 	}
 	a := advice.Made(r, how, pr.Subject, now, base)
 	a.Org = pr.OrgID
+	if r.Kind == advice.Summary {
+		if a.Known, err = s.known(ctx, pr.OrgID, r, now); err != nil {
+			return advice.Applied{}, err
+		}
+	}
 	if err := s.store.SaveApplied(ctx, a); err != nil {
 		return advice.Applied{}, err
 	}
@@ -216,7 +221,7 @@ func (s *Service) Applied(ctx context.Context, pr principal.Principal, project s
 	}
 	for i := range list {
 		list[i].Measured(rollups)
-		list[i].Baseline = nil
+		list[i].Baseline, list[i].Known = nil, nil
 	}
 	return list, nil
 }
