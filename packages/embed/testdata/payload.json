@@ -56,6 +56,13 @@
           "parcels_over"
         ]
       },
+      "drill": {
+        "output": "interactive",
+        "block": 1,
+        "on": [
+          "x"
+        ]
+      },
       "kind": "chart",
       "series": [
         {
@@ -77,6 +84,14 @@
         "applied": [
           "carrier",
           "parcels_over"
+        ]
+      },
+      "drill": {
+        "output": "interactive",
+        "block": 2,
+        "on": [
+          "x",
+          "series"
         ]
       },
       "groups": [
@@ -144,6 +159,13 @@
           "parcels_over"
         ]
       },
+      "drill": {
+        "output": "interactive",
+        "block": 3,
+        "on": [
+          "x"
+        ]
+      },
       "kind": "chart",
       "series": [
         {
@@ -187,6 +209,13 @@
         "applied": [
           "carrier",
           "parcels_over"
+        ]
+      },
+      "drill": {
+        "output": "interactive",
+        "block": 4,
+        "on": [
+          "x"
         ]
       },
       "kind": "chart",
@@ -234,6 +263,13 @@
           "parcels_over"
         ]
       },
+      "drill": {
+        "output": "interactive",
+        "block": 5,
+        "on": [
+          "x"
+        ]
+      },
       "kind": "chart",
       "series": [
         {
@@ -264,6 +300,13 @@
           "parcels_over"
         ]
       },
+      "drill": {
+        "output": "interactive",
+        "block": 6,
+        "on": [
+          "x"
+        ]
+      },
       "kind": "chart",
       "series": [
         {
@@ -292,6 +335,13 @@
         "applied": [
           "carrier",
           "parcels_over"
+        ]
+      },
+      "drill": {
+        "output": "interactive",
+        "block": 7,
+        "on": [
+          "x"
         ]
       },
       "kind": "chart",
@@ -365,6 +415,13 @@
         "applied": [
           "carrier",
           "parcels_over"
+        ]
+      },
+      "drill": {
+        "output": "interactive",
+        "block": 8,
+        "on": [
+          "x"
         ]
       },
       "kind": "chart",
@@ -998,6 +1055,13 @@
           "parcels_over"
         ]
       },
+      "drill": {
+        "output": "interactive",
+        "block": 14,
+        "on": [
+          "x"
+        ]
+      },
       "kind": "chart",
       "series": [],
       "title": "Combo",
@@ -1188,6 +1252,14 @@
           "parcels_over"
         ]
       },
+      "drill": {
+        "output": "interactive",
+        "block": 17,
+        "on": [
+          "x",
+          "series"
+        ]
+      },
       "heatColumns": [
         "England",
         "Scotland"
@@ -1233,6 +1305,14 @@
         "applied": [
           "carrier",
           "parcels_over"
+        ]
+      },
+      "drill": {
+        "output": "interactive",
+        "block": 19,
+        "on": [
+          "x",
+          "series"
         ]
       },
       "kind": "chart",
@@ -1313,6 +1393,14 @@
           "parcels_over"
         ]
       },
+      "drill": {
+        "output": "interactive",
+        "block": 20,
+        "on": [
+          "x",
+          "series"
+        ]
+      },
       "groups": [
         {
           "label": "Aurora",
@@ -1386,6 +1474,14 @@
         "applied": [
           "carrier",
           "parcels_over"
+        ]
+      },
+      "drill": {
+        "output": "interactive",
+        "block": 21,
+        "on": [
+          "x",
+          "series"
         ]
       },
       "groups": [
@@ -1478,6 +1574,14 @@
         "applied": [
           "carrier",
           "parcels_over"
+        ]
+      },
+      "drill": {
+        "output": "interactive",
+        "block": 22,
+        "on": [
+          "x",
+          "series"
         ]
       },
       "groups": [
@@ -1583,6 +1687,13 @@
         "applied": [
           "carrier",
           "parcels_over"
+        ]
+      },
+      "drill": {
+        "output": "interactive",
+        "block": 23,
+        "on": [
+          "x"
         ]
       },
       "kind": "chart",
@@ -1770,6 +1881,13 @@
           "parcels_over"
         ]
       },
+      "drill": {
+        "output": "interactive",
+        "block": 25,
+        "on": [
+          "x"
+        ]
+      },
       "kind": "chart",
       "series": [],
       "title": "Box plot",
@@ -1802,6 +1920,14 @@
         "applied": [
           "carrier",
           "parcels_over"
+        ]
+      },
+      "drill": {
+        "output": "interactive",
+        "block": 26,
+        "on": [
+          "x",
+          "series"
         ]
       },
       "kind": "chart",
@@ -1891,6 +2017,14 @@
           "parcels_over"
         ]
       },
+      "drill": {
+        "output": "interactive",
+        "block": 27,
+        "on": [
+          "x",
+          "series"
+        ]
+      },
       "groups": [
         {
           "label": "England",
@@ -1965,6 +2099,13 @@
           "step": 0
         }
       ],
+      "drill": {
+        "output": "interactive",
+        "block": 28,
+        "on": [
+          "x"
+        ]
+      },
       "kind": "chart",
       "series": [],
       "title": "Calendar"
