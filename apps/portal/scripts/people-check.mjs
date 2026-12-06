@@ -22,8 +22,10 @@ ok('a member gets no Invite button',
   await p.locator('button:has-text("Invite people")').count() === 0)
 
 // Northwind: you are an admin, so management is live.
-await p.click('[data-testid=workspace-trigger]')
-await p.click('[data-testid=workspace-item]:has-text("Northwind")')
+await p.click('[data-testid=org-trigger]')
+await p.click('[data-testid=org-item]:has-text("Northwind")')
+await p.click('[data-testid=org-project] >> nth=0')
+await p.click('[data-testid=nav-project] a:has-text("Settings")')
 await p.waitForTimeout(400)
 await p.click('[role=tab]:has-text("People")')
 await p.waitForSelector('[data-testid=people-list]')

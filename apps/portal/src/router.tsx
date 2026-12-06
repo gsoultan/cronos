@@ -102,6 +102,17 @@ const editScheduleRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/EditPages'), 'EditSchedulePage'),
 })
 
+/* One organisation's projects: where the organisation switcher lands, since
+   switching organisation means choosing a project in it. The organisation is
+   in the query so the page is linkable and says which one it is about. */
+const orgProjectsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/org/projects',
+  validateSearch: (s: Record<string, unknown>): { org?: string } =>
+    typeof s.org === 'string' && s.org ? { org: s.org } : {},
+  component: lazyRouteComponent(() => import('./routes/OrgProjectsPage'), 'OrgProjectsPage'),
+})
+
 const schedulesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/schedules',
@@ -111,7 +122,7 @@ const schedulesRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute, newReportRoute, reportRoute, settingsRoute, accountRoute,
   dataRoute, schedulesRoute, activityRoute, sharedRoute, invitationRoute, resetRoute,
-  editReportRoute, editDatasetRoute, editSourceRoute, editScheduleRoute,
+  editReportRoute, editDatasetRoute, editSourceRoute, editScheduleRoute, orgProjectsRoute,
 ])
 
 /* defaultPreload 'intent' fetches the route chunk on hover, so the split is

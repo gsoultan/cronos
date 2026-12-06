@@ -51,6 +51,8 @@ await page.waitForSelector('[data-testid=sidebar]')
 
 // Account, theme and sign-out live behind the avatar.
 await page.click('[data-testid=account-menu]')
+// The panel loads on first open, so it is waited for rather than read at once.
+await page.locator('[role=menu][aria-label="Your account"]').waitFor({ timeout: 5000 })
 ok('the avatar opens a menu with the theme in it',
   await page.getByRole('menuitem', { name: /dark theme/i }).isVisible())
 await page.keyboard.press('Escape')
