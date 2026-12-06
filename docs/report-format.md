@@ -1568,8 +1568,25 @@ version with an author, a timestamp and a parent. Names resolve to the current
 published version; runs record the exact version hash they executed, so a
 delivered PDF can always be traced to the definition that produced it.
 
-Git sync is optional and bidirectional: export a folder to files, or point a
-deployment at a repository and let publish happen on merge.
+There is no git sync, because none is needed. A deployment over a directory
+(`CRONOS_DEFINITIONS`) reads its definitions from files and writes every publish
+back into the same directory as YAML, so that directory can be a git checkout
+and a save from the portal is a change somebody commits and reviews. To publish
+on merge, have the pipeline POST each changed file to the management API:
+
+```bash
+for f in $(git diff --name-only --diff-filter=AM HEAD~1 -- definitions/); do
+  curl --fail-with-body -X POST "$CRONOS/v1/definitions" \
+    -H "Authorization: Bearer $CRONOS_ADMIN_KEY" --data-binary @"$f"
+done
+```
+
+That is the same validated publish the portal makes, and a definition that does
+not compile fails the pipeline with the reason. Order matters within one merge: a
+report naming a dataset that is not published yet is refused, so publish data
+sources, then datasets, then everything else. Without an `If-Match` it is
+unconditional, which is right for a repository that is the source of truth; see
+"Editing the same thing twice" in [deploying.md](deploying.md).
 
 ## Not in v1
 

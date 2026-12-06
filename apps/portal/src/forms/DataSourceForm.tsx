@@ -141,6 +141,7 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
         // Both read from the stored string, so one rebuilt from new parts
         // names the same secret and keeps its ?sslmode.
         passwordSecret: stored?.passwordSecret,
+        userSecret: stored?.userSecret,
         dsnOptions: stored?.dsnOptions,
         /*
            The connection string: typed, kept, or built — see connectionFor.
@@ -295,7 +296,7 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
   const canAdvance = (() => {
     switch (step) {
       case 0: return kind !== null
-      case 1: return connectionComplete(spec, values)
+      case 1: return connectionComplete(spec, values, !!stored?.userSecret)
       /* Not gated on a passing test. A new source cannot be tested until it
          exists, and refusing to advance would make the wizard unfinishable. */
       case 2: return test.status !== 'running'
@@ -373,11 +374,19 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
                   )}
                 </form.Field>
 
-                <form.Field name="user" validators={{ onBlur: ({ value }) => required('A username')(value) }}>
+                {/* Blank keeps the username the server sealed: it is stored
+                    like the password, and the file reads it by name. */}
+                <form.Field name="user" validators={{
+                  onBlur: ({ value }) => (stored?.userSecret ? undefined : required('A username')(value)),
+                }}>
                   {(f) => (
                     <Field label="Username" error={fieldError(f.state.meta)}
-                      help="Give it read-only access. cronos never writes to your data.">
+                      help={stored?.userSecret
+                        ? 'Stored sealed, like the password. Leave it blank to keep it.'
+                        : 'Give it read-only access. cronos never writes to your data. '
+                          + 'Stored sealed, like the password.'}>
                       <TextInput value={f.state.value} onBlur={f.handleBlur}
+                        placeholder={stored?.userSecret ? 'Unchanged' : undefined}
                         data-testid="source-user"
                         onChange={(e) => f.handleChange(e.currentTarget.value)} />
                     </Field>
@@ -714,10 +723,10 @@ type Values = {
   region: string; storeEndpoint: string; credentials: string
 }
 
-function connectionComplete(spec: { shape: string } | null, v: Values): boolean {
+function connectionComplete(spec: { shape: string } | null, v: Values, userKept = false): boolean {
   if (!spec) return false
   switch (spec.shape) {
-    case 'sql': return !!(v.host && v.database && v.user)
+    case 'sql': return !!(v.host && v.database && (v.user || userKept))
     case 'dsn': return !!v.dsn
     case 'object': return !!v.uri
     case 'api': return !!v.endpoint

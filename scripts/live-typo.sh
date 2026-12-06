@@ -51,6 +51,7 @@ start() {
 	env CRONOS_ADDR=":$PORT" CRONOS_DEFINITIONS="$work/defs" \
 		CRONOS_STORE_DRIVER=sqlite CRONOS_STORE_DSN="file:$work/c.db" \
 		CRONOS_SIGNING_KEY=0123456789abcdef0123456789abcdef \
+		CRONOS_SECRETS_KEY=fedcba9876543210fedcba9876543210 \
 		CRONOS_SEED=demo/seed.sql CRONOS_ORG=acme CRONOS_PROJECT=finance \
 		CRONOS_SCHEDULER=1 "$@" \
 		./bin/cronosd >>"$work/log" 2>&1 &
@@ -190,6 +191,12 @@ YAML
 [ "$(code -X POST -H "Authorization: Bearer $ADMIN" -H 'content-type: application/yaml' \
 	--data-binary @"$work/lake.yaml" "$API/v1/definitions")" = 200 ] ||
 	die "a duckdb datasource could not be published at all"
+
+# Published, and not stored as it arrived: the username and password are
+# sealed into the project's secrets and the definition names them.
+grep -qa "a-password-in-the-clear" "$work/c.db" &&
+	die "the store holds the datasource password in the clear"
+ok "and the store holds the password sealed, not as it was written"
 
 stop
 start || die "the deployment did not come back — one datasource took every project off the air"
