@@ -20,10 +20,10 @@ talks to the API at the same address.
 
 The portal is built once, for the platform, with the platform's API baked in.
 Rather than a second build per address, the page is told at the moment it is
-served: a line before </head> that says the API is here and this is a viewing
+served: a line before </head> that says the API is this address and this is a viewing
 address, so it shows reports and hides building them.
 */
-const runtime = `<script>window.__CRONOS__={"api":"","viewer":true}</script>`
+const runtime = `<script>window.__CRONOS__={"api":location.origin,"viewer":true}</script>`
 
 // portal serves dir, and index.html, told it is a viewer's, for any path that
 // is not a file: the portal's own routes.
