@@ -81,6 +81,7 @@ internal/
     access/              Who may open which report              ✓
     identity/            Users and passwords (SSO is ee/)       ✓
     translate/           SQL from one database's dialect to another's ✓
+    tables/              A copied table's keys, indexes, partitions, DDL ✓
     worker/              A machine that serves projects at their own address ✓
   app/                 Use cases. Declares the ports it needs, as consumer-side interfaces.
     run/                 Report → SQL → rows → view             ✓
@@ -103,6 +104,7 @@ internal/
     driver/sheet/google/ Google Sheets, as a service account    ✓
     driver/sheet/synology/ Synology Office, via Drive or its Spreadsheet API ✓
     driver/sheet/xlsx/   An .xlsx workbook read into typed tabs  ✓
+    tablecopy/           A table from one database into another, streamed ✓
     render/paginated/    Typst PDF                              ✓
     basemap/             Map tiles: OpenStreetMap, Mapbox, Google ✓
     render/spreadsheet/  XLSX, written by hand, read by openpyxl ✓
