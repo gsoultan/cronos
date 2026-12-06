@@ -135,6 +135,8 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
       // Synology's Spreadsheet API address. Never loaded: it is sealed in the
       // source's credentials with the password it is sent with.
       synologyApi: '',
+      // The worker that reaches it, when the platform cannot.
+      worker: stored?.worker ?? '',
       name: stored?.name ?? '', slug: stored?.slug ?? '',
     },
     onSubmit: async ({ value }) => {
@@ -155,6 +157,7 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
         user: value.user, uri: value.uri || value.endpoint, filePath: value.filePath,
         region: value.region, storeEndpoint: value.storeEndpoint,
         credentials: credentialsFor(value),
+        worker: value.worker.trim() || undefined,
         // Both read from the stored string, so one rebuilt from new parts
         // names the same secret and keeps its ?sslmode.
         passwordSecret: stored?.passwordSecret,
@@ -463,6 +466,23 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
                     <TextInput value={f.state.value as string} onBlur={f.handleBlur}
                       data-testid="source-dsn"
                       placeholder="file:/var/lib/cronos/warehouse.db"
+                      onChange={(e) => f.handleChange(e.currentTarget.value)} />
+                  </Field>
+                )}
+              </form.Field>
+            )}
+
+            {(spec.shape === 'sql' || spec.shape === 'dsn') && (
+              <form.Field name="worker"
+                validators={{ onBlur: ({ value }) => (value.trim() === '' || /^[a-z0-9][a-z0-9-]*$/.test(value.trim())
+                  ? undefined : 'A worker is named with lowercase letters, digits and hyphens.') }}>
+                {(f) => (
+                  <Field label="Reached through" required={false} error={fieldError(f.state.meta)}
+                    help={'For a database on a network only one of your workers can reach. Name the '
+                      + 'worker: it runs the queries there and sends back the rows. Leave empty when '
+                      + 'this platform can connect.'}>
+                    <TextInput value={f.state.value} onBlur={f.handleBlur}
+                      data-testid="source-worker" placeholder="mulford-office"
                       onChange={(e) => f.handleChange(e.currentTarget.value)} />
                   </Field>
                 )}

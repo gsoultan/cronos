@@ -82,3 +82,56 @@ export function grantPlatform(id: string) {
 export function revokePlatform(id: string) {
   return call<void>(`/v1/platform/admins/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
+
+/**
+ * The machines outside the platform that serve projects to their viewers.
+ *
+ * A worker is added here with the projects it serves and the address each
+ * answers at, and given a one-time token. The machine trades the token for a
+ * key of its own the first time it starts; the token is shown once, here, and
+ * never again — reissuing makes a new one.
+ */
+export interface WorkerServe {
+  org: string
+  project: string
+  host?: string
+}
+
+export interface Worker {
+  id: string
+  name: string
+  serves: WorkerServe[]
+  createdAt: string
+  enrolled: boolean
+  lastSeen?: string
+  version?: string
+  online: boolean
+}
+
+export function workers() {
+  return call<{ workers: Worker[] }>('/v1/platform/workers')
+}
+
+export function addWorker(name: string, serves: WorkerServe[]) {
+  return call<{ worker: Worker; enrollToken: string }>('/v1/platform/workers', {
+    method: 'POST',
+    body: JSON.stringify({ name, serves }),
+  })
+}
+
+export function serveFrom(id: string, serves: WorkerServe[]) {
+  return call<Worker>(`/v1/platform/workers/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ serves }),
+  })
+}
+
+export function reissueWorker(id: string) {
+  return call<{ enrollToken: string }>(
+    `/v1/platform/workers/${encodeURIComponent(id)}/enrollment`, { method: 'POST' })
+}
+
+/** Removes it. The machine's key stops working on its next check-in. */
+export function removeWorker(id: string) {
+  return call<void>(`/v1/platform/workers/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}

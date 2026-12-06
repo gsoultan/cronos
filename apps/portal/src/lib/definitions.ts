@@ -52,6 +52,11 @@ export interface SourceInput {
   credentials?: string
   filePath?: string
   /**
+   * The worker that reaches this database, when the platform cannot: it runs
+   * each query where the database is and sends back the rows.
+   */
+  worker?: string
+  /**
    * The connection string exactly as stored.
    *
    * Set only when reading an existing source, and only honoured while the
@@ -174,6 +179,7 @@ export function dataSource(input: SourceInput): string {
     if (input.credentials) spec.credentials = input.credentials
   } else {
     spec.dsn = input.dsn || dsn(driver, input)
+    if (input.worker) spec.worker = input.worker
   }
   spec.limits = {
     statementTimeout: input.statementTimeout ?? '30s',
@@ -989,6 +995,7 @@ export function readDataSource(text: string): Loaded<SourceInput> {
       // not the credential, so showing it costs nothing and leaving it blank
       // would drop it on the next save.
       credentials: spec.credentials ? str(spec.credentials) : undefined,
+      worker: spec.worker ? str(spec.worker) : undefined,
       // Before the parsed parts, which never include a dsn and so cannot
       // overwrite it.
       dsn: connection || undefined,

@@ -1651,3 +1651,15 @@ test('a stepped line writes its steps and reads them back', () => {
   expect(back.drops).toEqual([])
   expect(back.input.blocks[0]).toMatchObject({ kind: 'line', step: true })
 })
+
+/* A database on a network only one worker reaches. The worker is named in the
+   file, read back on an edit, and left out entirely where the platform can
+   connect itself. */
+test('a database reached through a worker names it, and keeps it on an edit', () => {
+  const input = { name: 'Office', slug: 'office', kind: 'postgres', host: 'db.office.lan',
+    port: 5432, database: 'erp', user: 'reader', worker: 'mulford-office' }
+  const yaml = dataSource(input)
+  expect(yaml).toContain('worker: mulford-office')
+  expect(readDataSource(yaml).input.worker).toBe('mulford-office')
+  expect(dataSource({ ...input, worker: undefined })).not.toContain('worker:')
+})
