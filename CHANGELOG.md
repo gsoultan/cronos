@@ -29,6 +29,16 @@ asks again a minute before it expires, so you no longer write a renewal hook.
 `token` still works as before. `useEmbedToken` is exported for anything else
 that needs the same.
 
+**A page for a native app's WebView.** cronosd serves `/v1/embed/frame`, a
+page holding one `<cronos-report>`, for apps with no web page to put the
+element on — the coming Flutter package uses it, and an iOS or Android app can
+too. The app passes the token through the WebView's JavaScript bridge
+(`cronosFrame.open({report, token, filters})`) and hears load, error, filter
+and content-height events on a channel named `CronosHost`. The page is served
+from cronos, so the app needs no `CRONOS_ORIGINS` entry, and it refuses to be
+framed by any web page. Mounted only where the element is built in, like
+`/v1/embed/cronos-embed.js`.
+
 **Preview a report before saving it.** The report editor has a Build / Preview
 switch. Preview shows the unsaved draft as a reader would open it — title,
 filter bar and every block, filterable — or as the PDF its blocks typeset to,

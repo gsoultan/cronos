@@ -9,10 +9,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"time"
 
 	"github.com/gsoultan/cronos/internal/adapter/driver/duckdb"
 	"github.com/gsoultan/cronos/internal/adapter/driver/sheet/google"
+	"github.com/gsoultan/cronos/internal/adapter/driver/sheet/synology"
 	"github.com/gsoultan/cronos/internal/core/definition"
 )
 
@@ -34,6 +36,8 @@ func (r *Registry) sheetReader(def definition.DataSource) (duckdb.SheetReader, e
 	switch def.Driver {
 	case definition.DriverGoogleSheets:
 		return google.New(def, r.googleOptions())
+	case definition.DriverSynologyOffice:
+		return synology.New(def, nil)
 	}
 	return nil, fmt.Errorf("no spreadsheet reader for driver %q", def.Driver)
 }
@@ -71,6 +75,9 @@ func (r *Registry) open(ctx context.Context, mounts map[string]definition.DataSo
 		reader, err := r.sheetReader(def)
 		if err == nil {
 			err = fed.MountSheet(ctx, name, reader, def.RefreshEvery(), def.Limits.Rows())
+			if err != nil {
+				closeReader(reader)
+			}
 		}
 		if err != nil {
 			fed.Close()
@@ -122,6 +129,15 @@ func (r *Registry) probeSheet(ctx context.Context, def definition.DataSource) (t
 	reader, err := r.sheetReader(def)
 	if err == nil {
 		_, err = reader.Tabs(ctx)
+		closeReader(reader)
 	}
 	return time.Since(started), err
+}
+
+// closeReader signs a reader out where it holds a session open — Synology's
+// does, on the NAS — and does nothing where it does not.
+func closeReader(r duckdb.SheetReader) {
+	if c, ok := r.(io.Closer); ok {
+		_ = c.Close()
+	}
 }

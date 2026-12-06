@@ -229,6 +229,9 @@ func Routes(d Deps) http.Handler {
 	// anything, so no token — see Script.
 	if len(d.Script) > 0 {
 		mux.Handle("/v1/embed/cronos-embed.js", NewScript(d.Script))
+		// A page holding the element, for a native app's WebView. Mounted
+		// with the script because it is nothing without it.
+		mux.Handle("/v1/embed/frame", NewFrame())
 	}
 	// The portal's own read. A separate path from the embed one because the
 	// two have different callers and different audiences, and the audience

@@ -104,6 +104,7 @@ live: ## Drive the embed component and the portal against a real cronosd
 	@./scripts/live-datasources.sh
 	@./scripts/live-projects.sh
 	@./scripts/live-embed.sh
+	@./scripts/live-frame.sh
 	@./scripts/live-integrations.sh
 	@./scripts/live-portal.sh
 
@@ -118,6 +119,7 @@ ui: ## Run every browser suite against a running portal (make dev-web first)
 	cd $(EMBED) && bun run build && bun run embed && bun run vue
 	cd $(REACT) && bun run react
 	@./scripts/live-embed.sh
+	@./scripts/live-frame.sh
 	@./scripts/live-integrations.sh
 	@./scripts/live-portal.sh
 

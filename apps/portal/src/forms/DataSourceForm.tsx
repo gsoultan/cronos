@@ -118,6 +118,9 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
       // the same reason.
       credentialsValue: '',
       filePath: stored?.filePath ?? '',
+      // Synology's Spreadsheet API address. Never loaded: it is sealed in the
+      // source's credentials with the password it is sent with.
+      synologyApi: '',
       name: stored?.name ?? '', slug: stored?.slug ?? '',
     },
     onSubmit: async ({ value }) => {
@@ -198,6 +201,9 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
     if (spec?.shape === 'sql' && typedPassword(v) !== '') {
       return { name: passwordName(v), value: typedPassword(v) }
     }
+    if (spec?.shape === 'synology' && typedPassword(v) !== '') {
+      return { name: sourceSecret(v.slug, 'credentials'), value: synologyCredentials(v) }
+    }
     if (keyed(spec) && mode === 'paste' && v.credentialsValue !== '') {
       return { name: sourceSecret(v.slug, 'credentials'), value: v.credentialsValue }
     }
@@ -212,6 +218,9 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
    * way it keeps its password, and a new source with none is a public bucket.
    */
   function credentialsFor(v: typeof values): string {
+    if (spec?.shape === 'synology') {
+      return typedPassword(v) !== '' ? reference(sourceSecret(v.slug, 'credentials')) : stored?.credentials ?? ''
+    }
     if (!keyed(spec) || mode === 'reference') return v.credentials
     if (v.credentialsValue !== '') return reference(sourceSecret(v.slug, 'credentials'))
     return stored?.credentials ?? ''
@@ -296,7 +305,8 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
   const canAdvance = (() => {
     switch (step) {
       case 0: return kind !== null
-      case 1: return connectionComplete(spec, values, !!stored?.userSecret)
+      case 1: return connectionComplete(spec, values,
+        !!stored?.userSecret || (spec?.shape === 'synology' && !!stored?.credentials))
       /* Not gated on a passing test. A new source cannot be tested until it
          exists, and refusing to advance would make the wizard unfinishable. */
       case 2: return test.status !== 'running'
@@ -574,6 +584,62 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
               </>
             )}
 
+            {spec.shape === 'synology' && (
+              <>
+                <form.Field name="uri" validators={{ onBlur: ({ value }) => required('A link')(value) }}>
+                  {(f) => (
+                    <Field label="Spreadsheet" error={fieldError(f.state.meta)}
+                      help="The link Synology Office shows for it — https://your-nas:5001/oo/r/… Every tab is read.">
+                      <TextInput value={f.state.value} onBlur={f.handleBlur}
+                        data-testid="source-uri"
+                        placeholder="https://nas.acme.lan:5001/oo/r/…"
+                        onChange={(e) => f.handleChange(e.currentTarget.value)} />
+                    </Field>
+                  )}
+                </form.Field>
+                {/* The API address, the account and its password are sealed
+                    together, because the password is sent to that address:
+                    an address an editor could change would be one they could
+                    point at themselves. So on an edit they are all replaced
+                    together, or all kept. */}
+                <form.Field name="synologyApi"
+                  validators={{ onBlur: ({ value }) => (value ? url(value) : stored ? undefined : required('An address')(value)) }}>
+                  {(f) => (
+                    <Field label="Spreadsheet API" error={fieldError(f.state.meta)}
+                      help="Where the synology/spreadsheet-api image listens, on your NAS. DSM 7.2 or later, with Synology Office 3.7 or later.">
+                      <TextInput value={f.state.value} onBlur={f.handleBlur}
+                        data-testid="source-synology-api"
+                        placeholder={stored ? 'Unchanged' : 'http://nas.acme.lan:8791'}
+                        onChange={(e) => f.handleChange(e.currentTarget.value)} />
+                    </Field>
+                  )}
+                </form.Field>
+                <form.Field name="user">
+                  {(f) => (
+                    <Field label="DSM account"
+                      help="An account that can open the spreadsheet, without two-factor sign-in: the API has no field for a code.">
+                      <TextInput value={f.state.value} onBlur={f.handleBlur}
+                        data-testid="source-user" placeholder={stored ? 'Unchanged' : 'reports'}
+                        onChange={(e) => f.handleChange(e.currentTarget.value)} />
+                    </Field>
+                  )}
+                </form.Field>
+                <form.Field name="password">
+                  {(f) => (
+                    <Field label="Password" required={!stored}
+                      help={stored
+                        ? 'Leave blank to keep the account and address in use. A new one replaces all three.'
+                        : 'Sealed on the server with the account and the API address when you save.'}>
+                      <PasswordInput value={f.state.value} onBlur={f.handleBlur}
+                        autoComplete="new-password" data-1p-ignore data-lpignore="true"
+                        data-testid="source-password" placeholder={stored ? 'Unchanged' : undefined}
+                        onChange={(e) => f.handleChange(e.currentTarget.value)} />
+                    </Field>
+                  )}
+                </form.Field>
+              </>
+            )}
+
             {spec.shape === 'api' && (
               <>
                 <form.Field name="endpoint"
@@ -759,6 +825,16 @@ function credentialsHelp(mode: CredentialMode, editing: boolean, storing: boolea
     + (editing ? 'Leave blank to keep what it reads now.' : 'Leave blank for a public bucket.')
 }
 
+/**
+ * What a Synology source's secret holds: the account, its password, and both
+ * addresses the password is sent to — the API, and the DSM the link is on.
+ */
+function synologyCredentials(v: { uri: string; synologyApi: string; user: string; password: string }): string {
+  let dsm = ''
+  try { dsm = new URL(v.uri).origin } catch { /* the server says what is wrong with it */ }
+  return `username=${v.user};password=${v.password};api=${v.synologyApi.replace(/\/$/, '')};dsm=${dsm}`
+}
+
 /** Whether a kind's credentials are pasted whole and stored as one secret. */
 function keyed(spec: { shape: string } | null): boolean {
   return spec?.shape === 'object' || spec?.shape === 'sheet'
@@ -785,7 +861,7 @@ function pushdownTone(p: string): string {
 type Values = {
   host: string; database: string; user: string
   dsn: string; uri: string; endpoint: string; filePath: string
-  region: string; storeEndpoint: string; credentials: string
+  region: string; storeEndpoint: string; credentials: string; synologyApi: string
 }
 
 function connectionComplete(spec: { shape: string } | null, v: Values, userKept = false): boolean {
@@ -795,6 +871,7 @@ function connectionComplete(spec: { shape: string } | null, v: Values, userKept 
     case 'dsn': return !!v.dsn
     case 'object': return !!v.uri
     case 'sheet': return !!v.uri
+    case 'synology': return !!v.uri && (userKept || !!(v.synologyApi && v.user))
     case 'api': return !!v.endpoint
     case 'file': return !!v.filePath
     default: return false
