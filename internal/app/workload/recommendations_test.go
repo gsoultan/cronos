@@ -57,3 +57,23 @@ func TestRecommendationsComeOnlyFromProjectsTheCallerMayRead(t *testing.T) {
 		t.Fatalf("a platform admin who is not a member: %v", err)
 	}
 }
+
+type oneDatabase struct{}
+
+func (oneDatabase) Locate(org, project, source string) string {
+	return "postgres db.acme:5432/warehouse"
+}
+
+func TestProjectsReadingOneDatabaseShareOneRecommendation(t *testing.T) {
+	svc := appwl.NewService(slowScans()).Locating(oneDatabase{})
+	ctx := context.Background()
+	owner, _ := svc.Recommendations(ctx, principal.Principal{OrgID: "acme", OrgRole: principal.OrgOwner}, 7, "")
+	if len(owner) != 1 || len(owner[0].Projects) != 2 || owner[0].Saving.RunsPerWeek != 1000 {
+		t.Fatalf("the owner should see one index for both projects: %+v", owner)
+	}
+	admin, _ := svc.Recommendations(ctx, principal.Principal{OrgID: "acme", ProjectID: "finance", ProjectRole: principal.ProjectAdmin}, 7, "")
+	if len(admin) != 1 || len(admin[0].Projects) != 1 || admin[0].OtherProjects != 1 ||
+		admin[0].Saving.RunsPerWeek != 500 || len(admin[0].Reports) != 1 || len(admin[0].Statements) != 1 {
+		t.Fatalf("a project admin sees their share and a count of the rest: %+v", admin)
+	}
+}

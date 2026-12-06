@@ -22,7 +22,8 @@ import { GroupsPanel } from '../components/settings/GroupsPanel'
 import { OrganizationPanel } from '../components/settings/OrganizationPanel'
 import { SecretsPanel } from '../components/settings/SecretsPanel'
 import { LivePlatform } from '../components/LivePlatform'
-import { ApiError, platformAdmins, policy, profile, setPolicy } from '../lib/api'
+import { ApiError, policy, profile, setPolicy } from '../lib/api'
+import { platformAdmins } from '../lib/platform'
 
 /*
  * Four tabs, grouped by the question somebody arrives with, and a fifth for

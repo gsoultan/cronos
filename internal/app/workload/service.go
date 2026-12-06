@@ -24,12 +24,20 @@ const MaxDays = 31
 
 // Service answers what queries cost, to those allowed to ask.
 type Service struct {
-	store Store
-	now   func() time.Time
+	store  Store
+	now    func() time.Time
+	locate Locator
 }
 
 // NewService reads from store.
 func NewService(store Store) *Service { return &Service{store: store, now: time.Now} }
+
+// Locating has recommendations combined across the projects that read one
+// physical database, which locator names.
+func (s *Service) Locating(locator Locator) *Service {
+	s.locate = locator
+	return s
+}
 
 /*
 Scope is which projects of the caller's organization they may read.
@@ -66,13 +74,21 @@ func (s *Service) Queries(ctx context.Context, pr principal.Principal,
 	if err != nil {
 		return nil, err
 	}
+	return s.queries(ctx, pr.OrgID, projects, days)
+}
+
+// queries is what the projects of org ran in the last days; nil projects is
+// all of them. Callers have already decided the reader may see them.
+func (s *Service) queries(ctx context.Context, org string, projects []string,
+	days int) ([]workload.Query, error) {
+
 	days = min(max(days, 1), MaxDays)
 	since := s.now().Add(-time.Duration(days) * 24 * time.Hour).UTC().Truncate(time.Hour)
-	rollups, err := s.store.Rollups(ctx, pr.OrgID, projects, since)
+	rollups, err := s.store.Rollups(ctx, org, projects, since)
 	if err != nil {
 		return nil, err
 	}
-	sts, err := s.store.Statements(ctx, pr.OrgID, projects)
+	sts, err := s.store.Statements(ctx, org, projects)
 	if err != nil {
 		return nil, err
 	}
@@ -95,21 +111,43 @@ func (s *Service) Plans(ctx context.Context, pr principal.Principal,
 	return s.store.Plans(ctx, pr.OrgID, projects, fingerprint)
 }
 
-// Recommendations audits every statement the caller may see that ran in the
-// last days, with the latest plan read for each: what to change, costliest
-// first. Advice about a project the caller cannot read is never computed,
-// because its statements and plans are never read.
+/*
+Recommendations audits the statements that ran in the last days, with the
+latest plan read for each: what to change, costliest first.
+
+The audit reads the whole organization, so that a change to a database
+several projects read is one recommendation whose saving is all of theirs.
+What comes back is only the caller's part: shares of projects outside their
+scope are dropped and counted, never named, and a recommendation that touches
+none of their projects is not returned at all.
+*/
 func (s *Service) Recommendations(ctx context.Context, pr principal.Principal,
 	days int, project string) ([]advice.Recommendation, error) {
 
-	qs, err := s.Queries(ctx, pr, days, project)
+	projects, err := Scope(pr, project)
 	if err != nil {
 		return nil, err
 	}
-	projects, _ := Scope(pr, project)
-	plans, err := s.store.OrgPlans(ctx, pr.OrgID, projects)
+	days = min(max(days, 1), MaxDays)
+	qs, err := s.queries(ctx, pr.OrgID, nil, days)
 	if err != nil {
 		return nil, err
 	}
-	return advice.Audit(advice.Input{Days: min(max(days, 1), MaxDays), Queries: qs, Plans: plans, Now: s.now()}), nil
+	plans, err := s.store.OrgPlans(ctx, pr.OrgID, nil)
+	if err != nil {
+		return nil, err
+	}
+	recs := advice.Audit(advice.Input{Days: days, Queries: qs, Plans: plans, Now: s.now()})
+	return advice.Within(advice.Combine(recs, s.where(pr.OrgID)), projects), nil
+}
+
+// where names the database a project's source reads, or nothing when the
+// service has no locator.
+func (s *Service) where(org string) func(project, source string) string {
+	return func(project, source string) string {
+		if s.locate == nil {
+			return ""
+		}
+		return s.locate.Locate(org, project, source)
+	}
 }
