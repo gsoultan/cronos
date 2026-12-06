@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"io"
 	"sync"
 	"time"
 
@@ -103,5 +104,13 @@ func bound(db *sql.DB, sources map[string]definition.DataSource) {
 // Executor returns something that can run plans against the federation.
 func (f *Federation) Executor() *sqldriver.Executor { return sqldriver.NewExecutor(f.db) }
 
-// Close releases the connection and every attachment with it.
-func (f *Federation) Close() error { return f.db.Close() }
+// Close releases the connection and every attachment with it, and signs out
+// every spreadsheet reader that holds a session.
+func (f *Federation) Close() error {
+	for _, m := range f.sheets {
+		if c, ok := m.reader.(io.Closer); ok {
+			_ = c.Close()
+		}
+	}
+	return f.db.Close()
+}

@@ -15,7 +15,7 @@ type DataSource struct {
 	Labels      map[string]string `json:"labels,omitempty" yaml:"labels,omitempty"`
 
 	// Driver selects the adapter: postgres, mysql, sqlserver, sqlite,
-	// object-store, google-sheets.
+	// object-store, google-sheets, synology-office.
 	Driver string `json:"driver" yaml:"driver"`
 	// DSN is how to connect. ${secret:name} is resolved at load, never stored
 	// expanded and never returned by the management API.
@@ -67,7 +67,9 @@ func (d DataSource) Federated() bool { return d.Driver == "object-store" || d.Sh
 
 // Sheet reports whether this source is a spreadsheet, read whole and kept as
 // tables rather than queried where it lives.
-func (d DataSource) Sheet() bool { return d.Driver == DriverGoogleSheets }
+func (d DataSource) Sheet() bool {
+	return d.Driver == DriverGoogleSheets || d.Driver == DriverSynologyOffice
+}
 
 // Heading is what a catalog puts in the list.
 func (d DataSource) Heading() string {

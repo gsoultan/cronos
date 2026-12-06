@@ -26,6 +26,7 @@ const DRIVERS: Record<string, string> = {
   excel: 'object-store',
   api: 'object-store',
   googlesheets: 'google-sheets',
+  synology: 'synology-office',
 }
 
 export interface SourceInput {
@@ -157,7 +158,7 @@ export function dataSource(input: SourceInput): string {
   const driver = DRIVERS[input.kind] ?? input.kind
   const spec: Record<string, Yaml> = { driver }
 
-  if (driver === 'google-sheets') {
+  if (driver === 'google-sheets' || driver === 'synology-office') {
     // A link and a key, and nothing else: where Google is, is the server's
     // setting, and a sheet has no format or region to choose.
     spec.uri = input.uri
@@ -940,7 +941,7 @@ ticks above it and Continue greyed out. See DataSourceForm.
 */
 const KINDS: Record<string, string> = {
   postgres: 'postgres', mysql: 'mysql', 'object-store': 'objectstore',
-  'google-sheets': 'googlesheets',
+  'google-sheets': 'googlesheets', 'synology-office': 'synology',
   // Both spellings of the same product, as the engine accepts.
   mssql: 'sqlserver',
 }
