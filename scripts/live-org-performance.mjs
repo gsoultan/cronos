@@ -55,6 +55,10 @@ try {
   await page.keyboard.press('Escape')
   await drawer.waitFor({ state: 'detached' })
   await page.getByTestId('filter-project').selectOption('portal')
+  // The filter is in the address, so the list redraws after the navigation.
+  await page.waitForURL(/project=portal/)
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="performance-group"]').length === 1,
+    null, { timeout: 5000 }).catch(() => {})
   must(await page.getByTestId('performance-group').count() === 1, 'narrowed to portal, one database is left')
   console.log('   screenshots in ' + shots)
 } finally {

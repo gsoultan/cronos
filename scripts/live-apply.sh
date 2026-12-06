@@ -80,6 +80,9 @@ kind: Report
 metadata: {name: $s-sales, title: Sales on $s}
 spec:
   dataset: $s-orders
+  # Ten seconds, the least: a run inside it shares the last one's rows,
+  # and the after measurement needs each round to reach the database.
+  live: 10s
   filters:
     - {name: sku, type: string, label: SKU, bind: {$s-orders: sku}}
   outputs:
@@ -201,7 +204,7 @@ for i in "$PG" "$MY" "$CH"; do grep -q "\"id\":\"$i\"" "$work/now.json" && die "
 ok "none of the three is recommended again before a plan says whether it took"
 
 say "The next runs, measured"
-open_all; open_all; sleep 3; restart
+open_all; sleep 11; open_all; sleep 3; restart
 recs "$OWNER" >"$work/after.json"
 for i in "$PG" "$MY"; do grep -q "\"id\":\"$i\"" "$work/after.json" && die "$i came back: the plan after the fix still scans"; done
 ok "the plans read after the fix use the Postgres and MySQL indexes, and nothing is recommended for them"
