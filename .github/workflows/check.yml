@@ -497,6 +497,7 @@ jobs:
         run: |
           ./scripts/live-embed.sh
           ./scripts/live-portal.sh
+          ./scripts/live-embed-tab.sh
 
       # The two example host applications in integrations/ — plain JavaScript
       # and React — holding only CRONOS_EMBED_KEY. An example nothing runs is
