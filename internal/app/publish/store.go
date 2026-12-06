@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Store keeps definition documents as authors wrote them.
+
 package publish
 
 import (

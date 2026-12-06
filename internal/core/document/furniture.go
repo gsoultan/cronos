@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Furniture is a running header or footer a report asked for in place of the
+// built-in one.
+
 package document
 
 // Furniture is a running header or footer a report asked for in place of the

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Role says whether a field is something to group by or something to aggregate.
+
 package definition
 
 // Role says whether a field is something to group by or something to

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// MySQL marks arguments positionally and truncates with DATE_FORMAT.
+
 package query
 
 import "fmt"

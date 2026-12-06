@@ -1452,6 +1452,23 @@ test('a dumbbell writes its two measures and reads them back', () => {
   expect(b?.metrics?.[1]?.label).toBe('Took')
 })
 
+/* A spreadsheet is a link and a sealed key, and reopens as the card it was
+   made with rather than as a driver the picker has no screen for. */
+test('a Google Sheets source is a link and a key reference, and reads back as one', () => {
+  const yaml = dataSource({
+    name: 'Budget', slug: 'budget', kind: 'googlesheets',
+    uri: 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWx/edit',
+    credentials: '${secret:budget_credentials}',
+  })
+  expect(yaml).toContain('driver: google-sheets')
+  expect(yaml).toContain('credentials: ${secret:budget_credentials}')
+  expect(yaml).not.toContain('format:')
+  expect(yaml).not.toContain('dsn:')
+  const back = readDataSource(yaml).input
+  expect(back.kind).toBe('googlesheets')
+  expect(back.uri).toContain('/spreadsheets/d/')
+})
+
 test('a variance writes its plan, its actual and which way is better, and reads them back', () => {
   const input = {
     name: 'P&L', slug: 'pnl', dataset: 'ledger',

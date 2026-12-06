@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Basemaps turns the basemap an author named into the tiles a viewer asks for.
+
 package run
 
 import (

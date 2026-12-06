@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Schedule is a report, a time, and where the result goes.
+
 package definition
 
 // Schedule is a report, a time, and where the result goes.

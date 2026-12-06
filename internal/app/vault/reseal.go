@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Reseal seals again, under the current key, every stored value a retired key
+// sealed — the second half of rotating CRONOS_SECRETS_KEY.
+
 package vault
 
 import (

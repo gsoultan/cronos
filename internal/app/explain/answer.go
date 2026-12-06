@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Answer is the explanation, and what it was about.
+
 package explain
 
 // Answer is the explanation, and what it was about.

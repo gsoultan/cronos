@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Maps a datasource's driver to its SQL dialect and its database/sql driver
+// name.
+
 package registry
 
 import (

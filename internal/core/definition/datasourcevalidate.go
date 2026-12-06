@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Validates a datasource: its driver, object store settings and limits.
+
 package definition
 
 import (
@@ -12,6 +17,7 @@ var drivers = map[string]bool{
 	// registers as; "mssql" is what most people type, and refusing it would be
 	// a definition rejected for using the other of two correct words.
 	"sqlserver": true, "mssql": true,
+	DriverGoogleSheets: true,
 }
 
 // formats are what an object store may hold.
@@ -25,6 +31,9 @@ func (d DataSource) Validate() error {
 	case !drivers[d.Driver]:
 		return fmt.Errorf("%w: source %q has driver %q, which this build cannot open",
 			ErrInvalid, d.Name, d.Driver)
+	}
+	if d.Sheet() {
+		return d.validateSheet()
 	}
 	if d.Federated() {
 		return d.validateObjectStore()

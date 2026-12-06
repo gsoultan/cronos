@@ -1,3 +1,11 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// printTimeline draws a timeline as the screen does: a row per bar, its name on
+// the left, the bar between its dates along the calendar under the box, a faint
+// rule up from each month so a bar's ends can be read against one, and a key
+// where the bars are coloured by series.
+
 package run
 
 import "github.com/gsoultan/cronos/internal/core/document"

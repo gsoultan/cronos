@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Derives identifiers for imported fields, parameters and datasets that do not
+// collide.
+
 package jrxml
 
 import (

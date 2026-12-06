@@ -1,3 +1,12 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// ckmeans splits sorted values into at most k groups with the smallest total
+// squared distance from each group's mean — natural breaks, found exactly by
+// dynamic programming (Wang and Song's Ckmeans.1d.dp) rather than by the
+// iterations Jenks' own method approximates them with, so the same values
+// always break in the same places.
+
 package run
 
 import "math"

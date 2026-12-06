@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Reads chart rows into series groups and points.
+
 package run
 
 // readGroups reads (bucket, series, value) into one Group per series.

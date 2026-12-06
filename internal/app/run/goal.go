@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Goal is a stat's figure against what it is meant to reach: the target,
+// written in the measure's format, and how far along the figure is.
+
 package run
 
 import (

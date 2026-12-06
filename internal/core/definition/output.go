@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Output is one profile of a report: what it renders to, and how it is laid out
+// for that medium.
+
 package definition
 
 // Output is one profile of a report: what it renders to, and how it is laid

@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Draws reference lines on printed charts, placing their labels clear of the
+// marks.
+
 package run
 
 import (

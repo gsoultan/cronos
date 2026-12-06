@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// ViewRequest is a viewer asking for the part of a large map it has in view.
+
 package run
 
 // ViewRequest is a viewer asking for the part of a large map it has in view.

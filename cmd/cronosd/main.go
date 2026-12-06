@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Command cronosd is the Business Source License build of the cronos server.
+
 /*
 Command cronosd is the Business Source License build of the cronos server.
 

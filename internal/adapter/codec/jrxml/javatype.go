@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Maps Jasper's Java classes and calculations onto cronos field and parameter
+// types.
+
 package jrxml
 
 import (

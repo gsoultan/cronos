@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Report is what someone opens, embeds or schedules.
+
 package definition
 
 // Report is what someone opens, embeds or schedules.

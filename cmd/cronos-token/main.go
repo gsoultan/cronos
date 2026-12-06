@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Command cronos-token mints an embed token.
+
 // Command cronos-token mints an embed token.
 //
 // What a host application's backend does server-to-server before rendering a

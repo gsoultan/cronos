@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Rebuilds a table's columns, labels, grouping and subtotals from a Jasper band
+// layout.
+
 package jrxml
 
 import (

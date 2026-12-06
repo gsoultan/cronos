@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Rewrites the ? placeholders statements are written with into the driver's own
+// form.
+
 package sql
 
 import "strings"

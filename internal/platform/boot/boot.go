@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Serve wires the server together and runs it until interrupted.
+
 /*
 Package boot assembles a running cronos server from configuration.
 

@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// crosstab is a Jasper crosstab: groups down the side and across the top, and
+// the measures folded where they meet.
+
 package jrxml
 
 import (

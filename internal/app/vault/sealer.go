@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Sealer encrypts a value bound to where it belongs, and opens it again.
+
 package vault
 
 // Sealer encrypts a value bound to where it belongs, and opens it again.

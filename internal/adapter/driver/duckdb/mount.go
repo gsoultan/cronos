@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// mount is the SQL that makes one source readable under its alias.
+
 //go:build duckdb
 
 package duckdb

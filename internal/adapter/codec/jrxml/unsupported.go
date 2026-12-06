@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// The census of Jasper constructs the import did not carry, and how much each
+// matters.
+
 package jrxml
 
 import (

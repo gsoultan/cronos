@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Document is one PDF: a title, the pages' furniture, and the groups that
+// become its sections.
+
 package document
 
 import "fmt"

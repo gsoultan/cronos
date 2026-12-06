@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// readTimeline reads (label, start, finish[, series]) into one bar a row, and
+// the calendar they are read along.
+
 package run
 
 import (

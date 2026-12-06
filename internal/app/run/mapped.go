@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// mapped finishes a map block once its own query has been read: the whole of it
+// where that query was cut, the datasets drawn over it, and — for a browser
+// — the filters a reader can set from it and the basemap under it.
+
 package run
 
 import (

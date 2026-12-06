@@ -1,3 +1,11 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Draft decodes a report and checks it as publishing it would, and stores
+// nothing: a draft the builder draws is refused exactly where publishing it
+// would be, with the same sentence, by the same bar — somebody who may change
+// the project's definitions.
+
 package publish
 
 import (

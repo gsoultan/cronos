@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for s3.
+
 // Package s3 archives rendered documents to object storage.
 //
 // minio-go rather than the AWS SDK: the S3 API is what everything speaks —

@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Google tile sessions: created on demand and cached by a digest of the API
+// key.
+
 package basemap
 
 import (

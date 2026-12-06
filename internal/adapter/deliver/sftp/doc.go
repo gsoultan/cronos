@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for sftp.
+
 // Package sftp delivers rendered documents to a directory on an SFTP server.
 //
 // The channel a bank, a payroll bureau or a customer's ERP actually polls: a

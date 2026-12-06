@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for basemap.
+
 /*
 Package basemap turns the basemap a report names into tiles a browser can draw.
 

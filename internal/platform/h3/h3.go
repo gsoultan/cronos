@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// Portions ported from H3, Copyright 2016-2021 Uber Technologies, Inc.
+// SPDX-License-Identifier: Apache-2.0
+//
+// The package's public API: cells, parsing, parents and boundaries.
+
 /*
 Package h3 is Uber's H3 grid — hexagons in a hierarchy that tiles the whole
 sphere, twelve pentagons aside — for maps that fold places into it, or draw

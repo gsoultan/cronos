@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// dataBars works out the bars of the columns a table asked for, from the
+// figures it read: each over the largest, by size, in its column.
+
 package run
 
 import (

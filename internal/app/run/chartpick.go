@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// ChartPick is a report filter a click on a chart sets: the one bound, in the
+// chart's dataset, to the field the chart groups by.
+
 package run
 
 import (

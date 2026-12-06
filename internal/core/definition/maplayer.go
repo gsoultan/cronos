@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// MapLayer is one thing drawn on a map, bottom to top in the order listed.
+
 package definition
 
 // MapLayer is one thing drawn on a map, bottom to top in the order listed.

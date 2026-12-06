@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Reads a box plot's rows into boxes and their scale.
+
 package run
 
 import "github.com/gsoultan/cronos/internal/core/definition"

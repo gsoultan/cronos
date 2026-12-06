@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// View is a rendered report: what a viewer draws, and nothing about how.
+
 package run
 
 // View is a rendered report: what a viewer draws, and nothing about how.

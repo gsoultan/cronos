@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Documents renders a report's paginated output as the document a schedule
+// would deliver, as whoever is asking.
+
 package api
 
 import (

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for history.
+
 // Package history is the record of what was actually delivered.
 //
 // docs/product.md calls this the enterprise wedge: an auditor asks what a

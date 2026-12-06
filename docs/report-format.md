@@ -71,7 +71,7 @@ spec:
 ```
 
 `driver` is one of `postgres`, `mysql`, `sqlserver`, `clickhouse`, `sqlite`,
-`duckdb` or `object-store`. `mssql` is accepted as another name for `sqlserver`,
+`duckdb`, `object-store` or `google-sheets`. `mssql` is accepted as another name for `sqlserver`,
 and `pgx` for `postgres`.
 
 Postgres, MySQL (and MariaDB), SQL Server and ClickHouse are read through
@@ -190,6 +190,55 @@ reached.
 `scripts/live-objectstore.sh` exercises this against a real server — that a key
 authenticates, that a wrong one stops the read, that a refusal does not carry
 the secret into a log, and that two lakes with a key each stay separate.
+
+### Google Sheets
+
+```yaml
+apiVersion: cronos.dev/v1
+kind: DataSource
+metadata:
+  name: budget
+spec:
+  driver: google-sheets
+  uri: https://docs.google.com/spreadsheets/d/1AbC…/edit   # the address bar, or just the id
+  credentials: ${secret:budget_credentials}               # a service account's JSON key
+  refresh: 5m                                             # optional; at least 30s
+```
+
+**Every tab is a table**, in a schema named for the source: a dataset reads
+`budget.orders` and joins it to `budget."Q1 Targets"` — quoted where the tab's
+name has a space. A spreadsheet joins to a database the same way any two
+sources do, under the names `as:` gives them.
+
+**It reads as a service account**, not as a person. Create one in Google Cloud,
+download its JSON key, and share the spreadsheet with the account's address
+(`…@….iam.gserviceaccount.com`) as a viewer — the share is the whole of what it
+can read. Paste the key as the credential; it is sealed like every other
+credential and never shown again. The scope asked for is
+`spreadsheets.readonly`. The Test button reads the sheet, and a sheet nobody
+shared answers with the address to share it with.
+
+**The first row with anything in it is the header.** Blank headers become
+`column_2`, and two headers that differ only in case get `_2`. Each column gets
+one type, the narrowest every cell fits: `BIGINT`, `DOUBLE`, `BOOLEAN`, `DATE`
+(a number formatted as a date), `TIMESTAMP` (a date-time) or `VARCHAR`. A
+column of numbers with one "n/a" in it is text rather than an error — `CAST` in
+the dataset if you know better. Error cells (`#DIV/0!`) are empty. Blank tabs
+and chart sheets are left out.
+
+**It is a copy, read whole**, because the Sheets API answers "give me the
+cells" and not a `WHERE`. The copy is read again when a report runs and it is
+older than `refresh` (five minutes unless set); a dataset nobody is reading
+spends no quota. A refresh that fails — Google's 60-reads-a-minute quota, a
+network blip — keeps serving the last copy, logs a warning, and asks again a
+minute later. `maxRows` bounds every tab, and a spreadsheet over 64 MiB of
+cells (about a million) is refused: that is a table that wants to be in a
+database. Like every federated source, it needs a build made with
+`-tags duckdb`.
+
+`endpoint` is refused on a spreadsheet: the access token goes wherever it
+points, and that is not a definition's to choose. An operator behind an egress
+proxy sets `CRONOS_GOOGLE_SHEETS_API` instead.
 
 ## Dataset
 

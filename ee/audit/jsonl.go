@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: LicenseRef-cronos-EE
+//
+// JSONL appends one JSON object per audit event to w.
+
 // Package audit provides a durable audit sink for the Enterprise Edition.
 //
 // Licensed under ee/LICENSE, not the repository's BSL.

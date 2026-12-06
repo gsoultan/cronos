@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// SFTP is the server documents are dropped onto, if one is configured.
+
 package config
 
 // SFTP is the server documents are dropped onto, if one is configured.

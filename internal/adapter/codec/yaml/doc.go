@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for yaml.
+
 // Package yaml reads definitions from the file format authors write.
 //
 // An adapter, not core: the domain types know nothing about how they are

@@ -1,3 +1,11 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Box is one category's spread in a box plot: how many rows it read, the middle
+// half of them as the box from Q1 to Q3, the median across it, and the whiskers
+// reaching the furthest rows inside Tukey's fences — one and a half
+// interquartile ranges either side of the box.
+
 package run
 
 // Box is one category's spread in a box plot: how many rows it read, the

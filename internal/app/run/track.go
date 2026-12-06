@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Track is one measure of a combo chart, and how it is drawn.
+
 package run
 
 // Track is one measure of a combo chart, and how it is drawn.

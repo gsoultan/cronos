@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Plan is one schedule, parsed and ready to be asked when it next runs.
+
 package schedule
 
 import (

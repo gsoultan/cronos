@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// MapArea is the area filter a map can set from its view: the one bound to the
+// map's own coordinates.
+
 package run
 
 /*

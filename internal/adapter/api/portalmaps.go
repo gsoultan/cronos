@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// PortalMaps serves POST /v1/reports/{name}/map: the part of a large map a
+// signed-in reader has in view, with the checks a portal read makes.
+
 package api
 
 import "net/http"

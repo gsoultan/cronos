@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for run.
+
 // Package run turns a report into the numbers a viewer shows.
 //
 // It is the use case, so it declares the ports it needs and implements none of

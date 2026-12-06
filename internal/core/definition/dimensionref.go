@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// DimensionRef points a block at something to group by.
+
 package definition
 
 // DimensionRef points a block at something to group by.

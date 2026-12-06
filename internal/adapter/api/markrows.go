@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// EmbedRows serves POST /v1/embed/reports/{name}/rows: the rows behind a mark
+// an embedded reader clicked.
+
 package api
 
 import (

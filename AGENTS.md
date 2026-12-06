@@ -95,6 +95,8 @@ internal/
     driver/registry/     One connection per datasource          ✓
     driver/sql/          Anything database/sql speaks           ✓
     driver/duckdb/       Federation. cgo, `-tags duckdb`        ✓
+    driver/sheet/        A spreadsheet's tabs as typed tables   ✓
+    driver/sheet/google/ Google Sheets, as a service account    ✓
     render/paginated/    Typst PDF                              ✓
     basemap/             Map tiles: OpenStreetMap, Mapbox, Google ✓
     render/spreadsheet/  XLSX, written by hand, read by openpyxl ✓
@@ -283,3 +285,5 @@ choosing between them, and the question is: does the sign-in form render it?
 3. Frontend bundle report under budget
 4. Driver and Challenger profiles named in the summary, Challenger vetoes answered
 5. Bug fixes ship a test that fails before and passes after
+6. Every Go file opens with the copyright header and a one-line description —
+   `scripts/check-copyright.sh` green

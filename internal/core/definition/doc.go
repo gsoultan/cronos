@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for definition.
+
 // Package definition holds the artifacts a user authors: what a dataset is,
 // what may be asked of it, and who may see which rows.
 //

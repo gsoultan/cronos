@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: LicenseRef-cronos-EE
+//
+// Registers the Enterprise Edition's implementations into the core's extension
+// seams at init.
+
 package ee
 
 import (

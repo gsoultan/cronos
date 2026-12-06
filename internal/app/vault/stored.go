@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Stored is one secret as the store holds it: sealed, and who set it when.
+
 package vault
 
 import "time"
