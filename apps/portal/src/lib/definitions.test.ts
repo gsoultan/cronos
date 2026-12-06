@@ -1285,6 +1285,33 @@ test('a report on paper is its blocks in a paginated output', () => {
   })
 })
 
+/* The server seals a username as it seals a password, so a stored source reads
+   both by name. The form must show neither reference as a username, and a
+   source moved to a new host must keep reading the sealed one. */
+test('a sealed username is kept, not shown', () => {
+  const cases: [string, string, string][] = [
+    ['postgres', 'postgres://${secret:wh_user|url}:${secret:wh_password|url}@db:5432/wh?sslmode=require',
+      'postgres://${secret:wh_user|url}:${secret:wh_password|url}@db.new:5432/wh?sslmode=require'],
+    ['mysql', '${secret:wh_user}:${secret:wh_password}@tcp(db:3306)/wh?parseTime=true',
+      '${secret:wh_user}:${secret:wh_password}@tcp(db.new:3306)/wh?parseTime=true'],
+  ]
+  for (const [driver, dsn, rebuilt] of cases) {
+    const stored = readDataSource([
+      'apiVersion: cronos.dev/v1', 'kind: DataSource', 'metadata:', '  name: wh', 'spec:',
+      `  driver: ${driver}`, `  dsn: "${dsn}"`,
+    ].join('\n')).input
+    expect(stored.userSecret).toBe('wh_user')
+    expect(stored.user).toBeUndefined()
+    expect(stored.passwordSecret).toBe('wh_password')
+    expect(stored.host).toBe('db')
+    expect(stored.database).toBe('wh')
+
+    expect(dataSource({ ...stored, dsn: undefined, host: 'db.new' })).toContain(rebuilt)
+    // A username typed over it goes in as typed; the server seals it on save.
+    expect(dataSource({ ...stored, dsn: undefined, user: 'analyst' })).toContain('analyst:')
+  }
+})
+
 test('a chart\'s reference lines survive the round trip', () => {
   const input = {
     name: 'Revenue', slug: 'revenue', dataset: 'invoices',

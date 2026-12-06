@@ -333,6 +333,27 @@ from `CRONOS_SECRETS_KEY`, each bound to its organisation, project and name, so
 a value copied into another project's row does not open there. A dump of the
 database is ciphertext; see Backing up for what that makes of the key.
 
+**A username or password written into a datasource is sealed too.** Publish
+`postgres://report:hunter2@db/wh` — from a pipeline, the API or a typed
+connection string — and the store keeps
+`postgres://${secret:wh_user|url}:${secret:wh_password|url}@db/wh`, with
+`report` and `hunter2` in the project's secrets under those names. The same holds
+for MySQL's `user:password@tcp(…)`, Postgres `user=… password=…`, SQL Server's
+`user id=…;password=…` and an object store's `credentials`. The rest of the
+document is stored as written, comments included.
+
+At startup every datasource the store still holds in the clear — written by an
+earlier build, or adopted from a definitions directory — is sealed the same way,
+and its earlier versions are rewritten with the references so no copy of the
+password stays in its history. A version id then names the edit rather than
+those exact bytes. The log says which sources it sealed, by name.
+
+Without `CRONOS_SECRETS_KEY` and a database store there is nowhere sealed to put
+one, so a datasource carrying a credential is refused at publish with a message
+saying so, and any already stored is named at startup as an error. Write
+`${secret:name}` in its place and set the value in the environment or the
+secrets directory instead.
+
 **With several projects** (`CRONOS_PROJECTS`) the environment and the secrets
 directory are the deployment's, and no project reads them — except names listed
 in `CRONOS_SHARED_SECRETS`, and files under `CRONOS_SECRETS_DIR/<org>/<project>/`,
