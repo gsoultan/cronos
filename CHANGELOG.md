@@ -22,6 +22,27 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Move a project's reports to a database of another vendor, in place.** From
+a source's ⋯ menu on the Data page, a project administrator can move every
+dataset reading that source to read another, for example from Postgres to
+ClickHouse, without making new reports. Reports keep their names, links,
+schedules, shares and embeds. The page:
+
+- translates each dataset's SQL and row-level security into the new dialect,
+  and shows it beside the original with what changed and what to check
+- copies the tables the datasets read, with a key, indexes and partitions
+  chosen from what the reports filter, join, group and range on. A ClickHouse
+  table whose rows change becomes a `ReplacingMergeTree` read with `FINAL`; the
+  row stores get composite, BRIN, covering or columnstore indexes by size.
+  Copying again updates rows rather than duplicating them
+- compares every report on both sources, block by block
+- moves the datasets all or nothing, with an undo
+
+The same steps are `POST /v1/moves/{plan,copy,compare,apply,undo}`. Copying
+writes into the target with the source's own credentials, so editors cannot
+plan or run a move. Nothing changes for a deployment that does not use it. See
+[docs/moving-sources.md](docs/moving-sources.md).
+
 **Cronos reports in Flutter apps.** `packages/flutter` is a Dart package,
 `cronos_flutter`, with one widget, `CronosReport`. It shows a report through
 `/v1/embed/frame` in a WebView. The app's backend signs embed tokens as it
