@@ -1,0 +1,307 @@
+import type { TileKind } from '../../lib/types'
+
+/*
+ * A drawing per block kind, in a 120×70 box.
+ *
+ * One set, read in two places: the canvas draws a kind it has no component
+ * for with it (BlockSketch), and the palette draws every kind with it, small,
+ * so an author picks a chart by what it looks like rather than by a glyph.
+ * The palette used to show `◍` and `⫘`, which named a bubble chart and a
+ * sankey only to whoever already knew them.
+ */
+const s = (n: number) => `var(--color-series-${n})`
+const step = (n: number) => `var(--color-step-${n}, var(--color-series-1))`
+
+/** Points around a middle, one per spoke from twelve o'clock: a radar's web. */
+function spokes(reach: number[], r: number, cx = 60, cy = 36): string {
+  return reach.map((k, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / reach.length
+    return `${(cx + Math.cos(a) * r * k).toFixed(1)},${(cy + Math.sin(a) * r * k).toFixed(1)}`
+  }).join(' ')
+}
+
+/** A bullet's shades, darkest furthest from its target. */
+const shade = (k: number) => `color-mix(in srgb, var(--color-ink-muted) ${[34, 20, 9][k]}%, var(--color-surface))`
+
+export function shape(kind: TileKind) {
+  switch (kind) {
+    case 'stat':
+      // A figure, its change, and the line it came along.
+      return (
+        <>
+          <text x="10" y="38" fontSize="26" fontWeight="700" fill="var(--color-ink)">$6.2M</text>
+          <rect x="10" y="47" width="30" height="10" rx="5" fill="color-mix(in srgb, var(--color-good) 18%, var(--color-surface))" />
+          <polyline points="56,56 68,50 80,53 92,44 108,46"
+            fill="none" stroke={s(1)} strokeWidth="2" strokeLinejoin="round" />
+        </>
+      )
+
+    case 'table':
+      // A heading rule and rows: the shape of a list, not of a chart.
+      return Array.from({ length: 6 }, (_r, i) => (
+        <rect key={i} x="8" y={8 + i * 10} width="104" height="5" rx="1"
+          fill={i === 0 ? 'var(--color-ink-muted)' : 'var(--color-grid)'} />
+      ))
+
+    case 'line':
+      return (
+        <>
+          <polyline points="8,56 28,42 48,48 68,24 88,32 112,12"
+            fill="none" stroke={s(1)} strokeWidth="2.5" strokeLinejoin="round" />
+          <polyline points="8,62 28,56 48,58 68,46 88,50 112,40"
+            fill="none" stroke={s(2)} strokeWidth="2" strokeLinejoin="round" />
+        </>
+      )
+
+    case 'column':
+      return [48, 34, 56, 24, 42].map((h, i) => (
+        <rect key={i} x={12 + i * 21} y={64 - h} width="14" height={h} rx="1" fill={s(1)} />
+      ))
+
+    case 'bar':
+      return [0.9, 0.66, 0.5, 0.3].map((w, i) => (
+        <rect key={i} x="8" y={8 + i * 14} width={w * 104} height="10" rx="2" fill={s(1)} />
+      ))
+
+    case 'radar':
+      return (
+        <>
+          {[1, 0.66, 0.33].map((k) => (
+            <polygon key={k} points={spokes([k, k, k, k, k], 28)} fill="none"
+              stroke="var(--color-line)" strokeWidth="1" />
+          ))}
+          <polygon points={spokes([0.9, 0.6, 0.8, 0.45, 0.7], 28)} fill={s(1)} fillOpacity="0.18"
+            stroke={s(1)} strokeWidth="2" strokeLinejoin="round" />
+        </>
+      )
+
+    case 'histogram':
+      // Touching: the bins are one range, not a row of categories.
+      return [10, 22, 38, 50, 44, 30, 18, 8].map((h, i) => (
+        <rect key={i} x={8 + i * 13} y={62 - h} width="13" height={h} fill={s(1)}
+          stroke="var(--color-surface)" strokeWidth="1" />
+      ))
+
+    case 'boxplot':
+      return [[24, 18, 30, 40, 52, 58], [60, 10, 20, 28, 38, 46], [96, 22, 32, 36, 44, 54]].map(
+        ([x = 0, hi = 0, q3 = 0, med = 0, q1 = 0, lo = 0]) => (
+          <g key={x}>
+            <line x1={x} x2={x} y1={hi} y2={lo} stroke="var(--color-ink-muted)" strokeWidth="1" />
+            <rect x={x - 9} y={q3} width="18" height={q1 - q3} rx="2" fill={s(1)} fillOpacity="0.2"
+              stroke={s(1)} strokeWidth="1.5" />
+            <line x1={x - 9} x2={x + 9} y1={med} y2={med} stroke={s(1)} strokeWidth="2.5" />
+          </g>
+        ))
+
+    case 'sankey':
+      return (
+        <>
+          {[[10, 6, 30], [10, 38, 20]].map(([x = 0, y = 0, h = 0], i) => (
+            <rect key={`l${i}`} x={x} y={y} width="5" height={h} fill={s(i + 1)} />
+          ))}
+          {[[105, 6, 36], [105, 46, 14]].map(([x = 0, y = 0, h = 0], i) => (
+            <rect key={`r${i}`} x={x} y={y} width="5" height={h} fill="var(--color-ink-muted)" />
+          ))}
+          <path d="M15 6 C60 6 60 6 105 6 L105 30 C60 30 60 30 15 30 Z" fill={s(1)} opacity="0.35" />
+          <path d="M15 30 C60 30 60 46 105 46 L105 52 C60 52 60 36 15 36 Z" fill={s(1)} opacity="0.35" />
+          <path d="M15 38 C60 38 60 30 105 30 L105 42 C60 42 60 58 15 58 Z" fill={s(2)} opacity="0.35" />
+        </>
+      )
+
+    case 'sunburst':
+      return (
+        <>
+          <circle cx="60" cy="36" r="17" fill="none" stroke={s(1)} strokeWidth="12"
+            strokeDasharray={`${2 * Math.PI * 17 * 0.64} 999`} transform="rotate(-90 60 36)" />
+          <circle cx="60" cy="36" r="17" fill="none" stroke={s(2)} strokeWidth="12"
+            strokeDasharray={`${2 * Math.PI * 17 * 0.36} 999`}
+            strokeDashoffset={`${-2 * Math.PI * 17 * 0.64}`} transform="rotate(-90 60 36)" />
+          <circle cx="60" cy="36" r="28" fill="none" stroke={s(1)} strokeOpacity="0.55" strokeWidth="9"
+            strokeDasharray={`${2 * Math.PI * 28 * 0.44} 3 ${2 * Math.PI * 28 * 0.19} 999`}
+            transform="rotate(-90 60 36)" />
+          <circle cx="60" cy="36" r="28" fill="none" stroke={s(2)} strokeOpacity="0.55" strokeWidth="9"
+            strokeDasharray={`${2 * Math.PI * 28 * 0.36} 999`}
+            strokeDashoffset={`${-2 * Math.PI * 28 * 0.64}`} transform="rotate(-90 60 36)" />
+        </>
+      )
+
+    case 'calendar':
+      // A block of weeks, a few of their days shaded: the texture of a year.
+      return Array.from({ length: 7 }, (_row, r) =>
+        Array.from({ length: 16 }, (_col, c) => {
+          const level = ((r * 16 + c) * 37) % 11
+          return (
+            <rect key={`${r}-${c}`} x={8 + c * 6.6} y={10 + r * 7} width="5.4" height="5.8" rx="1"
+              fill={level > 6 ? s(1) : 'none'} fillOpacity={level > 6 ? 0.25 + (level - 7) * 0.2 : 0}
+              stroke={level > 6 ? 'none' : 'var(--color-line)'} strokeWidth="0.6" />
+          )
+        }))
+
+    case 'bullet':
+      return [0.86, 0.52, 0.7].map((v, i) => (
+        <g key={i}>
+          {[[8, 58], [66, 30], [96, 16]].map(([x, w], k) => (
+            <rect key={k} x={x} y={8 + i * 19} width={w} height="13" fill={shade(k)} />
+          ))}
+          <rect x="8" y={12.5 + i * 19} width={v * 104} height="4" rx="1" fill={s(1)} />
+          <rect x="84" y={9 + i * 19} width="2" height="11" fill="var(--color-ink)" />
+        </g>
+      ))
+
+    case 'pie':
+    case 'donut':
+      return (
+        <>
+          {/* Two arcs as stroked circles, the trick the viewer uses: a slice is
+              a length of stroke-dasharray, so a pie and a donut differ only in
+              how wide the stroke is. */}
+          <circle cx="60" cy="35" r={kind === 'donut' ? 22 : 16}
+            fill="none" stroke={s(1)} strokeWidth={kind === 'donut' ? 14 : 32}
+            strokeDasharray={`${2 * Math.PI * (kind === 'donut' ? 22 : 16) * 0.62} 999`}
+            transform="rotate(-90 60 35)" />
+          <circle cx="60" cy="35" r={kind === 'donut' ? 22 : 16}
+            fill="none" stroke={s(2)} strokeWidth={kind === 'donut' ? 14 : 32}
+            strokeDasharray={`${2 * Math.PI * (kind === 'donut' ? 22 : 16) * 0.38} 999`}
+            strokeDashoffset={`${-2 * Math.PI * (kind === 'donut' ? 22 : 16) * 0.62}`}
+            transform="rotate(-90 60 35)" />
+        </>
+      )
+
+    case 'scatter':
+    case 'bubble':
+      return [
+        [24, 48, 4], [44, 30, 7], [62, 40, 5], [80, 18, 9], [96, 34, 4],
+      ].map(([cx, cy, r], i) => (
+        <circle key={i} cx={cx} cy={cy} r={kind === 'bubble' ? r : 4}
+          fill={s((i % 3) + 1)} stroke="var(--color-surface)" strokeWidth="1" />
+      ))
+
+    case 'funnel':
+      return [1, 0.72, 0.46, 0.26].map((w, i) => (
+        <rect key={i} x={60 - (w * 100) / 2} y={6 + i * 16} width={w * 100} height="11"
+          rx="2" fill={step(i + 1)} />
+      ))
+
+    case 'area':
+      return (
+        <>
+          {/* Filled, which is the whole difference from a line — drawn as one
+              it was a line chart with a different name on it. */}
+          <polygon points="8,56 30,38 52,44 74,22 96,30 112,18 112,64 8,64"
+            fill={s(1)} opacity="0.22" />
+          <polyline points="8,56 30,38 52,44 74,22 96,30 112,18"
+            fill="none" stroke={s(1)} strokeWidth="2" strokeLinejoin="round" />
+        </>
+      )
+
+    case 'combo':
+      return (
+        <>
+          {/* Bars *and* a line. Drawn with the bar component alone it was
+              indistinguishable from a bar chart, which is the one thing a
+              combo is not. */}
+          {([[10, 34], [32, 24], [54, 40], [76, 18], [98, 28]] as const).map(([x, h], i) => (
+            <rect key={i} x={x} y={64 - h} width="14" height={h} rx="1" fill={s(1)} />
+          ))}
+          <polyline points="17,26 39,34 61,16 83,30 105,12"
+            fill="none" stroke={s(2)} strokeWidth="2" strokeLinejoin="round" />
+        </>
+      )
+
+    case 'timeline':
+      // Bars staggered along a calendar, overlapping: what runs when.
+      return ([[8, 40], [30, 46], [22, 30], [58, 38], [74, 36]] as const).map(([x, w], i) => (
+        <rect key={i} x={x} y={8 + i * 11} width={w} height="7" rx="2" fill={s(i % 3 === 1 ? 2 : 1)} />
+      ))
+
+    case 'dumbbell':
+      // An open dot and a filled one a row, joined: where each ran from and to.
+      return ([[14, 70], [30, 96], [52, 40], [20, 58]] as const).map(([a, b], i) => (
+        <g key={i}>
+          <line x1={a} x2={b} y1={14 + i * 14} y2={14 + i * 14} stroke="var(--color-line)" strokeWidth="3" strokeLinecap="round" />
+          <circle cx={a} cy={14 + i * 14} r="4" fill="var(--color-surface)" stroke="var(--color-ink-muted)" strokeWidth="2" />
+          <circle cx={b} cy={14 + i * 14} r="5" fill={s(1)} />
+        </g>
+      ))
+
+    case 'pareto':
+      // Columns falling away, and the running share rising over them to the
+      // top: the few that make most of it.
+      return (
+        <>
+          {([[10, 44], [32, 28], [54, 16], [76, 10], [98, 6]] as const).map(([x, h], i) => (
+            <rect key={i} x={x} y={64 - h} width="14" height={h} rx="1" fill={s(1)} />
+          ))}
+          <polyline points="17,34 39,22 61,15 83,11 105,8"
+            fill="none" stroke={s(2)} strokeWidth="2" strokeLinejoin="round" />
+        </>
+      )
+
+    case 'waterfall':
+      return [
+        [8, 40, 22], [28, 26, 14], [48, 20, 6], [68, 26, 18], [88, 10, 44],
+      ].map(([x, y, h], i) => (
+        <rect key={i} x={x} y={y} width="16" height={h} rx="1"
+          fill={i === 4 ? 'var(--color-ink-muted)' : i === 3 ? s(8) : s(1)} />
+      ))
+
+    case 'heatmap':
+      return Array.from({ length: 4 }, (_row, r) =>
+        Array.from({ length: 6 }, (_col, c) => (
+          <rect key={`${r}-${c}`} x={6 + c * 19} y={6 + r * 15} width="17" height="13" rx="1"
+            fill={s(1)} opacity={0.15 + ((r * 6 + c) % 6) * 0.17} />
+        )))
+
+    case 'pivot':
+      // A grid of figures: a heading row, a label down the left, and the
+      // totals along the bottom and the right in the darker ink.
+      return Array.from({ length: 5 }, (_row, r) =>
+        Array.from({ length: 5 }, (_col, c) => (
+          <rect key={`${r}-${c}`} x={6 + c * 22} y={6 + r * 12} rx="1"
+            width={c === 0 ? 18 : 14} height="4"
+            fill={r === 0 || c === 0 ? 'var(--color-ink-muted)' : r === 4 || c === 4 ? 'var(--color-ink)' : s(1)}
+            opacity={r === 0 || c === 0 ? 0.5 : 0.8} />
+        )))
+
+    case 'treemap':
+      return [
+        [4, 4, 62, 40], [4, 46, 62, 20], [68, 4, 48, 24], [68, 30, 48, 36],
+      ].map(([x, y, w, h], i) => (
+        <rect key={i} x={x} y={y} width={w} height={h} rx="1"
+          fill={s(i + 1)} stroke="var(--color-surface)" strokeWidth="2" />
+      ))
+
+    case 'map':
+      return (
+        <>
+          {/* A shape that reads as land without claiming to be anywhere. */}
+          <path d="M14 46 L26 18 L48 12 L70 22 L92 14 L106 34 L96 58 L62 62 L34 56 Z"
+            fill={s(1)} opacity="0.35" stroke={s(1)} strokeWidth="1" />
+          <circle cx="46" cy="34" r="4" fill={s(2)} stroke="var(--color-surface)" strokeWidth="1" />
+          <circle cx="82" cy="40" r="6" fill={s(2)} stroke="var(--color-surface)" strokeWidth="1" />
+        </>
+      )
+
+    case 'gauge':
+      return (
+        <>
+          {/* The figure belongs inside the dial. As a stat tile this was a
+              number adrift in a card three times its height. */}
+          <text x="60" y="47" textAnchor="middle" fontSize="15" fontWeight="650"
+            fill="var(--color-ink)">68%</text>
+          <circle cx="60" cy="42" r="26" fill="none" stroke="var(--color-line)" strokeWidth="9"
+            strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 26 * (240 / 360)} 999`}
+            transform="rotate(150 60 42)" />
+          <circle cx="60" cy="42" r="26" fill="none" stroke={s(1)} strokeWidth="9"
+            strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 26 * (240 / 360) * 0.68} 999`}
+            transform="rotate(150 60 42)" />
+        </>
+      )
+
+    default:
+      // Every kind the canvas draws for real is handled before this file is
+      // reached; anything else is a palette entry added without a sketch, and
+      // a plain frame says so better than an empty cell.
+      return <rect x="6" y="10" width="108" height="50" rx="3" fill="var(--color-grid)" />
+  }
+}
