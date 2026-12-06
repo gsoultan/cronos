@@ -9,6 +9,7 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/gsoultan/cronos/internal/adapter/api"
 	sqlstore "github.com/gsoultan/cronos/internal/adapter/store/sql"
 	appwl "github.com/gsoultan/cronos/internal/app/workload"
 )
@@ -39,9 +40,11 @@ func recording(records *sqlstore.Store, log *slog.Logger) (*appwl.Recorder, func
 	}
 }
 
-// performance is what the performance pages read, or nil with no store —
-// which leaves the route unmounted rather than answering empty.
-func workloadReader(records *sqlstore.Store) *appwl.Service {
+// workloadReader is what the performance pages read, or nil with no store —
+// which leaves the route unmounted rather than answering empty. An interface
+// nil, not a nil *Service inside one, which the server would take for a
+// reader and mount.
+func workloadReader(records *sqlstore.Store) api.Workload {
 	if records == nil {
 		return nil
 	}
