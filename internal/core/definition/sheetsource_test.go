@@ -125,7 +125,7 @@ func TestASynologySourceKeepsItsAddressesInTheSecret(t *testing.T) {
 	}
 	for _, creds := range []string{
 		"username=reports;password=p;api=http://nas:8791",
-		"username=reports;password=p;dsm=https://nas:5001",
+		"username=reports;password=p;api=;dsm=https://nas:5001",
 		"username=reports;password=p;api=nas:8791;dsm=https://nas:5001",
 		"username=reports;api=http://nas:8791;dsm=https://nas:5001",
 		"username=reports;password=p;api=http://nas:8791;dsm=https://nas:5001;otp=1",
@@ -142,5 +142,19 @@ func TestASynologyPasswordIsLifted(t *testing.T) {
 	out, lifted := synologySource().Lift()
 	if len(lifted) != 1 || strings.Contains(out.Credentials, "password=") {
 		t.Fatalf("out = %q, lifted = %+v", out.Credentials, lifted)
+	}
+}
+
+// Without api, the sheet is read through DSM's own Synology Drive: the account
+// and the DiskStation are all it needs.
+func TestASynologySourceWithoutAnAPIReadsThroughDSM(t *testing.T) {
+	src := synologySource()
+	src.Credentials = "username=reports;password=p;dsm=https://nas.acme.lan:5001/"
+	if err := src.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	a, _ := definition.ParseSynologyAccount(src.Credentials)
+	if a.API != "" || a.DSM != "https://nas.acme.lan:5001" {
+		t.Fatalf("account = %+v", a)
 	}
 }

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
 // SPDX-License-Identifier: BUSL-1.1
 //
-// Tests for Google Sheets sources through the registry.
+// Tests for spreadsheet sources through the registry.
 
 //go:build duckdb
 
@@ -108,53 +108,64 @@ func TestProbingAnUnsharedSheetNamesTheAccount(t *testing.T) {
 	}
 }
 
-// A Synology Office spreadsheet, through the registry, ending in its numbers;
-// and the federation signs out of DSM when it closes.
+// A Synology Office spreadsheet, through the registry, ending in its numbers,
+// both ways it can be read; and the federation signs out of DSM when it closes.
 func TestADatasetReadsASynologyOfficeSheet(t *testing.T) {
 	const officeID = "rLEyyVwkqWABsmKFrn1OiRXogFCTFIAO"
-	s := synologytest.New("reports", "s3cret", "nas.acme.lan:5001")
-	defer s.Close()
-	s.Put(officeID, []string{"Stock"}, map[string][][]any{
-		"Stock": {{"Item", "Qty"}, {"Bolt", 12.0}, {"Nut", 30.0}},
-	})
-	reg, err := registry.New([]definition.DataSource{{
-		Name: "stock", Driver: definition.DriverSynologyOffice,
-		URI:         "https://nas.acme.lan:5001/oo/r/" + officeID,
-		Credentials: "${secret:stock_credentials}",
-	}}, secret.Map{"stock_credentials": "username=reports;password=s3cret;api=" + s.URL +
-		";dsm=https://nas.acme.lan:5001"}, quiet())
-	if err != nil {
-		t.Fatal(err)
-	}
-	ds := definition.Dataset{
-		Name:    "stock",
-		Sources: []definition.SourceRef{{Ref: "stock"}},
-		Query:   "SELECT SUM(qty) AS qty FROM stock.stock",
-		Fields:  []definition.Field{{Name: "qty", Type: "number", Role: definition.Measure}},
-	}
-	ctx := context.Background()
-	engine, err := reg.Engine(ctx, ds)
-	if err != nil {
-		t.Fatal(err)
-	}
-	plan, _ := engine.Builder.Build(ds, nil, principal.Principal{})
-	rows, err := engine.Executor.Execute(ctx, plan)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var qty float64
-	for rows.Next() {
-		_ = rows.Scan(&qty)
-	}
-	rows.Close()
-	if qty != 42 {
-		t.Fatalf("qty = %v", qty)
-	}
-	if _, err := reg.Probe(ctx, "stock"); err != nil {
-		t.Fatalf("probe: %v", err)
-	}
-	reg.Close()
-	if s.Open() != 0 {
-		t.Fatalf("%d DSM sessions left open", s.Open())
+	for name, way := range map[string]func(s *synologytest.Server) (uri, creds string){
+		"spreadsheet api": func(s *synologytest.Server) (string, string) {
+			return "https://nas.acme.lan:5001/oo/r/" + officeID,
+				"username=reports;password=s3cret;api=" + s.URL + ";dsm=https://nas.acme.lan:5001"
+		},
+		"synology drive": func(s *synologytest.Server) (string, string) {
+			return s.URL + "/oo/r/" + officeID, "username=reports;password=s3cret;dsm=" + s.URL
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := synologytest.New("reports", "s3cret", "nas.acme.lan:5001")
+			defer s.Close()
+			s.Put(officeID, []string{"Stock"}, map[string][][]any{
+				"Stock": {{"Item", "Qty"}, {"Bolt", 12.0}, {"Nut", 30.0}},
+			})
+			uri, creds := way(s)
+			reg, err := registry.New([]definition.DataSource{{
+				Name: "stock", Driver: definition.DriverSynologyOffice,
+				URI: uri, Credentials: "${secret:stock_credentials}",
+			}}, secret.Map{"stock_credentials": creds}, quiet())
+			if err != nil {
+				t.Fatal(err)
+			}
+			ds := definition.Dataset{
+				Name:    "stock",
+				Sources: []definition.SourceRef{{Ref: "stock"}},
+				Query:   "SELECT SUM(qty) AS qty FROM stock.stock",
+				Fields:  []definition.Field{{Name: "qty", Type: "number", Role: definition.Measure}},
+			}
+			ctx := context.Background()
+			engine, err := reg.Engine(ctx, ds)
+			if err != nil {
+				t.Fatal(err)
+			}
+			plan, _ := engine.Builder.Build(ds, nil, principal.Principal{})
+			rows, err := engine.Executor.Execute(ctx, plan)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var qty float64
+			for rows.Next() {
+				_ = rows.Scan(&qty)
+			}
+			rows.Close()
+			if qty != 42 {
+				t.Fatalf("qty = %v", qty)
+			}
+			if _, err := reg.Probe(ctx, "stock"); err != nil {
+				t.Fatalf("probe: %v", err)
+			}
+			reg.Close()
+			if s.Open() != 0 {
+				t.Fatalf("%d DSM sessions left open", s.Open())
+			}
+		})
 	}
 }
