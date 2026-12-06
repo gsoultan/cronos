@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: Apache-2.0
+//
+// H3's base cell tables, generated from H3's baseCells.c.
+
 // Code generated from H3 v4.1.0's src/h3lib/lib/baseCells.c; DO NOT EDIT.
 //
 // Copyright 2016-2021 Uber Technologies, Inc. Licensed under the Apache

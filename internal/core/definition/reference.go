@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Reference is a line across a chart's scale at a value somebody reads the
+// marks against: a target, a threshold, the average of what is drawn.
+
 package definition
 
 import "fmt"

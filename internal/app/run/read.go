@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// read turns a result set into the block a viewer draws.
+
 package run
 
 import (

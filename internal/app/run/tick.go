@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Tick is one labelled position on an axis.
+
 package run
 
 // Tick is one labelled position on an axis.

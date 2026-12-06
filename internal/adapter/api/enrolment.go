@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// The enrolment fence: a session that must enrol a second factor reaches only
+// the enrolment routes.
+
 package api
 
 import (

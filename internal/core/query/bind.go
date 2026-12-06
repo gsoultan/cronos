@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Binds a caller's arguments to declared parameters, coercing and checking
+// each.
+
 package query
 
 import (

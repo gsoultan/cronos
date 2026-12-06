@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// Portions ported from H3, Copyright 2016-2021 Uber Technologies, Inc.
+// SPDX-License-Identifier: Apache-2.0
+//
+// coordIJK is a cell of one face's grid, ijk+ normalised: no component is
+// negative, and at least one is zero.
+
 package h3
 
 import "math"

@@ -283,3 +283,5 @@ choosing between them, and the question is: does the sign-in form render it?
 3. Frontend bundle report under budget
 4. Driver and Challenger profiles named in the summary, Challenger vetoes answered
 5. Bug fixes ship a test that fails before and passes after
+6. Every Go file opens with the copyright header and a one-line description —
+   `scripts/check-copyright.sh` green

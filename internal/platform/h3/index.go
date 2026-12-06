@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// Portions ported from H3, Copyright 2016-2021 Uber Technologies, Inc.
+// SPDX-License-Identifier: Apache-2.0
+//
+// The H3 index bit layout: resolution, base cell and digits.
+
 package h3
 
 // An H3 index as bits, and the walk between an index and the face cell it

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Principal is who a request is, and where it is acting.
+
 // Package principal carries the identity and scope a request runs as.
 //
 // The active organization and project are resolved once, at the edge, and

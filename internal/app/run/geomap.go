@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// GeoMap is everything a map block draws.
+
 package run
 
 // GeoMap is everything a map block draws.

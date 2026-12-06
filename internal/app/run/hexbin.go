@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// hexbin folds the map's points into a hexagonal grid: the hexbin layer.
+
 package run
 
 import (

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Arc is one flow, from somewhere to somewhere else.
+
 package run
 
 // Arc is one flow, from somewhere to somewhere else.

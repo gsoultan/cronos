@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// The extension seams the Enterprise Edition fills: authentication, sign-in
+// flows and audit.
+
 // Package extension defines the seams where commercially-licensed features plug
 // into the core.
 //

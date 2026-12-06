@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// classes are one run of a ramp's shades: the breaks between them, a value on a
+// break in the class below it, and the shade the first class is painted.
+
 package run
 
 import (

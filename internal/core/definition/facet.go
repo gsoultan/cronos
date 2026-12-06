@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Which charts can be drawn as small multiples, and validating a facet.
+
 package definition
 
 import "fmt"

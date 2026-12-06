@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Dataset is a governed query: one statement, the questions it accepts, the
+// fields it returns, and the rows each caller may see.
+
 package definition
 
 // Dataset is a governed query: one statement, the questions it accepts, the

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// SourceRef names a datasource a dataset may read, and what the query calls it.
+
 package definition
 
 // SourceRef names a datasource a dataset may read, and what the query calls it.

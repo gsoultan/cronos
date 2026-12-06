@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Request is what a reader asked about the view they have.
+
 package explain
 
 // Request is what a reader asked about the view they have.

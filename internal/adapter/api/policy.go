@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// The policy API: reading and setting a project's requirements, such as
+// two-factor sign-in.
+
 package api
 
 import (

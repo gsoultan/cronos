@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Command cronos-import turns a directory of JasperReports files into cronos
+// definitions.
+
 /*
 Command cronos-import turns a directory of JasperReports files into cronos
 definitions.

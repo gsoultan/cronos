@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Alerter emails whoever a schedule's onFailure names.
+
 // Package email sends schedule alerts to a person.
 package email
 

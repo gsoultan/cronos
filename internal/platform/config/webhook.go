@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Webhook is who documents may be posted to, and the key they are signed with.
+
 package config
 
 import "strings"

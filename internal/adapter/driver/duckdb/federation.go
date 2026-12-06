@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Federation is a DuckDB connection with a dataset's sources mounted.
+
 //go:build duckdb
 
 package duckdb

@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Marker is one point on a map — a dot, a bubble, a member of a cluster, or a
+// contribution to a density field, depending on which layers asked for it.
+
 package run
 
 // Marker is one point on a map — a dot, a bubble, a member of a cluster, or a

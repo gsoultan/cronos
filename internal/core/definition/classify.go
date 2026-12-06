@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Classify is how a shaded map layer's values — a region's, a route's, a
+// hexagon's — are split into the ramp's shades.
+
 package definition
 
 // Classify is how a shaded map layer's values — a region's, a route's, a

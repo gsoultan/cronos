@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Web Mercator projection, and simplifying lines and thinning points for a map.
+
 package run
 
 import "math"

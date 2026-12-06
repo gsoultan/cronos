@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// federate resolves the engine for a dataset that needs more than one source,
+// or an object store — the two cases a single database connection cannot
+// answer.
+
 package registry
 
 import (

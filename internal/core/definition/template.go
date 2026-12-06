@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Template is a Typst file a paginated output draws its running header or
+// footer with: a letterhead, a logo, a line of small print.
+
 package definition
 
 import (

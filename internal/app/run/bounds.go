@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Bounds is the Web Mercator world-unit box a map's data occupies.
+
 package run
 
 // Bounds is the Web Mercator world-unit box a map's data occupies.

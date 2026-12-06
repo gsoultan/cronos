@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Target is what a gauge measures its value against, or each of a bullet
+// chart's rows.
+
 package definition
 
 import "fmt"

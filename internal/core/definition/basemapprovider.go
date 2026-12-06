@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// BasemapProvider names a tile source whose terms cronos knows.
+
 package definition
 
 import "regexp"

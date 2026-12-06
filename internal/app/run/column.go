@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Column is a table heading, and how its cells line up.
+
 package run
 
 // Column is a table heading, and how its cells line up.

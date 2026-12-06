@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Workbooks writes a spreadsheet from a report's spreadsheet output.
+
 package run
 
 import (

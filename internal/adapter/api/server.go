@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Deps and Routes: everything the HTTP surface is given, and the mux it is
+// served from.
+
 package api
 
 import (

@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// RewriteVersions passes every stored version of a definition through a
+// function, in place.
+
 package sql
 
 import (

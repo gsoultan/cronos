@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Coverage is which shared filters reached a block, as a viewer needs it.
+
 package run
 
 // Coverage is which shared filters reached a block, as a viewer needs it.

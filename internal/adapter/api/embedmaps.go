@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// EmbedMaps serves POST /v1/embed/reports/{name}/map: the part of a large map
+// an embedded reader has in view.
+
 package api
 
 import (

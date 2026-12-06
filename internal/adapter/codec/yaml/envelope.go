@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// envelope is the outer document, common to every kind.
+
 package yaml
 
 import "gopkg.in/yaml.v3"

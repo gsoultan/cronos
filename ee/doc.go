@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: LicenseRef-cronos-EE
+//
+// Package documentation for ee.
+
 // Package ee wires commercially-licensed features into the core's extension
 // seams. Importing it for side effects is the only supported entry point:
 //

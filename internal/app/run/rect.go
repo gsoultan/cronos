@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Rect is one rectangle of a treemap, already laid out.
+
 package run
 
 // Rect is one rectangle of a treemap, already laid out.

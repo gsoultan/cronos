@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Unavailable is why a basemap cannot be drawn, worded for whoever is reading
+// the report.
+
 package run
 
 // Unavailable is why a basemap cannot be drawn, worded for whoever is reading

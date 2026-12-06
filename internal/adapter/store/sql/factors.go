@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Second factors in the SQL store: enrolment, confirmation, checks and recovery
+// codes.
+
 package sql
 
 import (

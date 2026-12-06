@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Trend is a stat tile's number over time: its measure in each period of a
+// date, drawn as a line under the figure, and the last period set against the
+// one before it as the change the tile reports.
+
 package definition
 
 import "fmt"

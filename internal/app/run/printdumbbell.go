@@ -1,3 +1,11 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// printDumbbell draws a dumbbell as the screen does: a row per category, its
+// name on the left, a grey dot where it ran from and a coloured one where it
+// ran to joined by a line, both read along one scale under the box, and the
+// value it ended at with the change after the rows.
+
 package run
 
 import (

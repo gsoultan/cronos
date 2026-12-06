@@ -1,3 +1,11 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// printCalendar draws a calendar as the screen does: a year a block of weeks,
+// Monday at the top, each day shaded by the quantile it falls in — a day with
+// nothing in it paler than any that has — the months named along the top, and
+// the shades keyed underneath.
+
 package run
 
 import (
