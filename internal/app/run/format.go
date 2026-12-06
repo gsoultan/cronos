@@ -95,10 +95,9 @@ func cell(v any) string {
 		return group(t, decimalsFor(t))
 	case float32:
 		return group(float64(t), decimalsFor(float64(t)))
-	case int64:
-		return group(float64(t), 0)
-	case int:
-		return group(float64(t), 0)
+	}
+	if n, ok := integer(v); ok {
+		return group(n, 0)
 	}
 	return fmt.Sprint(v)
 }
@@ -117,16 +116,47 @@ func number(v any) (float64, bool) {
 		return t, true
 	case float32:
 		return float64(t), true
-	case int64:
-		return float64(t), true
-	case int:
-		return float64(t), true
 	case []byte:
 		f, err := strconv.ParseFloat(string(t), 64)
 		return f, err == nil
 	case string:
 		f, err := strconv.ParseFloat(t, 64)
 		return f, err == nil
+	}
+	return integer(v)
+}
+
+/*
+integer is any of Go's integer types as a float.
+
+Every width and both signs, because drivers decode a column into the type the
+database declared it as. ClickHouse's COUNT(*) is a UInt64 and its narrower
+columns are Int32, UInt8 and so on; caduceus hands each over as such. Reading
+only int64 made a box plot say it held 0 rows and a histogram find nothing to
+bin, over five rows that were plainly there.
+*/
+func integer(v any) (float64, bool) {
+	switch t := v.(type) {
+	case int:
+		return float64(t), true
+	case int8:
+		return float64(t), true
+	case int16:
+		return float64(t), true
+	case int32:
+		return float64(t), true
+	case int64:
+		return float64(t), true
+	case uint:
+		return float64(t), true
+	case uint8:
+		return float64(t), true
+	case uint16:
+		return float64(t), true
+	case uint32:
+		return float64(t), true
+	case uint64:
+		return float64(t), true
 	}
 	return 0, false
 }

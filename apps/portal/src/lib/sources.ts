@@ -67,7 +67,8 @@ export const SOURCE_KINDS: SourceSpec[] = [
   },
   {
     id: 'clickhouse', label: 'ClickHouse', hint: 'Large event tables', icon: '⚡', shape: 'sql',
-    connectHint: 'Point at the HTTP interface. Reads are streamed, not buffered.',
+    connectHint: 'The native protocol, port 9000 (9440 with secure=true). '
+      + 'A read-only user is enough — cronos never writes to your database.',
     ...FULL,
   },
   {

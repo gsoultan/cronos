@@ -28,7 +28,7 @@ which datasets exist here from the way a draft of theirs is refused.
 */
 
 // previewServer is a project of three drops and the server over it.
-func previewServer(t *testing.T) (http.Handler, *token.Signer) {
+func previewServer(t *testing.T, opts ...func(*api.Project)) (http.Handler, *token.Signer) {
 	t.Helper()
 	db, err := sql.Open("sqlite", fmt.Sprintf("file:preview%d?mode=memory&cache=shared", time.Now().UnixNano()))
 	if err != nil {
@@ -62,7 +62,16 @@ spec:
 	if err != nil {
 		t.Fatal(err)
 	}
-	one := &api.One{Org: "acme", ProjectID: "maps", Only: &api.Project{Reports: oneReport{}, Runner: runner}}
+	project := &api.Project{
+		Reports: oneReport{}, Runner: runner,
+		// The statement bridge a schedule uses, typesetting into a note of
+		// what it was given rather than through Typst.
+		Documents: run.NewStatements(runner, paper{}),
+	}
+	for _, opt := range opts {
+		opt(project)
+	}
+	one := &api.One{Org: "acme", ProjectID: "maps", Only: project}
 	return api.Routes(api.Deps{
 		Projects: one, Signer: signer, Publish: publish.New(nil, sets), Log: logger(&bytes.Buffer{}),
 	}), signer
