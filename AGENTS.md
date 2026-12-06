@@ -79,6 +79,7 @@ internal/
     principal/           Identity, tenancy                      ✓
     access/              Who may open which report              ✓
     identity/            Users and passwords (SSO is ee/)       ✓
+    translate/           SQL from one database's dialect to another's ✓
   app/                 Use cases. Declares the ports it needs, as consumer-side interfaces.
     run/                 Report → SQL → rows → view             ✓
     publish/             Validate, version, store                ✓
