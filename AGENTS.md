@@ -80,6 +80,7 @@ internal/
     access/              Who may open which report              ✓
     identity/            Users and passwords (SSO is ee/)       ✓
     translate/           SQL from one database's dialect to another's ✓
+    worker/              A machine that serves projects at their own address ✓
   app/                 Use cases. Declares the ports it needs, as consumer-side interfaces.
     run/                 Report → SQL → rows → view             ✓
     publish/             Validate, version, store                ✓
@@ -87,6 +88,7 @@ internal/
     schedule/            Cron loop, no catch-up, no overlap        ✓
     vault/               A project's secrets, sealed, write-only   ✓
     explain/             A rendered view, read aloud by a model   ✓
+    fleet/               Adding, enrolling and recognising workers ✓
   adapter/             Port implementations.
     codec/yaml/          The file format authors write, read and written ✓
     codec/jrxml/         JasperReports in. The 80%, and what it refused ✓
@@ -98,7 +100,8 @@ internal/
     driver/duckdb/       Federation. cgo, `-tags duckdb`        ✓
     driver/sheet/        A spreadsheet's tabs as typed tables   ✓
     driver/sheet/google/ Google Sheets, as a service account    ✓
-    driver/sheet/synology/ Synology Office, via its Spreadsheet API ✓
+    driver/sheet/synology/ Synology Office, via Drive or its Spreadsheet API ✓
+    driver/sheet/xlsx/   An .xlsx workbook read into typed tabs  ✓
     render/paginated/    Typst PDF                              ✓
     basemap/             Map tiles: OpenStreetMap, Mapbox, Google ✓
     render/spreadsheet/  XLSX, written by hand, read by openpyxl ✓
