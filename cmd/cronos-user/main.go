@@ -16,11 +16,13 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/gsoultan/cronos/internal/adapter/driver/registry"
 	sqlstore "github.com/gsoultan/cronos/internal/adapter/store/sql"
 	"github.com/gsoultan/cronos/internal/core/identity"
 	"golang.org/x/term"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
+	_ "github.com/gsoultan/caduceus/mysql/stdlib"
+	_ "github.com/gsoultan/caduceus/stdlib"
 	_ "modernc.org/sqlite"
 )
 
@@ -185,11 +187,7 @@ func open(driver, dsn string) (*opened, error) {
 		return nil, fmt.Errorf("set CRONOS_STORE_DSN — users live in the definition store")
 	}
 
-	name := driver
-	if name == "postgres" {
-		name = "pgx"
-	}
-	db, err := sql.Open(name, dsn)
+	db, err := sql.Open(registry.SQLDriver(driver), dsn)
 	if err != nil {
 		return nil, err
 	}
