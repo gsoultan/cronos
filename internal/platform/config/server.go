@@ -131,6 +131,13 @@ type Server struct {
 	   of it is replaced by the next sync. Set by cronos-worker, not by hand.
 	*/
 	ViewOnly bool
+	// Worker is the name of the worker this process serves on, so a source
+	// naming it is opened here. RelayAddr and RelayToken are where, on
+	// loopback only, the worker hands it the platform's queries for them.
+	// All three are set by cronos-worker.
+	Worker     string
+	RelayAddr  string
+	RelayToken string
 	/*
 	   SchedulerTick is how often armed schedules are checked. Zero is a minute.
 
@@ -234,6 +241,9 @@ func Load() (Server, error) {
 		Deliveries:    env("CRONOS_DELIVERIES", "deliveries"),
 		Scheduler:     os.Getenv("CRONOS_SCHEDULER") == "1",
 		ViewOnly:      os.Getenv("CRONOS_VIEW_ONLY") == "1",
+		Worker:        os.Getenv("CRONOS_WORKER_NAME"),
+		RelayAddr:     os.Getenv("CRONOS_RELAY_ADDR"),
+		RelayToken:    os.Getenv("CRONOS_RELAY_TOKEN"),
 		SchedulerTick: duration("CRONOS_SCHEDULER_TICK"),
 		MetricsAddr:   os.Getenv("CRONOS_METRICS_ADDR"),
 		Portal:        strings.TrimRight(os.Getenv("CRONOS_PORTAL_URL"), "/"),

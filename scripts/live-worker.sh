@@ -131,7 +131,7 @@ added=$(curl -sf -X POST -H "Authorization: Bearer $ops" "$API/v1/platform/worke
 id=$(echo "$added" | json '["worker"]["id"]')
 enroll=$(echo "$added" | json '["enrollToken"]')
 
-CRONOS_PORTAL_DIR="$PWD/apps/portal/dist" \
+CRONOS_PORTAL_DIR="$PWD/apps/portal/dist" CRONOS_SECRETS_DIR="$work/worker-secrets" \
 	CRONOS_PLATFORM="$API" CRONOS_ENROLL="$enroll" CRONOS_WORKER_DIR="$work/worker" \
 	CRONOS_ADDR="127.0.0.1:$WPORT" CRONOS_SYNC_EVERY=2s "$work/cronos-worker" >"$work/worker.log" 2>&1 &
 worker=$!
@@ -192,6 +192,62 @@ curl -s -H "Host: dashboard.mulford.test" -H "Authorization: Bearer $budi" "$WK/
 	grep -q "revised" || die "the revised report never arrived"
 ok "the revised report is served, and Budi's session survived the reload"
 
+say "A database only the worker reaches"
+# Mulford's office database, with its address kept on the worker alone: the
+# platform holds the definition and never the means to open it.
+python3 - "$work/office.db" <<'PY'
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+db.execute("CREATE TABLE visits (branch TEXT, n INTEGER)")
+db.execute("INSERT INTO visits VALUES ('OFFICE ONLY', 42)")
+db.commit()
+PY
+mkdir -p "$work/worker-secrets/mulford/main"
+echo "file:$work/office.db" >"$work/worker-secrets/mulford/main/office_dsn"
+cat >"$work/office.yaml" <<'YAML'
+apiVersion: cronos.dev/v1
+kind: DataSource
+metadata: {name: office}
+spec: {driver: sqlite, dsn: "${secret:office_dsn}", worker: shared}
+---
+apiVersion: cronos.dev/v1
+kind: Dataset
+metadata: {name: visits}
+spec:
+  sources: [{ref: office}]
+  query: SELECT branch, n FROM visits
+  fields:
+    - {name: branch, type: string, role: dimension}
+    - {name: n, type: number, role: measure, aggregate: sum}
+---
+apiVersion: cronos.dev/v1
+kind: Report
+metadata: {name: visits, title: Office visits}
+spec:
+  dataset: visits
+  outputs:
+    - {name: interactive, renderer: interactive, layout: [{kind: table, columns: [branch, n]}]}
+YAML
+for doc in 1 2 3; do
+	python3 -c "import sys; print(open(sys.argv[1]).read().split('---\n')[int(sys.argv[2])-1])" \
+		"$work/office.yaml" "$doc" >"$work/office-$doc.yaml"
+	publish "$madmin" "$work/office-$doc.yaml"
+done
+for _ in $(seq 40); do
+	curl -s -H "Host: dashboard.mulford.test" -H "Authorization: Bearer $budi" "$WK/v1/reports/visits" |
+		grep -q "OFFICE ONLY" && break
+	sleep 0.5
+done
+curl -s -H "Host: dashboard.mulford.test" -H "Authorization: Bearer $budi" "$WK/v1/reports/visits" |
+	grep -q "OFFICE ONLY" || die "the worker's viewer did not read the office database"
+ok "Mulford's viewer reads it at Mulford's address, straight from the source"
+got=$(curl -s -X POST -H "Authorization: Bearer $madmin" "$API/v1/datasources/office/test")
+echo "$got" | grep -q '"ok":true' || die "Test on the platform: $got"
+ok "Test on the platform asks the worker: $got"
+curl -s -H "Authorization: Bearer $madmin" "$API/v1/reports/visits" | grep -q "OFFICE ONLY" ||
+	die "the platform could not read the office database through the worker"
+ok "the platform renders the report through the worker, with no way to open the database itself"
+
 say "Taking Mulford off the worker"
 curl -sf -X PUT -H "Authorization: Bearer $ops" "$API/v1/platform/workers/$id" \
 	-d '{"serves":[{"org":"impack","project":"main","host":"dashboard.impack.test"}]}' >/dev/null || die "edit"
@@ -200,5 +256,9 @@ for _ in $(seq 40); do [ -d "$work/worker/orgs/mulford" ] || break; sleep 0.5; d
 got=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: dashboard.mulford.test" "$WK/v1/health")
 [ "$got" = 404 ] || die "Mulford's address answered $got"
 ok "Mulford's copy, keys and secrets are deleted, and its address answers nothing"
+got=$(curl -s -X POST -H "Authorization: Bearer $madmin" "$API/v1/datasources/office/test")
+echo "$got" | grep -q 'worker \\"shared\\" does not serve mulford/main' ||
+	die "Test on the platform, with no worker serving Mulford: $got"
+ok "with no worker serving Mulford, Test on the platform says which worker to look at"
 
 say "All good"

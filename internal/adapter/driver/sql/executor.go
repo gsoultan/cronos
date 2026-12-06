@@ -56,14 +56,33 @@ func (e *Executor) Execute(ctx context.Context, p query.Plan) (run.Rows, error) 
 		// reporting whatever the driver says about it.
 		return nil, fmt.Errorf("sql: refusing to execute an uncompiled plan")
 	}
+	return e.run(ctx, p.SQL(), p.Args())
+}
 
+/*
+Relayed runs a statement the platform compiled, for a worker that reaches this
+database when the platform cannot.
+
+A string rather than a Plan, and the one place one is accepted: the statement
+was built by the platform's builder from a published dataset, row scope
+included, and reached this process over the worker's authenticated link to its
+own platform. It runs under exactly the limits a local Plan does.
+*/
+func (e *Executor) Relayed(ctx context.Context, statement string, args []any) (run.Rows, error) {
+	if statement == "" {
+		return nil, fmt.Errorf("sql: refusing to execute an empty relayed statement")
+	}
+	return e.run(ctx, statement, args)
+}
+
+func (e *Executor) run(ctx context.Context, statement string, args []any) (run.Rows, error) {
 	timeout := e.Timeout
 	if timeout <= 0 {
 		timeout = DefaultTimeout
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 
-	rows, err := e.db.QueryContext(ctx, p.SQL(), p.Args()...)
+	rows, err := e.db.QueryContext(ctx, statement, args...)
 	if err != nil {
 		cancel()
 		return nil, err

@@ -37,9 +37,13 @@ keeps it from being a trap: a deployment with three warehouses must not answer a
 dataset naming a fourth by quietly reading the development database instead.
 */
 func datasources(cfg config.Server, repo *file.Repository, secrets secret.Resolver,
-	log *slog.Logger) (*sources, func() error, error) {
+	log *slog.Logger, reach registry.Option) (*sources, func() error, error) {
 
-	reg, err := registry.New(repo.DataSources(), secrets, log)
+	var options []registry.Option
+	if reach != nil {
+		options = append(options, reach)
+	}
+	reg, err := registry.New(repo.DataSources(), secrets, log, options...)
 	if err != nil {
 		return nil, nil, err
 	}

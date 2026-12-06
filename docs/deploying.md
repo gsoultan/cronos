@@ -876,6 +876,7 @@ a worker that loses its key needs a new token
 | `CRONOS_WORKER_DIR` | The key, and one folder per organization. Default `/var/lib/cronos-worker`. |
 | `CRONOS_ADDR` | Where viewers reach it. Default `:8090`. |
 | `CRONOS_SYNC_EVERY` | How often it checks in. Default `30s`. |
+| `CRONOS_SECRETS_DIR` | Secrets kept on this worker alone, as `<org>/<project>/<name>` files. |
 | `CRONOS_PORTAL_DIR` | The portal to serve at its addresses. Default `/srv/portal`, which the image ships. |
 
 **An address belongs to one project.** The platform refuses to give an
@@ -901,6 +902,29 @@ organization's process is replaced by a new one that has loaded it, and the
 front door switches over when the new one answers ready, so viewers see no gap
 and keep their sessions. If the platform cannot be reached, a worker keeps
 serving the last copy it has.
+
+**A database only a worker can reach.** A source on Mulford's own network,
+which the platform cannot see, names the worker in that network:
+
+```yaml
+kind: DataSource
+metadata: {name: office}
+spec: {driver: postgres, dsn: "${secret:office_dsn}", worker: mulford-office}
+```
+
+Viewers at that worker's addresses are answered straight from the source. On
+the platform, Test, preview and every report reading it work too: the platform
+compiles the query as always, the worker collects it over the connection it
+already dials out on, runs it under the source's own timeout and row cap, and
+sends back the rows. No port is opened anywhere. The worker must serve the
+project, and a source reached this way cannot be joined with another source in
+one dataset. When the worker is offline or no longer serves the project, Test
+on the platform says so by name.
+
+The password can stay on the worker. Set the secret on the platform as usual,
+or leave it unset there and give the worker a file instead, at
+`$CRONOS_SECRETS_DIR/<org>/<project>/<name>`: each organization's process reads
+only its own projects' folder.
 
 **An address is for viewing.** People sign in there, open the reports and
 dashboards they were given, refresh, drill in and send themselves a copy, from

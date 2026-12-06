@@ -111,6 +111,8 @@ type runtime struct {
 	// while it runs — api.One's answer, set once the projects are assembled.
 	// Nil means the tenant it was loaded as.
 	serve func() (string, string)
+	// reach is how its sources reached through a worker are answered.
+	reach registry.Option
 }
 
 // serving is the tenancy this runtime answers for now.
@@ -161,7 +163,7 @@ func finish(ctx context.Context, cfg config.Server, rt *runtime,
 		}
 	}
 
-	engines, closeEngines, err := datasources(cfg, rt.repo, rt.vault, log)
+	engines, closeEngines, err := datasources(cfg, rt.repo, rt.vault, log, rt.reach)
 	if err != nil {
 		return fmt.Errorf("%s: %w", rt.tenant, err)
 	}

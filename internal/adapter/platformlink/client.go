@@ -99,6 +99,26 @@ func (c *Client) Snapshot(ctx context.Context, org, digest string) (worker.Snaps
 	return out, true, nil
 }
 
+// Jobs waits for the queries the platform has for this worker: the long poll
+// returns within half a minute, with none if there were none.
+func (c *Client) Jobs(ctx context.Context) ([]worker.Job, error) {
+	var out struct {
+		Jobs []worker.Job `json:"jobs"`
+	}
+	_, err := c.do(ctx, http.MethodGet, "/v1/worker/jobs", nil, nil, &out)
+	return out.Jobs, err
+}
+
+// Finish sends a job's answer.
+func (c *Client) Finish(ctx context.Context, id string, answer worker.Answer) error {
+	body, err := json.Marshal(answer)
+	if err != nil {
+		return err
+	}
+	_, err = c.do(ctx, http.MethodPost, "/v1/worker/jobs/"+url.PathEscape(id), body, nil, nil)
+	return err
+}
+
 func (c *Client) do(ctx context.Context, method, path string, body []byte,
 	hdr map[string]string, into any) (int, error) {
 
@@ -124,7 +144,7 @@ func (c *Client) do(ctx context.Context, method, path string, body []byte,
 
 func (c *Client) read(resp *http.Response, into any) error {
 	switch {
-	case resp.StatusCode == http.StatusNotModified:
+	case resp.StatusCode == http.StatusNotModified, into == nil:
 		return nil
 	case resp.StatusCode == http.StatusUnauthorized:
 		return ErrUnauthorised

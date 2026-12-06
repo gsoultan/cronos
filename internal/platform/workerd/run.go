@@ -15,6 +15,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"slices"
+	"sync"
 	"syscall"
 	"time"
 
@@ -30,7 +31,11 @@ type Worker struct {
 	log   *slog.Logger
 	front *front
 	orgs  map[string]*org
-	kids  map[string]*child
+	// kids is read by the relay as well as the loop, so it is guarded.
+	mu   sync.Mutex
+	kids map[string]*child
+	// name is what the platform calls this worker, from the last check-in.
+	name string
 }
 
 // Run enrolls if it must, then serves until SIGTERM or SIGINT.
@@ -59,6 +64,7 @@ func Run(cfg Config, log *slog.Logger) error {
 		}
 	}()
 	log.Info("worker listening", "addr", cfg.Addr, "platform", cfg.Platform, "build", build.Version())
+	go w.relay(ctx)
 	w.loop(ctx)
 
 	shutdown, cancel := context.WithTimeout(context.Background(), 20*time.Second)
@@ -92,6 +98,7 @@ func (w *Worker) sync(ctx context.Context) error {
 		return err
 	}
 	w.front.serve(me.Serves)
+	w.name = me.Name
 	served := orgsOf(me.Serves)
 	for _, name := range served {
 		if err := w.syncOrg(ctx, name); err != nil {
@@ -125,7 +132,7 @@ func (w *Worker) syncOrg(ctx context.Context, name string) error {
 			return err
 		}
 	}
-	if kid := w.kids[name]; kid == nil || kid.exited() || reload {
+	if kid := w.kid(name); kid == nil || kid.exited() || reload {
 		return w.restart(ctx, o)
 	}
 	return nil
@@ -140,15 +147,15 @@ func (w *Worker) restart(ctx context.Context, o *org) error {
 	if len(o.projects) == 0 {
 		return nil // nothing synced yet
 	}
-	next, err := startChild(ctx, w.cfg, o, w.log)
+	next, err := startChild(ctx, w.cfg, o, w.name, w.log)
 	if err != nil {
 		return err
 	}
 	w.front.route(o.name, next.addr)
-	if old := w.kids[o.name]; old != nil {
+	old := w.swap(o.name, next)
+	if old != nil {
 		go old.stop()
 	}
-	w.kids[o.name] = next
 	return nil
 }
 
@@ -159,7 +166,7 @@ off Mulford must not keep Mulford's data.
 */
 func (w *Worker) drop(name string) {
 	w.front.route(name, "")
-	if kid := w.kids[name]; kid != nil {
+	if kid := w.swap(name, nil); kid != nil {
 		kid.stop()
 	}
 	if o := w.orgs[name]; o != nil {
@@ -168,7 +175,6 @@ func (w *Worker) drop(name string) {
 			w.log.Error("could not delete an organization's copy", "org", name, "err", err)
 		}
 	}
-	delete(w.kids, name)
 	delete(w.orgs, name)
 	w.log.Info("organization no longer served; its copy is deleted", "org", name)
 }
@@ -198,7 +204,11 @@ func (w *Worker) reopen(ctx context.Context) error {
 }
 
 func (w *Worker) stopAll() {
-	for _, kid := range w.kids {
+	w.mu.Lock()
+	kids := w.kids
+	w.kids = map[string]*child{}
+	w.mu.Unlock()
+	for _, kid := range kids {
 		kid.stop()
 	}
 	for _, o := range w.orgs {
@@ -214,4 +224,25 @@ func orgsOf(serves []worker.Serve) []string {
 		}
 	}
 	return out
+}
+
+// kid is the organization's running process, or nil.
+func (w *Worker) kid(org string) *child {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.kids[org]
+}
+
+// swap makes next the organization's process, nil for none, and returns the
+// one it replaces.
+func (w *Worker) swap(org string, next *child) *child {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	old := w.kids[org]
+	if next == nil {
+		delete(w.kids, org)
+	} else {
+		w.kids[org] = next
+	}
+	return old
 }
