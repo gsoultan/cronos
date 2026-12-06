@@ -11,7 +11,7 @@ import (
 
 	"github.com/gsoultan/cronos/internal/core/definition"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
+	_ "github.com/gsoultan/caduceus/stdlib"
 	_ "modernc.org/sqlite"
 )
 
@@ -42,7 +42,7 @@ func TestAJoinAcrossTwoEngines(t *testing.T) {
 	ctx := context.Background()
 
 	// The customer list, in the CRM's database.
-	pg, err := sql.Open("pgx", dsn)
+	pg, err := sql.Open("caduceus", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func TestAFederationCannotWriteToWhatItMounted(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	pg, err := sql.Open("pgx", dsn)
+	pg, err := sql.Open("caduceus", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}

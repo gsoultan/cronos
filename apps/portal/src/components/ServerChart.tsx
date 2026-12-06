@@ -47,7 +47,8 @@ function adoptOnce() {
  * budget, and wrapping each one in a component per chart type would be a second
  * implementation to keep in step with the first — the thing this replaces.
  */
-export function ServerChart({ block, mapView, filter }: {
+export function ServerChart({ block, mapView, filter, rows }: {
+  rows?: DrawOptions['rows']
   block: Block
   mapView?: MapViewer
   filter?: DrawOptions['filter']
@@ -59,6 +60,8 @@ export function ServerChart({ block, mapView, filter }: {
   viewer.current = mapView
   const setter = useRef(filter)
   setter.current = filter
+  const reader = useRef(rows)
+  reader.current = rows
 
   useEffect(() => {
     adoptOnce()
@@ -70,7 +73,10 @@ export function ServerChart({ block, mapView, filter }: {
     const set: DrawOptions['filter'] = setter.current
       ? (name, value) => setter.current?.(name, value)
       : undefined
-    at.replaceChildren(drawBlock(block, { mapView: ask, filter: set }))
+    const read: DrawOptions['rows'] = reader.current
+      ? (q, signal) => reader.current ? reader.current(q, signal) : Promise.reject(new Error('gone'))
+      : undefined
+    at.replaceChildren(drawBlock(block, { mapView: ask, filter: set, rows: read }))
     // Replaced rather than appended on every render, and cleared on unmount:
     // a filter changes faster than anybody looks, and two charts stacked in
     // one cell is what appending gives.

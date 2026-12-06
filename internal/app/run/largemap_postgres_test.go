@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
+	_ "github.com/gsoultan/caduceus/stdlib"
 
 	yamlcodec "github.com/gsoultan/cronos/internal/adapter/codec/yaml"
 	sqldriver "github.com/gsoultan/cronos/internal/adapter/driver/sql"
@@ -33,7 +33,7 @@ func TestALargeMapOnPostgres(t *testing.T) {
 	if dsn == "" {
 		t.Skip("set CRONOS_POSTGRES_DSN — without it the large map's SQL is only proved on SQLite")
 	}
-	db, err := sql.Open("pgx", dsn)
+	db, err := sql.Open("caduceus", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func BenchmarkLargeMapOnPostgres(b *testing.B) {
 	if dsn == "" {
 		b.Skip("set CRONOS_POSTGRES_DSN")
 	}
-	db, err := sql.Open("pgx", dsn)
+	db, err := sql.Open("caduceus", dsn)
 	if err != nil {
 		b.Fatal(err)
 	}
