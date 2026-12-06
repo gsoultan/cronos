@@ -66,6 +66,12 @@ first at the top: a league table that shows who overtook whom. In the portal,
 the embed, the PDF and the builder, under Over time. The demo's sales
 performance report ranks its account managers month by month.
 
+**Quadrants on scatter and bubble charts.** `quadrants:` splits a plot into a
+two-by-two by a dashed line across each scale, at a figure the report gives or
+the dots' average, with the four boxes named in their corners. In the portal,
+the embed, the PDF and the builder ("Split into quadrants"). The demo's sales
+performance report plots its account managers' units against revenue.
+
 **Click a chart to filter the report.** In a browser, a click (or Enter) on
 a bar, slice, point, cell or band opens a small menu: "Filter to Mar 2026",
 "Filter to Europe". Picking one sets the report filter bound to that field, so

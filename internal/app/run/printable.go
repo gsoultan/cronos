@@ -444,6 +444,7 @@ func plot(c *document.Chart, b Block) {
 		})
 	}
 	c.Ticks, c.XTicks = ticksOf(b.YAxis), ticksOf(b.XAxis)
+	printQuadrants(c, b)
 }
 
 // pie draws each slice as a polygon, keys each with its value and share, and

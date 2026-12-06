@@ -57,6 +57,8 @@ type Block struct {
 	Points []Point `json:"points,omitempty"`
 	XAxis  *Axis   `json:"xAxis,omitempty"`
 	YAxis  *Axis   `json:"yAxis,omitempty"`
+	// Quadrants split a plot into four boxes, read against XAxis and YAxis.
+	Quadrants *Quadrants `json:"quadrants,omitempty"`
 	// Picks are the report filters a click on this chart sets, in a browser.
 	Picks []ChartPick `json:"picks,omitempty"`
 	// Map is every layer a map block draws.
