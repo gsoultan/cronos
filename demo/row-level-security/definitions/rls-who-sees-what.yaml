@@ -1,0 +1,129 @@
+apiVersion: cronos.dev/v1
+kind: Report
+metadata:
+  name: rls-who-sees-what
+  title: Who sees what
+  folder: Row-level security
+  description: One dashboard, a different company for each person who opens it. Sign in as Ana, Budi, Citra, Dewi, Eko, Fajar or Gita and compare.
+spec:
+  dataset: rls-expense-claims
+
+  # Filters narrow what the access rules already let through. They never
+  # widen it: picking Surabaya as Ana returns nothing, because Ana reads
+  # Jakarta only, whatever she asks for.
+  filters:
+    - name: location
+      label: Location
+      type: enum
+      values: [Jakarta, Surabaya, Singapore]
+      bind:
+        rls-expense-claims: location
+        rls-employees: location
+    - name: organization
+      label: Organization
+      type: enum
+      control: checkboxes
+      values: [Head office, Retail, Logistics]
+      bind:
+        rls-expense-claims: organization
+        rls-employees: organization
+
+  outputs:
+    - name: interactive
+      renderer: interactive
+      layout:
+        - kind: stat
+          label: People you can see
+          dataset: rls-employees
+          value: {field: employee_id, aggregate: count}
+        - kind: stat
+          label: Expense claims
+          value: {field: claim_id, aggregate: count}
+        - kind: stat
+          label: Claimed
+          value: {field: amount, aggregate: sum}
+        - kind: stat
+          label: Waiting for approval
+          filter: status = 'Pending'
+          value: {field: amount, aggregate: sum}
+
+        - kind: table
+          title: Your access rules
+          dataset: rls-my-access
+          columns: [viewer, rule_type, location, organization, department, position, note]
+
+        - kind: chart
+          chart: bar
+          title: Claimed by location and organization
+          stacked: true
+          x: {field: location}
+          series: {field: organization}
+          y: {field: amount, aggregate: sum}
+
+        - kind: chart
+          chart: column
+          title: Claims by month
+          stacked: true
+          x: {field: submitted_on, grain: month}
+          series: {field: category}
+          y: {field: amount, aggregate: sum}
+
+        - kind: pivot
+          title: Headcount by organization and department
+          dataset: rls-employees
+          value: {field: employee_id, aggregate: count}
+          pivot:
+            rows: {field: department}
+            columns: {field: organization}
+            shade: true
+
+        # The org chart as far as the viewer can see it. Somebody whose manager
+        # is out of reach becomes a root, so Dewi's tree starts at Dewi and
+        # Ana's at Ana.
+        - kind: chart
+          chart: tree
+          title: Who reports to whom
+          dataset: rls-employees
+          x: {field: employee}
+          series: {field: manager}
+          y: {field: employee_id, aggregate: count}
+
+        - kind: table
+          title: People
+          dataset: rls-employees
+          columns: [employee, position, manager, location, organization, department, hired_on]
+          sort:
+            - {field: location}
+            - {field: organization}
+            - {field: department}
+          pageSize: 25
+
+    - name: pdf
+      renderer: paginated
+      page: {size: a4, orientation: landscape, margins: 16mm}
+      layout:
+        - kind: stat
+          label: People you can see
+          dataset: rls-employees
+          value: {field: employee_id, aggregate: count}
+        - kind: stat
+          label: Claimed
+          value: {field: amount, aggregate: sum}
+        - kind: table
+          title: Your access rules
+          dataset: rls-my-access
+          columns: [viewer, rule_type, location, organization, department, position, note]
+        - kind: chart
+          chart: bar
+          title: Claimed by location and organization
+          stacked: true
+          x: {field: location}
+          series: {field: organization}
+          y: {field: amount, aggregate: sum}
+        - kind: pivot
+          title: Headcount by organization and department
+          dataset: rls-employees
+          value: {field: employee_id, aggregate: count}
+          pivot:
+            rows: {field: department}
+            columns: {field: organization}

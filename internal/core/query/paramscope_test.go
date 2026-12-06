@@ -99,7 +99,7 @@ func TestAStoredParamOnlyScopeMatchesNoRows(t *testing.T) {
 		return
 	}
 
-	if strings.Contains(plan.SQL(), "FALSE") {
+	if strings.Contains(plan.SQL(), "(1 = 0)") {
 		return // fail-closed, which is the point
 	}
 	for _, arg := range plan.Args() {

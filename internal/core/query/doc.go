@@ -22,7 +22,7 @@
 // query without having gone through the wrapper — the guarantee is in the
 // type, not in a reviewer remembering to check.
 //
-// When a scope value is missing the predicate becomes FALSE. See scope.go for
+// When a scope value is missing the predicate becomes 1 = 0. See scope.go for
 // why that rather than a NULL comparison, and docs/tenancy.md for why not an
 // error.
 package query

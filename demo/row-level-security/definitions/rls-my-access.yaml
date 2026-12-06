@@ -1,0 +1,43 @@
+apiVersion: cronos.dev/v1
+kind: Dataset
+metadata:
+  name: rls-my-access
+  title: My access rules (row-level security)
+  description: The rules that decide what the viewer reads, so the dashboard can say why it shows what it shows.
+spec:
+  sources:
+    - ref: rls
+
+  # Names rather than codes, and * read as "Any", because this table is the
+  # dashboard explaining itself to the person reading it. CASE and LEFT JOIN
+  # rather than anything newer, so it runs on every database the sample does.
+  query: |
+    SELECT r.id AS rule_id,
+           r.viewer AS viewer,
+           r.rule_type AS rule_type,
+           CASE WHEN r.location_id = '*' THEN 'Any' ELSE COALESCE(l.name, '') END AS location,
+           CASE WHEN r.org_id = '*' THEN 'Any' ELSE COALESCE(o.name, '') END AS organization,
+           CASE WHEN r.department_id = '*' THEN 'Any' ELSE COALESCE(d.name, '') END AS department,
+           COALESCE(p.title, '') AS position,
+           r.note AS note
+    FROM rls_access_rules r
+    LEFT JOIN rls_locations l     ON l.id = r.location_id
+    LEFT JOIN rls_organizations o ON o.id = r.org_id
+    LEFT JOIN rls_departments d   ON d.id = r.department_id
+    LEFT JOIN rls_positions p     ON p.id = r.position_id
+
+  fields:
+    - {name: rule_id,       type: string, role: dimension, hidden: true}
+    - {name: viewer,        type: string, role: dimension, label: Viewer}
+    - {name: rule_type,     type: string, role: dimension, label: Rule}
+    - {name: location,      type: string, role: dimension, label: Location}
+    - {name: organization,  type: string, role: dimension, label: Organization}
+    - {name: department,    type: string, role: dimension, label: Department}
+    - {name: position,      type: string, role: dimension, label: Position and below}
+    - {name: note,          type: string, role: dimension, label: What it means}
+
+  # The rules table is itself row-scoped: a viewer reads their own rules and
+  # nobody else's. An editor or an administrator, who is exempt, reads all of
+  # them — which is the list to check before confining anybody.
+  rowLevelSecurity:
+    - predicate: cronos_rows.viewer = {{ .scope.viewer }}
