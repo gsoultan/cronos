@@ -46,7 +46,7 @@ func Run(cfg Config, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	w := &Worker{cfg: cfg, link: link.WithKey(k), log: log, front: newFront(),
+	w := &Worker{cfg: cfg, link: link.WithKey(k), log: log, front: newFront(portal(cfg.Portal)),
 		orgs: map[string]*org{}, kids: map[string]*child{}}
 	if err := w.reopen(ctx); err != nil {
 		return err

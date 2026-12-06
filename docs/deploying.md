@@ -876,6 +876,7 @@ a worker that loses its key needs a new token
 | `CRONOS_WORKER_DIR` | The key, and one folder per organization. Default `/var/lib/cronos-worker`. |
 | `CRONOS_ADDR` | Where viewers reach it. Default `:8090`. |
 | `CRONOS_SYNC_EVERY` | How often it checks in. Default `30s`. |
+| `CRONOS_PORTAL_DIR` | The portal to serve at its addresses. Default `/srv/portal`, which the image ships. |
 
 **An address belongs to one project.** The platform refuses to give an
 address that answers for Impack to Mulford on any worker. Two workers may share
@@ -900,6 +901,18 @@ organization's process is replaced by a new one that has loaded it, and the
 front door switches over when the new one answers ready, so viewers see no gap
 and keep their sessions. If the platform cannot be reached, a worker keeps
 serving the last copy it has.
+
+**An address is for viewing.** People sign in there, open the reports and
+dashboards they were given, refresh, drill in and send themselves a copy, from
+a browser or from an app calling the same API. Building reports, connecting
+sources, managing people, sharing and setting secrets are done on the platform,
+and a worker refuses them with 403: its copy is replaced by the next sync, so a
+change made there would be lost. Platform owners and administrators manage
+everything from the platform's own pages, never from an address.
+
+A browser opening an address gets the portal the image ships (`/srv/portal`,
+or `CRONOS_PORTAL_DIR`), told as it is served that the API is at the same
+address and that it is a viewer's.
 
 `scripts/live-worker.sh` runs all of this against real binaries.
 
