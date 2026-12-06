@@ -169,7 +169,7 @@ func finish(ctx context.Context, cfg config.Server, rt *runtime,
 	rt.project = &api.Project{
 		Reports: rt.repo,
 		// The project's own tile keys, through the deployment's sessions.
-		Runner:      run.New(rt.repo, engines).WithBasemaps(maps.For(rt.tenant.String(), rt.vault)),
+		Runner:      run.New(rt.repo, engines).WithBasemaps(maps.For(rt.tenant.String(), rt.vault)).WithSharing(),
 		Definitions: rt.repo,
 		Probes:      engines.probes(),
 	}

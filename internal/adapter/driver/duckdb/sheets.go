@@ -56,12 +56,16 @@ func (f *Federation) MountSheet(ctx context.Context, name string, r SheetReader,
 	return nil
 }
 
+// Sheets says whether the federation holds a spreadsheet, and so has anything
+// for Fresh to do.
+func (f *Federation) Sheets() bool { return len(f.sheets) > 0 }
+
 /*
 Fresh reads again every spreadsheet whose copy is older than its refresh.
 
-Called before a report runs rather than on a timer: a federation nobody is
-reading spends no quota, and the first report after a quiet hour reads the
-sheet as it is now rather than as a timer last saw it.
+Called before a report runs, so the first report after a quiet hour reads the
+sheet as it is now; and by the registry's sweep, so a sheet somebody edits
+reaches the reports that read it without waiting for one of them to run.
 
 A sheet that cannot be read keeps its last copy and is asked again in a
 minute; the error says which, wrapped in ErrStale, for the caller to log.

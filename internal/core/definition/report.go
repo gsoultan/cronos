@@ -21,6 +21,9 @@ type Report struct {
 	Params  map[string]ParamOverride `json:"params,omitempty" yaml:"params,omitempty"`
 	Filters []Filter                 `json:"filters,omitempty" yaml:"filters,omitempty"`
 	Outputs []Output                 `json:"outputs" yaml:"outputs"`
+	// Live is how often a view left open runs the report again and redraws,
+	// as "30s" or "2m"; DefaultLive when unset. See LiveEvery.
+	Live Duration `json:"live,omitempty" yaml:"live,omitempty"`
 }
 
 // Output returns the named profile.
