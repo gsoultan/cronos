@@ -1,0 +1,62 @@
+apiVersion: cronos.dev/v1
+kind: Dataset
+metadata:
+  name: rls-expense-claims
+  title: Expense claims (row-level security)
+  description: Every expense claim filed in 2026 — narrowed to the claims of the people the viewer's access rules reach.
+spec:
+  sources:
+    - ref: rls
+
+  query: |
+    SELECT x.id           AS claim_id,
+           x.employee_id  AS employee_id,
+           e.name         AS employee,
+           l.name         AS location,
+           o.name         AS organization,
+           d.name         AS department,
+           x.submitted_on AS submitted_on,
+           x.category     AS category,
+           x.status       AS status,
+           x.amount       AS amount
+    FROM rls_expense_claims x
+    JOIN rls_employees e     ON e.id = x.employee_id
+    JOIN rls_locations l     ON l.id = e.location_id
+    JOIN rls_organizations o ON o.id = e.org_id
+    JOIN rls_departments d   ON d.id = e.department_id
+
+  fields:
+    - {name: claim_id,     type: string,  role: dimension, label: Claim}
+    - {name: employee_id,  type: string,  role: dimension, hidden: true}
+    - {name: employee,     type: string,  role: dimension, label: Employee}
+    - {name: location,     type: string,  role: dimension, label: Location}
+    - {name: organization, type: string,  role: dimension, label: Organization}
+    - {name: department,   type: string,  role: dimension, label: Department}
+    - {name: submitted_on, type: date,    role: dimension, label: Submitted}
+    - {name: category,     type: string,  role: dimension, label: Category}
+    - {name: status,       type: string,  role: dimension, label: Status}
+    - {name: amount,       type: decimal, role: measure, aggregate: sum, label: Amount, format: currency, currency: USD}
+
+  # The same rule as rls-employees, word for word: a claim is visible when
+  # the person who filed it is. Written out rather than referenced, because a
+  # dataset's row scope is the one thing a reviewer should be able to read
+  # without opening a second file.
+  rowLevelSecurity:
+    - predicate: |
+        cronos_rows.employee_id IN (
+          SELECT e.id
+          FROM rls_employees e, rls_access_rules r
+          WHERE r.viewer = {{ .scope.viewer }}
+            AND r.rule_type = 'unit'
+            AND (r.location_id   = '*' OR r.location_id   = e.location_id)
+            AND (r.org_id        = '*' OR r.org_id        = e.org_id)
+            AND (r.department_id = '*' OR r.department_id = e.department_id)
+        )
+        OR cronos_rows.employee_id IN (
+          SELECT e.id
+          FROM rls_employees e, rls_position_tree t, rls_access_rules r
+          WHERE r.viewer = {{ .scope.viewer }}
+            AND r.rule_type = 'team'
+            AND t.ancestor_id = r.position_id
+            AND e.position_id = t.descendant_id
+        )

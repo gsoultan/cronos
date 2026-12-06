@@ -1,0 +1,73 @@
+apiVersion: cronos.dev/v1
+kind: Dataset
+metadata:
+  name: rls-employees
+  title: Employees (row-level security)
+  description: Everyone at the sample company, with where they sit — narrowed to the people the viewer's access rules reach.
+spec:
+  sources:
+    - ref: rls
+
+  # Every column is named with AS, even where the name would not change:
+  # ClickHouse keeps the table alias in an unaliased column's name, so
+  # `e.hired_on` is not `hired_on` to the query cronos wraps around this one.
+  query: |
+    SELECT e.id          AS employee_id,
+           e.name        AS employee,
+           p.title       AS position,
+           m.name        AS manager,
+           l.name        AS location,
+           o.name        AS organization,
+           d.name        AS department,
+           e.hired_on    AS hired_on,
+           e.salary      AS salary
+    FROM rls_employees e
+    JOIN rls_positions p     ON p.id = e.position_id
+    JOIN rls_locations l     ON l.id = e.location_id
+    JOIN rls_organizations o ON o.id = e.org_id
+    JOIN rls_departments d   ON d.id = e.department_id
+    LEFT JOIN rls_employees m ON m.position_id = p.parent_id
+
+  fields:
+    - {name: employee_id,  type: string,  role: dimension, label: Employee ID}
+    - {name: employee,     type: string,  role: dimension, label: Employee}
+    - {name: position,     type: string,  role: dimension, label: Position}
+    - {name: manager,      type: string,  role: dimension, label: Reports to}
+    - {name: location,     type: string,  role: dimension, label: Location}
+    - {name: organization, type: string,  role: dimension, label: Organization}
+    - {name: department,   type: string,  role: dimension, label: Department}
+    - {name: hired_on,     type: date,    role: dimension, label: Hired}
+    - {name: salary,       type: decimal, role: measure, aggregate: sum, label: Monthly salary, format: currency, currency: USD}
+
+  # Who reads which employee is data, not YAML: rls_access_rules holds a row
+  # per rule, and the viewer's scope only says whose rules to apply. Adding a
+  # person, moving one to another department or promoting one is an UPDATE,
+  # never a new version of this dataset.
+  #
+  # Two kinds of rule, either of which lets a row through:
+  #   unit — a location, an organization and a department, * meaning any.
+  #   team — a position: that seat and every seat under it, through the
+  #          closure table rls_position_tree.
+  #
+  # A viewer with no rules matches neither and reads nothing. A viewer whose
+  # scope has no `viewer` at all is not compared with anything: cronos replaces
+  # the predicate with FALSE before it runs — see docs/tenancy.md.
+  rowLevelSecurity:
+    - predicate: |
+        cronos_rows.employee_id IN (
+          SELECT e.id
+          FROM rls_employees e, rls_access_rules r
+          WHERE r.viewer = {{ .scope.viewer }}
+            AND r.rule_type = 'unit'
+            AND (r.location_id   = '*' OR r.location_id   = e.location_id)
+            AND (r.org_id        = '*' OR r.org_id        = e.org_id)
+            AND (r.department_id = '*' OR r.department_id = e.department_id)
+        )
+        OR cronos_rows.employee_id IN (
+          SELECT e.id
+          FROM rls_employees e, rls_position_tree t, rls_access_rules r
+          WHERE r.viewer = {{ .scope.viewer }}
+            AND r.rule_type = 'team'
+            AND t.ancestor_id = r.position_id
+            AND e.position_id = t.descendant_id
+        )

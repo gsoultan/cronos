@@ -313,11 +313,14 @@ is never dropped, and never treated as "no constraint". The alternative — an
 absent scope meaning unrestricted — turns one missing token claim into a full
 table disclosure.
 
-"Matches nothing" is the literal `FALSE`, replacing the whole predicate — not a
-comparison against a null. `customer_id = NULL` happens to return no rows, but
-that is a property of the comparison the *author* chose: wrap the same hole in
-`COALESCE`, or write `NOT IN`, and the null stops being safe. Replacing the
-predicate cannot be written around.
+"Matches nothing" is `1 = 0`, a condition that is always false, replacing the
+whole predicate — not a comparison against a null. `customer_id = NULL` happens
+to return no rows, but that is a property of the comparison the *author* chose:
+wrap the same hole in `COALESCE`, or write `NOT IN`, and the null stops being
+safe. Replacing the
+predicate cannot be written around. (It was the literal `FALSE` until SQL
+Server, which has no boolean literal, failed the statement instead of returning
+nothing.)
 
 **`.scope` may only appear in `rowLevelSecurity`.** A `{{ .scope.x }}` in the
 dataset's own `query:` is rejected on save and at compile. It reads as a
