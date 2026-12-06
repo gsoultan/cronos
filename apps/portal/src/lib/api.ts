@@ -1,4 +1,4 @@
-import type { Block, GeoMap, MapViewAsk } from '@cronos/charts'
+import type { Block, GeoMap, MapViewAsk, MarkRows, RowsAsk } from '@cronos/charts'
 import type { SecretList } from './types'
 /**
  * The cronos API, as the portal sees it.
@@ -574,11 +574,11 @@ export function explainReport(name: string, body: {
  * A large map comes back as it opens, and is not refined as it is zoomed — a
  * draft has no name to ask for a view of.
  */
-export function previewReport(yaml: string, signal?: AbortSignal) {
+export function previewReport(yaml: string, signal?: AbortSignal, filters?: RunFilters) {
   return call<ReportView>('/v1/preview', {
     method: 'POST',
     signal,
-    body: JSON.stringify({ report: yaml }),
+    body: JSON.stringify({ report: yaml, filters }),
   })
 }
 
@@ -590,6 +590,19 @@ export function previewReport(yaml: string, signal?: AbortSignal) {
  */
 export function mapView(name: string, ask: MapViewAsk, filters: RunFilters, signal: AbortSignal) {
   return call<GeoMap>(`/v1/reports/${encodeURIComponent(name)}/map`, {
+    method: 'POST',
+    signal,
+    body: JSON.stringify({ ...ask, filters }),
+  })
+}
+
+/**
+ * The rows behind a chart's mark — see RowsAsk in @cronos/charts — under the
+ * filters the report was rendered with, which go again for the reason a map's
+ * view sends them.
+ */
+export function markRows(name: string, ask: RowsAsk, filters: RunFilters, signal: AbortSignal) {
+  return call<MarkRows>(`/v1/reports/${encodeURIComponent(name)}/rows`, {
     method: 'POST',
     signal,
     body: JSON.stringify({ ...ask, filters }),
