@@ -9,8 +9,6 @@ import { CronosReport } from '@cronos/react'
 const CRONOS_URL: string = import.meta.env.VITE_CRONOS_URL ?? 'http://localhost:8787'
 
 interface Session { user: string | null; users: string[] }
-interface Issued { token: string; expiresAt: number }
-
 const post = (path: string, body: unknown = {}) =>
   fetch(path, {
     method: 'POST',
@@ -18,39 +16,9 @@ const post = (path: string, body: unknown = {}) =>
     body: JSON.stringify(body),
   }).then((res) => res.json())
 
-/*
- * The token, from our own backend, renewed before it runs out.
- *
- * The backend knows who is signed in and signs the scope; this hook only
- * carries the result. Tokens are short-lived on purpose, so a tab left open
- * asks for the next one at four fifths of the way through each.
- */
-function useReportToken(user: string | null): string | null {
-  const [issued, setIssued] = useState<Issued | null>(null)
-
-  useEffect(() => {
-    if (!user) return setIssued(null)
-    let live = true
-    let timer: ReturnType<typeof setTimeout>
-
-    const renew = async () => {
-      const next = (await post('/api/report-token')) as Issued
-      if (!live || !next.token) return
-      setIssued(next)
-      timer = setTimeout(renew, Math.max(30_000, (next.expiresAt - Date.now()) * 0.8))
-    }
-    void renew()
-
-    return () => { live = false; clearTimeout(timer) }
-  }, [user])
-
-  return user ? issued?.token ?? null : null
-}
-
 export function App() {
   const [session, setSession] = useState<Session>({ user: null, users: [] })
   const [problem, setProblem] = useState<string | null>(null)
-  const token = useReportToken(session.user)
 
   const refresh = useCallback(async () => {
     setProblem(null)
@@ -82,10 +50,15 @@ export function App() {
       <main data-testid="stage">
         {!session.user && <p className="notice" data-testid="notice">Sign in to see your billing summary.</p>}
         {problem && <p className="notice" data-testid="notice">{problem}</p>}
-        {token && (
+        {session.user && (
           <CronosReport
+            /* A new person is a new token: keyed, so nothing of the last
+               one's survives the switch. */
+            key={session.user}
             endpoint={CRONOS_URL}
-            token={token}
+            /* Our own backend signs it for whoever is signed in; the
+               component asks for one and renews it before it runs out. */
+            tokenProvider={() => post('/api/report-token')}
             report="billing-summary"
             /* The message is written for a person: an expired link, a report
                that is gone, a server that could not be reached. */
