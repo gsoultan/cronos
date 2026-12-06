@@ -8,12 +8,37 @@ CronosReport(
   endpoint: Uri.parse('https://reports.acme.com'),
   report: 'billing-summary',
   tokenProvider: () => api.reportToken(),
+  renderer: CronosRenderer.auto, // the default; or .native, .web
 )
 ```
 
-Charts, maps, filters and drill-down all behave as they do on the web. The
-widget gets a new token before the old one runs out, and it shows loading and
-error states in your app's theme.
+The widget gets a new token before the old one runs out, and it shows loading
+and error states in your app's theme.
+
+## Native, web or auto
+
+You choose how each report is drawn with `renderer:`. Your backend and your
+token code are the same either way.
+
+| | `CronosRenderer.native` | `CronosRenderer.web` | `CronosRenderer.auto` (default) |
+| :--- | :--- | :--- | :--- |
+| Drawn by | Flutter | The web element in a WebView | Native when it can, web otherwise |
+| Looks like | Your app: its theme, fonts and dark mode | The web report, exactly | Either |
+| Draws | Stat tiles, text, tables, and bar, column, line, area, pie and donut charts | Every block, maps included | Every block |
+| A chart it can't draw | Shows a notice in its place | — | Opens the report on the web instead |
+| Tap a chart | Filter to it, or show its rows, in a bottom sheet | The same, in the web element | Either |
+| Filters | Chips, plus a filter sheet | The web filter bar | Either |
+| Needs | Nothing extra | `webview_flutter` (Android, iOS, macOS) | Both |
+
+Pick **auto** unless you have a reason not to. Use **native** when a report is
+built from the chart types above and you want it to look like the rest of your
+app. Use **web** for maps and the more specialised charts (waterfall, sankey,
+timeline and so on), or when it has to match the web exactly.
+
+Native mode is strict about what it draws. A chart with something it doesn't
+draw yet, such as a forecast, a reference line or values below zero, counts as
+one it can't draw, so `auto` never shows a chart with a piece missing. To see
+which renderer `auto` picked, pass `onRenderer: (r) => …`.
 
 ## Integrate it in four steps
 
@@ -81,16 +106,27 @@ CronosReport(
 | Open the report already filtered | `filters: {'region': CronosFilter('in', ['Europe'])}` |
 | Drive filters from your own controls | `showFilterBar: false` and a `CronosController`, then `controller.setFilters({...})` |
 | Know when a reader clicks a chart to filter | `onFilter: (e) => …`, where `e.name`, `e.value` and `e.filters` are what is set now |
+| Match your brand's chart colours (native) | `palette: CronosPalette(series: [...])` |
 | Reload, for example on pull-to-refresh | `controller.reload()` (it fetches a fresh token too) |
 | React to a failure | `onError: (e) => …`, where `e.fromServer` is false when your token provider failed |
 | Use your own loading or error screen | `loadingBuilder:` and `errorBuilder: (context, error, retry) => …` |
 | Open links from inside a report (map credits) | `onOpenLink: (uri) => launchUrl(uri)` |
+
+In native mode the report has pull-to-refresh built in when it fills a
+bounded height.
 
 **Sizing.** If you give the widget a bounded height (inside `Expanded`, or a
 `SizedBox`), it fills that height and scrolls inside. In a `ListView` or other
 unbounded parent, it grows to the report's own height.
 
 ## How it works
+
+**Native.** The widget asks cronos for the report's data with the token
+(`POST /v1/embed/reports/{name}`, the same route the web element uses) and
+draws it with Flutter. Rows behind a mark come from `…/rows`. A native app
+sends no Origin header, so no CORS entry is involved.
+
+**Web.**
 
 ```
   your app                         your backend                cronos
@@ -127,6 +163,12 @@ use `localhost`.
 ## Checks
 
 - `flutter test`: the bridge protocol, token renewal and how events are read.
-- `scripts/live-flutter.sh`: the package's session against a real cronosd. It
-  opens the report, renews the token on its own, sets filters, and reports a
-  refused token.
+  It also covers which blocks draw natively (held to payloads a real cronosd
+  served, in `test/fixtures`), what a tap filters to, and the native widget
+  itself.
+- `scripts/live-flutter.sh`: both renderers against a real cronosd. The web
+  session opens the report, renews its token and sets filters. The native
+  client fetches the report, checks the choice `auto` makes, filters by a
+  tapped month, and loads the rows behind a bar.
+- `SHOTS=/tmp/shots flutter test test/screenshot_test.dart`: phone-sized
+  pictures of the native renderer.

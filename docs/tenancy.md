@@ -79,22 +79,49 @@ not asking the database who you are on every request.
 ### Entering a project
 
 `POST /v1/auth/project` with `{"project": "ops"}` returns a new session naming
-that project. Only an org `owner` or `admin` may call it, and only for a
-project in their own organization — which comes from their token and never from
-the body.
+that project. Add `"org": "globex"` to enter a project in another organization;
+left out, it is the session's own. Two ways in, and they grant different things:
 
-The check is `CanAdminOrg`, deliberately, and this is the one place where using
-the obvious permission would be wrong: `CanAdminProject` is true for an org
-admin *and* for every project admin, because `effective` promotes the first
-into the second. Checking it would let every project administrator in the
-deployment walk into every other project of their organization.
+- **A membership.** Somebody who belongs to the project enters it with the role
+  that membership gives them, read on this request — never the role of the
+  session they are leaving.
+- **An org `owner` or `admin`** enters any project in *that* organization with
+  no project role at all. Everything they may do there comes from the org role,
+  so revoking it takes this away too rather than leaving a project grant behind.
 
-The new session carries no project role at all. Everything the holder may do
-there comes from the org role, so revoking that takes this away too rather than
-leaving a project grant behind.
+The org role checked is the one held in the organization being entered, read
+from `cronos_org_roles` for that organization. The owner of one tenant is
+nobody in the next: a role at home never travels with a session into another
+organization, and the session minted there carries only what is held there.
+
+The check is the org role, deliberately, and not `CanAdminProject`, which is
+true for an org admin *and* for every project admin because `effective`
+promotes the first into the second. Checking it would let every project
+administrator in the deployment walk into every other project of their
+organization.
+
+A project somebody cannot enter and one that does not exist are both 404, in
+their own organization and in any other, so asking is no way to enumerate
+either.
+
+`GET /v1/auth/project?org=globex` lists what the POST would admit there: their
+memberships, plus every project for an owner or admin. An organization they
+hold nothing in answers an empty list, the same as one that does not exist.
 
 An org `member` with no project membership sees an empty project list. That is
 correct, not a bug.
+
+### Belonging to several organizations
+
+`GET /v1/auth/orgs` lists every organization the account may enter — each one
+it holds a membership or an org role in, and the session's own — with the role
+held there (`member` where it holds no org role) and how many projects it could
+open. It is what the portal's organization switcher draws. It names nothing the
+account is not in; a platform administrator is no exception.
+
+Picking another organization does not pick a project for them. The portal shows
+that organization's projects and they choose one, because the active context is
+never inferred (below).
 
 ## The active context is explicit, never inferred
 
