@@ -31,7 +31,7 @@ func TestAnAreaOnPostgres(t *testing.T) {
 	if dsn == "" {
 		t.Skip("set CRONOS_POSTGRES_DSN — without it an area is only proved on SQLite")
 	}
-	db, err := sql.Open("pgx", dsn)
+	db, err := sql.Open("caduceus", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/gsoultan/cronos/internal/adapter/driver/registry"
 )
 
 /*
@@ -18,9 +20,10 @@ connect" is the same three words for all three. That is the right call and it
 rests on something nobody here controls — whether the driver quotes the DSN it
 was given back at you.
 
-Today all three redact or omit it: pgx prints `postgres://user:xxxxxx@host`,
-go-mssqldb names the host and not the string, sqlite has nothing to say. None
-of that is promised by any of them. A dependency bump that starts echoing the
+Every source driver is caduceus now, where caduceus speaks the database, and
+its documentation says a connection string that does not parse is never quoted
+and a failed connect names host, port, user and database but never the
+password. sqlite has nothing to say. A promise in a README is still not a test. A dependency bump that starts echoing the
 connection string turns an endpoint an editor can call into a way to read the
 warehouse password out of a project they can already edit — and every existing
 test would still pass, because the endpoint's behaviour would not have changed
@@ -42,21 +45,33 @@ func TestNoDriverPutsThePasswordInItsError(t *testing.T) {
 		dsn    string
 	}{
 		// Refused: the connection is attempted and fails.
-		{"postgres, refused", "pgx",
+		{"postgres, refused", "postgres",
 			"postgres://cronos:" + pw + "@127.0.0.1:1/cronos?sslmode=disable"},
+		{"mysql, refused", "mysql",
+			"mysql://cronos:" + pw + "@127.0.0.1:1/cronos?tls=disable"},
+		{"mysql dsn form, refused", "mysql",
+			"cronos:" + pw + "@tcp(127.0.0.1:1)/cronos"},
 		{"sqlserver, refused", "sqlserver",
 			"sqlserver://cronos:" + pw + "@127.0.0.1:1?database=cronos"},
 
 		// Unparseable: the driver never gets as far as a socket, and has the
 		// whole string in hand at the moment it gives up.
-		{"postgres, bad port", "pgx",
+		{"postgres, bad port", "postgres",
 			"postgres://cronos:" + pw + "@127.0.0.1:notaport/cronos"},
-		{"postgres, bad option", "pgx",
+		{"postgres, bad option", "postgres",
 			"postgres://cronos:" + pw + "@127.0.0.1:5432/c?sslmode=nonsense"},
+		{"mysql, bad port", "mysql",
+			"mysql://cronos:" + pw + "@127.0.0.1:notaport/c"},
+		{"mysql, bad option", "mysql",
+			"mysql://cronos:" + pw + "@127.0.0.1:3306/c?tls=nonsense"},
+		{"mysql dsn form, bad port", "mysql",
+			"cronos:" + pw + "@tcp(127.0.0.1:notaport)/c"},
 		{"sqlserver, bad port", "sqlserver",
 			"sqlserver://cronos:" + pw + "@127.0.0.1:notaport?database=c"},
 		{"sqlserver, bad option", "sqlserver",
-			"sqlserver://cronos:" + pw + "@127.0.0.1:1?dial+timeout=nope"},
+			"sqlserver://cronos:" + pw + "@127.0.0.1:1?encrypt=nonsense"},
+		{"sqlserver ado form, bad port", "sqlserver",
+			"server=127.0.0.1,notaport;user id=cronos;password=" + pw},
 
 		// sqlite takes its settings in the string too.
 		{"sqlite, unopenable", "sqlite",
@@ -66,9 +81,8 @@ func TestNoDriverPutsThePasswordInItsError(t *testing.T) {
 			t.Parallel()
 
 			// Open and Ping both, because which one refuses varies by driver:
-			// pgx defers parsing to the first connection, go-mssqldb does it
-			// in Open. Whichever speaks, it is the sentence the browser gets.
-			db, err := sql.Open(c.driver, c.dsn)
+			// some parse in Open, others not until the first connection. Whichever speaks, it is the sentence the browser gets.
+			db, err := sql.Open(registry.SQLDriver(c.driver), c.dsn)
 			if err != nil {
 				assertQuiet(t, "Open", err, pw)
 				return
