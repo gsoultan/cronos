@@ -19,6 +19,7 @@ import (
 // must be told cannot forget.
 type Store interface {
 	PlanStore
+	AppliedStore
 	// SaveWorkload adds rollups to whatever is stored under their keys and
 	// records statements not seen before.
 	SaveWorkload(ctx context.Context, rollups []workload.Rollup, statements []workload.Statement) error

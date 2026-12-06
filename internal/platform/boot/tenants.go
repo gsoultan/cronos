@@ -118,6 +118,10 @@ type runtime struct {
 	// locate names the database behind one of the project's sources, for
 	// combining advice across projects that read it. Nil without a recorder.
 	locate func(source string) string
+	// mayChange and change run a recommended fix on one of the project's
+	// sources, where its definition allows it. Nil without a recorder.
+	mayChange func(source string) bool
+	change    func(ctx context.Context, source, statement string) error
 }
 
 // serving is the tenancy this runtime answers for now.
@@ -174,7 +178,7 @@ func finish(ctx context.Context, cfg config.Server, rt *runtime,
 	}
 	if rt.recorder != nil {
 		engines.timeInto(rt.recorder, rt.serving, cfg.Driver, cfg.DSN)
-		rt.locate = engines.location
+		rt.locate, rt.mayChange, rt.change = engines.location, engines.mayChange, engines.change
 	}
 
 	rt.project = &api.Project{

@@ -47,9 +47,12 @@ A full queue drops the job: it will be offered again the next time the query
 is slow.
 */
 type Inspections struct {
-	slow    time.Duration
-	mu      sync.Mutex
-	seen    map[string]time.Time
+	slow time.Duration
+	mu   sync.Mutex
+	seen map[string]time.Time
+	// again is statements whose plan is read on their next run, however
+	// quick: a fix was just made for them, and a quick run is the point.
+	again   map[string]bool
 	queue   chan job
 	dropped atomic.Int64
 
@@ -61,18 +64,18 @@ type Inspections struct {
 // NewInspections reads plans slower than slow into store. Zero or less
 // turns inspection off.
 func NewInspections(store PlanStore, slow time.Duration, log *slog.Logger) *Inspections {
-	return &Inspections{slow: slow, seen: map[string]time.Time{}, queue: make(chan job, Queue),
+	return &Inspections{slow: slow, seen: map[string]time.Time{}, again: map[string]bool{}, queue: make(chan job, Queue),
 		store: store, log: log, now: time.Now}
 }
 
 // Offer queues s for inspection if it was slow and its statement has not been
 // read lately. Never blocks.
 func (i *Inspections) Offer(s workload.Sample, p query.Plan, in Inspector) {
-	if !i.worth(s) || in == nil || p.Empty() {
+	if in == nil || p.Empty() || (s.Failed && !s.TimedOut) {
 		return
 	}
-	key := s.Org + "\x00" + s.Project + "\x00" + s.Source + "\x00" + workload.Fingerprint(s.Statement)
-	if !i.claim(key) {
+	key := inspectionKey(s.Org, s.Project, s.Source, workload.Fingerprint(s.Statement))
+	if !i.takeAgain(key) && (!i.worth(s) || !i.claim(key)) {
 		return
 	}
 	select {
@@ -81,6 +84,36 @@ func (i *Inspections) Offer(s workload.Sample, p query.Plan, in Inspector) {
 		i.dropped.Add(1)
 		i.release(key)
 	}
+}
+
+func inspectionKey(org, project, source, fingerprint string) string {
+	return org + "\x00" + project + "\x00" + source + "\x00" + fingerprint
+}
+
+// Again has a statement's plan read on its next run, slow or not and however
+// lately it was read: a fix was made for it, and the plan after is the proof.
+func (i *Inspections) Again(org, project, source, fingerprint string) {
+	if i.slow <= 0 {
+		return
+	}
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if len(i.again) >= MaxSeen {
+		clear(i.again)
+	}
+	i.again[inspectionKey(org, project, source, fingerprint)] = true
+}
+
+// takeAgain says key was asked for again, and claims it if so.
+func (i *Inspections) takeAgain(key string) bool {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if !i.again[key] {
+		return false
+	}
+	delete(i.again, key)
+	i.seen[key] = i.now()
+	return true
 }
 
 // worth says a sample is slow enough to look at: past the threshold, timed

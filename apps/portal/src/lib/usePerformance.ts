@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { call, connected, type PlanReading, type Recommendation, type WorkloadQuery } from './api'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { call, connected, type AppliedFix, type PlanReading, type Recommendation, type WorkloadQuery } from './api'
 
 /**
  * What to change, and what queries cost, over the last days.
@@ -66,4 +66,32 @@ function readPlans(fingerprint: string, project: string, source: string) {
   const q = new URLSearchParams({ project, source })
   return call<{ plans: PlanReading[] }>(
     `/v1/org/performance/plans/${encodeURIComponent(fingerprint)}?${q}`)
+}
+
+/**
+ * The fixes made lately, with their before and after. Read again every few
+ * seconds while one is running, because an index finishing is the moment
+ * somebody is waiting for.
+ */
+export function useApplied() {
+  return useQuery({
+    queryKey: ['performance', 'applied'],
+    queryFn: () => call<{ applied: AppliedFix[] }>('/v1/org/performance/applied'),
+    enabled: connected(),
+    refetchOnWindowFocus: false,
+    refetchInterval: (q) => (q.state.data?.applied.some((a) => a.status === 'running') ? 5_000 : false),
+    retry: 1,
+  })
+}
+
+/** Makes a fix, by Cronos or by hand, and reads the page again after. */
+export function useApply() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, how }: { id: string; how: 'cronos' | 'hand' }) =>
+      call<AppliedFix>(`/v1/org/performance/recommendations/${encodeURIComponent(id)}/apply`, {
+        method: 'POST', body: JSON.stringify({ how }),
+      }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ['performance'] }),
+  })
 }

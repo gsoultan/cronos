@@ -1482,6 +1482,26 @@ export interface Recommendation {
   evidence: { name: string; passed: boolean; detail: string }[]
   fix: { sql?: string; script?: boolean; online?: boolean; notes?: string[] }
   saving: Saving
+  /** Cronos may run the fix here, for this reader. */
+  runnable?: boolean
+}
+
+/** A fix that was made, and how its queries ran before and since. */
+export interface AppliedFix {
+  id: string
+  kind: Recommendation['kind']
+  title: string
+  database: string
+  sql: string
+  projects: AdviceShare[]
+  otherProjects?: number
+  how: 'cronos' | 'hand'
+  by: string
+  at: string
+  status: 'running' | 'applied' | 'failed'
+  error?: string
+  before: Saving
+  after?: { runs: number; p95Ms: number; msPerWeek: number }
 }
 
 export interface PlanNode {

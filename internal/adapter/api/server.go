@@ -66,6 +66,8 @@ type Deps struct {
 	Plans Plans
 	// Advice is what to change, worked out from both. Nil like Workload.
 	Advice Advisor
+	// Fixes makes a recommended fix and measures it after. Nil like Workload.
+	Fixes  Fixes
 	Users  Users
 	Shares Sharing
 	// Channels are the ways this deployment can deliver something, so an
@@ -613,6 +615,11 @@ func Routes(d Deps) http.Handler {
 		}
 		if d.Advice != nil {
 			mux.Handle("/v1/org/performance/recommendations", NewPerformanceAdvice(d.Advice, author, d.Log))
+		}
+		if d.Fixes != nil {
+			fixes := NewPerformanceFixes(d.Fixes, author, d.Log)
+			mux.Handle("/v1/org/performance/recommendations/{id}/apply", fixes)
+			mux.Handle("/v1/org/performance/applied", fixes)
 		}
 
 		// Behind the admin key and never the embed token: a run record names

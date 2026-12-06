@@ -24,13 +24,26 @@ const MaxDays = 31
 
 // Service answers what queries cost, to those allowed to ask.
 type Service struct {
-	store  Store
-	now    func() time.Time
-	locate Locator
+	store   Store
+	now     func() time.Time
+	locate  Locator
+	change  Changer
+	measure Remeasurer
+	// background runs a fix off the request; tests run it in place.
+	background func(func())
 }
 
 // NewService reads from store.
-func NewService(store Store) *Service { return &Service{store: store, now: time.Now} }
+func NewService(store Store) *Service {
+	return &Service{store: store, now: time.Now, background: func(f func()) { go f() }}
+}
+
+// Changing lets the service run fixes through change, and measure them
+// through the recorder.
+func (s *Service) Changing(change Changer, measure Remeasurer) *Service {
+	s.change, s.measure = change, measure
+	return s
+}
 
 // Locating has recommendations combined across the projects that read one
 // physical database, which locator names.
@@ -119,7 +132,8 @@ The audit reads the whole organization, so that a change to a database
 several projects read is one recommendation whose saving is all of theirs.
 What comes back is only the caller's part: shares of projects outside their
 scope are dropped and counted, never named, and a recommendation that touches
-none of their projects is not returned at all.
+none of their projects is not returned at all. A fix made since its plans
+were read is left out until they are read again.
 */
 func (s *Service) Recommendations(ctx context.Context, pr principal.Principal,
 	days int, project string) ([]advice.Recommendation, error) {
@@ -128,17 +142,37 @@ func (s *Service) Recommendations(ctx context.Context, pr principal.Principal,
 	if err != nil {
 		return nil, err
 	}
-	days = min(max(days, 1), MaxDays)
-	qs, err := s.queries(ctx, pr.OrgID, nil, days)
+	all, err := s.audit(ctx, pr.OrgID, days)
 	if err != nil {
 		return nil, err
 	}
-	plans, err := s.store.OrgPlans(ctx, pr.OrgID, nil)
+	mine := advice.Within(all, projects)
+	if pr.CanAdminOrg() {
+		for i := range mine {
+			mine[i].Runnable = s.runsOn(pr.OrgID, mine[i]) != nil
+		}
+	}
+	return mine, nil
+}
+
+// audit is every recommendation for org, combined across the projects that
+// share a database, less the fixes already made.
+func (s *Service) audit(ctx context.Context, org string, days int) ([]advice.Recommendation, error) {
+	days = min(max(days, 1), MaxDays)
+	qs, err := s.queries(ctx, org, nil, days)
+	if err != nil {
+		return nil, err
+	}
+	plans, err := s.store.OrgPlans(ctx, org, nil)
+	if err != nil {
+		return nil, err
+	}
+	made, err := s.store.Applied(ctx, org, s.now().AddDate(0, 0, -MaxDays))
 	if err != nil {
 		return nil, err
 	}
 	recs := advice.Audit(advice.Input{Days: days, Queries: qs, Plans: plans, Now: s.now()})
-	return advice.Within(advice.Combine(recs, s.where(pr.OrgID)), projects), nil
+	return pending(advice.Combine(recs, s.where(org)), made, plans), nil
 }
 
 // where names the database a project's source reads, or nothing when the

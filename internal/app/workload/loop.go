@@ -51,6 +51,9 @@ func (r *Recorder) pruneLogged(ctx context.Context) {
 	if err != nil {
 		r.log.Warn("workload: pruning plans failed", "err", err)
 	}
+	if _, err := r.store.PruneApplied(ctx, r.now().Add(-Retain)); err != nil {
+		r.log.Warn("workload: pruning applied fixes failed", "err", err)
+	}
 	if n > 0 || plans > 0 {
 		r.log.Info("workload: pruned", "rollups", n, "plans", plans)
 	}

@@ -6,8 +6,9 @@ import { StatTile } from '../components/StatTile'
 import { Tag } from '../components/StatusPill'
 import { Severity } from '../components/performance/Severity'
 import { FixDrawer } from '../components/performance/FixDrawer'
+import { AppliedList } from '../components/performance/AppliedList'
 import { useWorkspace } from '../lib/WorkspaceContext'
-import { useRecommendations, useWorkload } from '../lib/usePerformance'
+import { useApplied, useRecommendations, useWorkload } from '../lib/usePerformance'
 import {
   alsoHelps, because, byDatabase, canReadPerformance, duration, readsWholeOrg, summarize,
   type DatabaseGroup,
@@ -140,6 +141,8 @@ function Audit({ description, recommendations, queries, only, openId, onOpen, on
         </section>
       )}
 
+      <Made only={only} />
+
       {open && <FixDrawer recommendation={open} queries={queries} onClose={() => onOpen(undefined)} />}
     </>
   )
@@ -208,4 +211,11 @@ function Row({ r, n, share, onOpen }: { r: Recommendation; n: number; share: num
       </button>
     </li>
   )
+}
+
+/** The fixes made, under the list: whether the last ones worked. */
+function Made({ only }: { only?: string }) {
+  const applied = useApplied()
+  const list = (applied.data?.applied ?? []).filter((a) => !only || a.projects.some((s) => s.project === only))
+  return <AppliedList applied={list} />
 }

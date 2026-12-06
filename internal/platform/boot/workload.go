@@ -80,11 +80,32 @@ func workloadReader(records *sqlstore.Store) api.Workload {
 	return appwl.NewService(records)
 }
 
-// adviser is what the performance pages read recommendations from, or nil
-// with no store, for the same reason as workloadReader.
-func adviser(records *sqlstore.Store, where appwl.Locator) api.Advisor {
+// adviser is what the performance pages read recommendations from and make
+// fixes through, or nil with no store, for the same reason as workloadReader.
+// where locates and changes the databases behind each project's sources;
+// recorder measures a fix after it is made.
+func adviser(records *sqlstore.Store, where locations, recorder *appwl.Recorder) *appwl.Service {
 	if records == nil {
 		return nil
 	}
-	return appwl.NewService(records).Locating(where)
+	svc := appwl.NewService(records).Locating(where)
+	if recorder != nil {
+		svc.Changing(where, recorder)
+	}
+	return svc
+}
+
+// advising and fixing are adviser as the API's two interfaces, nil as nil.
+func advising(svc *appwl.Service) api.Advisor {
+	if svc == nil {
+		return nil
+	}
+	return svc
+}
+
+func fixing(svc *appwl.Service) api.Fixes {
+	if svc == nil {
+		return nil
+	}
+	return svc
 }

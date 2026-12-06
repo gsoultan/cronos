@@ -61,3 +61,17 @@ func (r *Rollup) Merge(o Rollup) {
 		r.Buckets[i] += o.Buckets[i]
 	}
 }
+
+// Less takes o's counts out of r: what r holds that o, an earlier reading of
+// the same hour, did not. MaxMS is left as it is, being no count.
+func (r *Rollup) Less(o Rollup) {
+	r.Runs -= o.Runs
+	r.Failures -= o.Failures
+	r.Timeouts -= o.Timeouts
+	r.Capped -= o.Capped
+	r.Rows -= o.Rows
+	r.TotalMS -= o.TotalMS
+	for i := range r.Buckets {
+		r.Buckets[i] = max(r.Buckets[i]-o.Buckets[i], 0)
+	}
+}

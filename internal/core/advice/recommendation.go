@@ -40,6 +40,10 @@ type Recommendation struct {
 	// cannot see: a number, never their names, reports or statements.
 	OtherProjects int     `json:"otherProjects,omitempty"`
 	Evidence      []Check `json:"evidence"`
-	Fix           Fix     `json:"fix"`
-	Saving        Saving  `json:"saving"`
+	// Runnable says Cronos may run the fix on this database for this reader:
+	// the fix can run online in one go, a source reading the database allows
+	// schema changes, and the reader administers the organization.
+	Runnable bool   `json:"runnable,omitempty"`
+	Fix      Fix    `json:"fix"`
+	Saving   Saving `json:"saving"`
 }

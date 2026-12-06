@@ -293,6 +293,7 @@ func Serve(log *slog.Logger) error {
 		return err
 	}
 
+	advice := adviser(records, locations(runtimes), recorder)
 	handler := api.Routes(api.Deps{
 		Projects: projects, Signer: signer, EmbedSigner: embedSigner,
 		Origins: cfg.Origins, Log: log,
@@ -304,7 +305,8 @@ func Serve(log *slog.Logger) error {
 		Runs:      history(records),
 		Workload:  workloadReader(records),
 		Plans:     planReader(records),
-		Advice:    adviser(records, locations(runtimes)),
+		Advice:    advising(advice),
+		Fixes:     fixing(advice),
 		Users:     users(records),
 		Shares:    sharingFor(records, embedSigner, projects, runtimes),
 		Roster:    roster(records),
