@@ -8,9 +8,14 @@ package boot
 import (
 	"context"
 	"log/slog"
+	"sync"
+	"time"
 
 	"github.com/gsoultan/cronos/internal/adapter/api"
+	"github.com/gsoultan/cronos/internal/adapter/driver/explain"
+	sqldriver "github.com/gsoultan/cronos/internal/adapter/driver/sql"
 	sqlstore "github.com/gsoultan/cronos/internal/adapter/store/sql"
+	"github.com/gsoultan/cronos/internal/app/run"
 	appwl "github.com/gsoultan/cronos/internal/app/workload"
 )
 
@@ -23,21 +28,45 @@ has nowhere to keep a month of rollups, and an in-memory history that empties
 on every restart would show a performance page that is wrong in a way nobody
 could tell.
 */
-func recording(records *sqlstore.Store, log *slog.Logger) (*appwl.Recorder, func()) {
+func recording(records *sqlstore.Store, slow time.Duration, log *slog.Logger) (*appwl.Recorder, func()) {
 	if records == nil {
 		return nil, func() {}
 	}
 	rec := appwl.NewRecorder(records, log)
+	ins := appwl.NewInspections(records, slow, log)
+	rec.Inspect(ins)
 	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		rec.Run(ctx)
-	}()
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() { defer wg.Done(); rec.Run(ctx) }()
+	go func() { defer wg.Done(); ins.Run(ctx) }()
 	return rec, func() {
 		cancel()
-		<-done
+		wg.Wait()
 	}
+}
+
+// planReading lets an executor over a database whose plans Cronos can read
+// say how it ran a query. Others are returned as they are.
+func planReading(ex run.Executor, driver string) run.Executor {
+	plain, ok := ex.(*sqldriver.Executor)
+	if !ok {
+		return ex
+	}
+	r, ok := explain.For(driver)
+	if !ok {
+		return ex
+	}
+	return plain.Inspecting(r)
+}
+
+// planReader is what the performance pages read plans from, or nil with no
+// store, for the same reason as workloadReader.
+func planReader(records *sqlstore.Store) api.Plans {
+	if records == nil {
+		return nil
+	}
+	return appwl.NewService(records)
 }
 
 // workloadReader is what the performance pages read, or nil with no store —

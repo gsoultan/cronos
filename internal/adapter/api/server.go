@@ -61,8 +61,11 @@ type Deps struct {
 	// Workload is what report queries cost, for the performance pages. Nil
 	// where there is no database store to keep it in.
 	Workload Workload
-	Users    Users
-	Shares   Sharing
+	// Plans is how the database planned each slow statement. Nil like
+	// Workload, and for the same reason.
+	Plans  Plans
+	Users  Users
+	Shares Sharing
 	// Channels are the ways this deployment can deliver something, so an
 	// interface offers what exists rather than what the format supports.
 	Channels []string
@@ -596,6 +599,9 @@ func Routes(d Deps) http.Handler {
 		// it names every report and the shape of every statement behind them.
 		if d.Workload != nil {
 			mux.Handle("/v1/org/performance/queries", NewPerformance(d.Workload, author, d.Log))
+		}
+		if d.Plans != nil {
+			mux.Handle("/v1/org/performance/plans/{fingerprint}", NewPerformancePlans(d.Plans, author, d.Log))
 		}
 
 		// Behind the admin key and never the embed token: a run record names

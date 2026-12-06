@@ -212,7 +212,7 @@ func Serve(log *slog.Logger) error {
 	maps := basemap.New(secrets(cfg), log)
 	// Before the connections open, so the first query any project runs is
 	// timed. Stopped last, so what it holds is flushed after the server is.
-	recorder, stopRecording := recording(records, log)
+	recorder, stopRecording := recording(records, cfg.ExplainSlow, log)
 	defer stopRecording()
 	for _, rt := range runtimes {
 		rt.vault = keeping(cfg, rt, records, sealer, kept, several, log)
@@ -303,6 +303,7 @@ func Serve(log *slog.Logger) error {
 
 		Runs:      history(records),
 		Workload:  workloadReader(records),
+		Plans:     planReader(records),
 		Users:     users(records),
 		Shares:    sharingFor(records, embedSigner, projects, runtimes),
 		Roster:    roster(records),

@@ -34,6 +34,20 @@ project admin reads their own project's. Everyone else gets a 404, including
 a platform administrator who isn't a member. Recording needs a database store.
 A deployment reading definitions from a directory records nothing.
 
+**Cronos reads how the database ran a slow report query.** When a query
+takes longer than `CRONOS_EXPLAIN_SLOW` (half a second unless set), Cronos asks
+its database for the plan of the same compiled statement, without running it:
+`EXPLAIN (FORMAT JSON)` on Postgres, `EXPLAIN FORMAT=JSON` on MySQL,
+`SHOWPLAN_XML` on SQL Server, `EXPLAIN json = 1, indexes = 1` on ClickHouse and
+`EXPLAIN QUERY PLAN` on SQLite. It also reads the table's size, keys,
+partitions, indexes and column types. Each statement is read at most once in
+six hours per source, on one connection at a time. The plan is kept with every
+value taken out, in a new table `cronos_query_plans` (migration 18), for 32
+days. The same people who read the query list read it at
+`GET /v1/org/performance/plans/{fingerprint}?project=&source=`. Set
+`CRONOS_EXPLAIN_SLOW=off` to stop Cronos sending these statements. Federated
+(DuckDB) datasets are not inspected.
+
 **Cronos reports in Flutter apps.** `packages/flutter` is a Dart package,
 `cronos_flutter`, with one widget, `CronosReport`. It shows a report through
 `/v1/embed/frame` in a WebView. The app's backend signs embed tokens as it

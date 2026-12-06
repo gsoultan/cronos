@@ -70,8 +70,36 @@ type memStore struct {
 	mu         sync.Mutex
 	rollups    []workload.Rollup
 	statements []workload.Statement
+	plans      []workload.Inspection
 	fail       bool
 }
+
+func (m *memStore) SavePlan(_ context.Context, in workload.Inspection) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.plans = append(m.plans, in)
+	return nil
+}
+
+func (m *memStore) Plans(_ context.Context, org string, projects []string, fp string) ([]workload.Inspection, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []workload.Inspection
+	for _, p := range m.plans {
+		if p.Org == org && in(projects, p.Project) && p.Fingerprint == fp {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
+func (m *memStore) saved() []workload.Inspection {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]workload.Inspection(nil), m.plans...)
+}
+
+func (m *memStore) PrunePlans(context.Context, time.Time) (int64, error) { return 0, nil }
 
 func (m *memStore) SaveWorkload(_ context.Context, rs []workload.Rollup, ss []workload.Statement) error {
 	m.mu.Lock()

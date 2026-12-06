@@ -634,6 +634,30 @@ CREATE TABLE IF NOT EXISTS cronos_query_statements (
   PRIMARY KEY (org, project, source, fingerprint)
 );`,
 	},
+	{
+		ID:   18,
+		Name: "query plans",
+		/*
+		   The latest plan read for each statement a report ran slowly.
+
+		   One row per statement and source, replaced each time it is read
+		   again. The body is the inspection as JSON: plan nodes with their
+		   conditions normalized, and the catalogue of the tables they read
+		   — sizes, keys, indexes and column types. Never a row of data, and
+		   never the arguments the statement ran with.
+		*/
+		SQL: `
+CREATE TABLE IF NOT EXISTS cronos_query_plans (
+  org         TEXT NOT NULL,
+  project     TEXT NOT NULL,
+  source      TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  read_at     TEXT NOT NULL,
+  body        TEXT NOT NULL,
+  PRIMARY KEY (org, project, source, fingerprint)
+);
+CREATE INDEX IF NOT EXISTS cronos_query_plans_by_age ON cronos_query_plans (read_at);`,
+	},
 }
 
 // migrationTable records what has run. Created outside the ordered list,

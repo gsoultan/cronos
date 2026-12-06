@@ -99,6 +99,7 @@ internal/
     driver/registry/     One connection per datasource          ✓
     driver/sql/          Anything database/sql speaks           ✓
     driver/duckdb/       Federation. cgo, `-tags duckdb`        ✓
+    driver/explain/      How each database plans a statement    ✓
     driver/sheet/        A spreadsheet's tabs as typed tables   ✓
     driver/sheet/google/ Google Sheets, as a service account    ✓
     driver/sheet/synology/ Synology Office, via Drive or its Spreadsheet API ✓

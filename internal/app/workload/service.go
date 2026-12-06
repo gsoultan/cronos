@@ -81,3 +81,15 @@ func (s *Service) Queries(ctx context.Context, pr principal.Principal,
 	}
 	return workload.Summarize(rollups, byID), nil
 }
+
+// Plans is the latest plan read for a statement, in each project and source
+// the caller may see that ran it. Empty until the statement has run slowly.
+func (s *Service) Plans(ctx context.Context, pr principal.Principal,
+	project, fingerprint string) ([]workload.Inspection, error) {
+
+	projects, err := Scope(pr, project)
+	if err != nil {
+		return nil, err
+	}
+	return s.store.Plans(ctx, pr.OrgID, projects, fingerprint)
+}

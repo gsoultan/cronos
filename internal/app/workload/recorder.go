@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/gsoultan/cronos/internal/core/query"
 	"github.com/gsoultan/cronos/internal/core/workload"
 )
 
@@ -41,6 +42,9 @@ type Recorder struct {
 	store Store
 	log   *slog.Logger
 	now   func() time.Time
+
+	// inspections reads the plans of slow statements, when attached.
+	inspections *Inspections
 }
 
 // NewRecorder records into store.
@@ -81,6 +85,17 @@ func (r *Recorder) remember(k workload.Key, s workload.Sample) {
 	}
 	st.LastSeen = s.Started
 	r.statements[id] = st
+}
+
+// Inspect attaches inspections: every query recorded is offered to it, and
+// the slow ones have their plans read. Call before the recorder is in use.
+func (r *Recorder) Inspect(i *Inspections) { r.inspections = i }
+
+// Offer passes a recorded query on to the attached inspections, if any.
+func (r *Recorder) Offer(s workload.Sample, p query.Plan, in Inspector) {
+	if r.inspections != nil {
+		r.inspections.Offer(s, p, in)
+	}
 }
 
 // Dropped is how many samples arrived while the buffer was full.

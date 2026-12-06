@@ -34,12 +34,16 @@ type Timed struct {
 	source string
 	driver string
 	now    func() time.Time
+	// in reads the plans inner runs, when inner is an executor over a
+	// database Cronos can read plans from. Nil otherwise.
+	in Inspector
 }
 
 // Wrap times inner, sending each query's sample to sink. The result still
 // verifies if inner did, so publishing's prepare check keeps working.
 func Wrap(inner run.Executor, sink Sink, where Where, source, driver string) run.Executor {
 	t := &Timed{inner: inner, sink: sink, where: where, source: source, driver: driver, now: time.Now}
+	t.in, _ = inner.(Inspector)
 	if v, ok := inner.(verifier); ok {
 		return &verifying{Timed: t, v: v}
 	}
@@ -59,10 +63,19 @@ func (t *Timed) Execute(ctx context.Context, p query.Plan) (run.Rows, error) {
 	if err != nil {
 		s.Took = t.now().Sub(started)
 		s.Failed, s.TimedOut = true, timedOut(err)
-		t.sink.Record(s)
+		t.report(s, p)
 		return nil, err
 	}
-	return &counted{Rows: rows, sample: s, timed: t}, nil
+	return &counted{Rows: rows, sample: s, plan: p, timed: t}, nil
+}
+
+// report records s, and offers it with its plan to a sink that watches for
+// slow statements, when there is a way to read that plan.
+func (t *Timed) report(s workload.Sample, p query.Plan) {
+	t.sink.Record(s)
+	if w, ok := t.sink.(Watcher); ok && t.in != nil {
+		w.Offer(s, p, t.in)
+	}
 }
 
 // timedOut recognises a statement timeout across drivers, which do not agree

@@ -70,7 +70,7 @@ func (s *sources) Engine(ctx context.Context, ds definition.Dataset) (run.Engine
 		return e, err
 	}
 	source, driver := s.describe(ds, configured)
-	e.Executor = appwl.Wrap(e.Executor, s.sink, s.where, source, driver)
+	e.Executor = appwl.Wrap(planReading(e.Executor, driver), s.sink, s.where, source, driver)
 	return e, nil
 }
 
