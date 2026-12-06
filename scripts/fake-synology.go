@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
 // SPDX-License-Identifier: BUSL-1.1
 //
-// A stand-in Synology Spreadsheet API for scripts/live-synology.sh.
+// A stand-in Synology Spreadsheet API and DSM for scripts/live-synology.sh.
 
 //go:build ignore
 
