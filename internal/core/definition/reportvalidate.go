@@ -196,6 +196,15 @@ func (b Block) validateChart(output string, i int) error {
 	if err := b.validateReferences(output, i); err != nil {
 		return err
 	}
+	if err := b.validateQuadrants(output, i); err != nil {
+		return err
+	}
+	if err := b.validateSigma(output, i); err != nil {
+		return err
+	}
+	if err := b.validateForecast(output, i); err != nil {
+		return err
+	}
 	switch {
 	case b.Chart.Geographic():
 		return b.validateMap(output, i)
@@ -218,6 +227,9 @@ func (b Block) validateChart(output string, i int) error {
 	}
 	if b.Chart.Pairs() {
 		return b.validatePair(output, i)
+	}
+	if b.Chart == CandlestickChart {
+		return b.validateCandle(output, i)
 	}
 	if b.X.Field == "" || b.Y.Field == "" {
 		return fmt.Errorf("%w: %s chart %d needs both x and y", ErrInvalid, output, i)
@@ -260,6 +272,9 @@ func (b Block) validateChartFields(output string, i int) error {
 	case b.Target.Set() && !b.Chart.Targeted():
 		return fmt.Errorf("%w: %s chart %d sets a target, which only a gauge or a bullet "+
 			"chart reads", ErrInvalid, output, i)
+	case b.Step && b.Chart != LineChart && b.Chart != AreaChart:
+		return fmt.Errorf("%w: %s chart %d draws steps, which only a line or an area chart does",
+			ErrInvalid, output, i)
 	case b.Today && b.Chart != TimelineChart:
 		return fmt.Errorf("%w: %s chart %d draws today, which only a timeline does", ErrInvalid, output, i)
 	case (b.Start.Field != "" || b.End.Field != "") && b.Chart != TimelineChart:
@@ -271,6 +286,11 @@ func (b Block) validateChartFields(output string, i int) error {
 	case b.Better != "" && b.Better != "higher" && b.Better != "lower":
 		return fmt.Errorf("%w: %s chart %d says better is %q, want higher or lower",
 			ErrInvalid, output, i, b.Better)
+	case len(b.Levels) > 0 && b.Chart != DivergingChart:
+		return fmt.Errorf("%w: %s chart %d lists levels, which order a diverging chart's "+
+			"series and a %s chart has none", ErrInvalid, output, i, b.Chart)
+	case len(b.Levels) > 0:
+		return b.validateLevels(output, i)
 	case len(b.Bands) > 0 && b.Chart != BulletChart:
 		return fmt.Errorf("%w: %s chart %d sets bands, which shade a bullet chart's track "+
 			"and a %s chart has none", ErrInvalid, output, i, b.Chart)
@@ -332,6 +352,9 @@ func (b Block) validateMetrics(output string, i int) error {
 	mixes := b.Chart.Mixes()
 	if b.Chart.Pairs() {
 		return b.validatePair(output, i)
+	}
+	if b.Chart == CandlestickChart {
+		return b.validateCandle(output, i)
 	}
 	if mixes && len(b.Metrics) < 2 {
 		return fmt.Errorf("%w: %s chart %d is a combo, which is two or more measures drawn "+

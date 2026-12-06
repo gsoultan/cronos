@@ -118,6 +118,56 @@ spec:
           series: {field: category}
           y: {field: revenue, aggregate: sum}
 
+        # The league table month by month: who sold most, and who overtook
+        # whom, which eight lines of revenue tangle together.
+        # A two-by-two of the account managers: many units or few, much
+        # revenue or little, split at the team's average.
+        - kind: chart
+          chart: scatter
+          title: Account managers — units against revenue
+          x: {field: rep}
+          xValue: {field: units, aggregate: sum}
+          y: {field: revenue, aggregate: sum}
+          quadrants:
+            labels: [Big tickets, Stars, Catching up, Volume]
+
+        # Each region as wide as its share of revenue, split by the channels
+        # that sold there: where the money is, and who brings it in.
+        - kind: chart
+          chart: marimekko
+          title: Revenue by region and channel
+          x: {field: region}
+          series: {field: channel}
+          y: {field: revenue, aggregate: sum}
+
+        # A hundred squares of revenue, a category's share of them each:
+        # easier to count than a pie's slices.
+        - kind: chart
+          chart: waffle
+          title: Revenue by category, out of a hundred
+          x: {field: category}
+          y: {field: revenue, aggregate: sum}
+
+        - kind: chart
+          chart: bump
+          title: Account managers ranked by revenue
+          x: {field: ordered_at, grain: month}
+          series: {field: rep}
+          y: {field: revenue, aggregate: sum}
+
+        # Of each month's new club members, how many were still buying one,
+        # two, three months on: the newest intakes first, each row as long as
+        # that intake has lived.
+        - kind: chart
+          chart: cohort
+          dataset: club
+          title: Club members still buying, by the month they joined
+          x: {field: joined, grain: month}
+          series: {field: months_in}
+          y: {field: member, aggregate: count}
+          sort:
+            - {field: joined, dir: desc}
+
         - kind: chart
           chart: bullet
           title: Account managers against quota
@@ -184,6 +234,45 @@ spec:
           x: {field: ordered_at, grain: month}
           series: {field: channel}
           y: {field: revenue, aggregate: sum}
+        - kind: chart
+          chart: scatter
+          title: Account managers — units against revenue
+          x: {field: rep}
+          xValue: {field: units, aggregate: sum}
+          y: {field: revenue, aggregate: sum}
+          quadrants:
+            labels: [Big tickets, Stars, Catching up, Volume]
+
+        - kind: chart
+          chart: marimekko
+          title: Revenue by region and channel
+          x: {field: region}
+          series: {field: channel}
+          y: {field: revenue, aggregate: sum}
+
+        - kind: chart
+          chart: waffle
+          title: Revenue by category, out of a hundred
+          x: {field: category}
+          y: {field: revenue, aggregate: sum}
+
+        - kind: chart
+          chart: bump
+          title: Account managers ranked by revenue
+          x: {field: ordered_at, grain: month}
+          series: {field: rep}
+          y: {field: revenue, aggregate: sum}
+
+        - kind: chart
+          chart: cohort
+          dataset: club
+          title: Club members still buying, by the month they joined
+          x: {field: joined, grain: month}
+          series: {field: months_in}
+          y: {field: member, aggregate: count}
+          sort:
+            - {field: joined, dir: desc}
+
         - kind: chart
           chart: bullet
           title: Account managers against quota

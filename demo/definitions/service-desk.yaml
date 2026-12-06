@@ -60,12 +60,32 @@ spec:
           x: {field: opened_at}
           y: {field: id, aggregate: count}
 
+        # What was promised holds for the whole month, so it is drawn as steps
+        # rather than as a slope from one month to the next.
+        - kind: chart
+          chart: line
+          title: The SLA we promised, month by month (h)
+          step: true
+          x: {field: opened_at, grain: month}
+          y: {field: sla_h, aggregate: avg}
+
         - kind: chart
           chart: line
           title: Hours to resolve, by priority
           x: {field: opened_at, grain: month}
           series: {field: priority}
           y: {field: resolution_h, aggregate: avg}
+
+        # Month by month against its own average: a month outside the band is
+        # one worth asking about, and a month inside it is the usual noise.
+        # Two deviations rather than three: a year is twelve points, and a
+        # service desk would rather hear early.
+        - kind: chart
+          chart: control
+          title: Hours to resolve, month by month
+          x: {field: opened_at, grain: month}
+          y: {field: resolution_h, aggregate: avg}
+          sigma: 2
 
         - kind: chart
           chart: column
@@ -93,6 +113,17 @@ spec:
           metrics:
             - {field: sla_h, aggregate: avg, label: SLA}
             - {field: resolution_h, aggregate: avg, label: Took}
+
+        # How each team was rated, split at the middle: which lean to good,
+        # and how much of each is poor.
+        - kind: chart
+          chart: diverging
+          title: How customers rated each team
+          filter: rating IS NOT NULL
+          x: {field: team}
+          series: {field: rating}
+          y: {field: id, aggregate: count}
+          levels: [Very poor, Poor, Neutral, Good, Very good]
 
         # Four reasons of sixteen are half the work: where to start.
         - kind: chart
@@ -157,6 +188,12 @@ spec:
           y: {field: within_sla, aggregate: avg}
           target: {value: 0.85, label: Goal}
         - kind: chart
+          chart: control
+          title: Hours to resolve, month by month
+          x: {field: opened_at, grain: month}
+          y: {field: resolution_h, aggregate: avg}
+          sigma: 2
+        - kind: chart
           chart: column
           title: Tickets by month and priority
           stacked: true
@@ -171,6 +208,15 @@ spec:
           y: {field: within_sla, aggregate: avg}
           target: {value: 0.85, label: Goal}
           bands: [0.85, 0.95]
+        - kind: chart
+          chart: diverging
+          title: How customers rated each team
+          filter: rating IS NOT NULL
+          x: {field: team}
+          series: {field: rating}
+          y: {field: id, aggregate: count}
+          levels: [Very poor, Poor, Neutral, Good, Very good]
+
         - kind: chart
           chart: dumbbell
           title: Resolution against SLA, by priority

@@ -1,0 +1,17 @@
+apiVersion: cronos.dev/v1
+kind: Dataset
+metadata:
+  name: org
+  title: Organisation
+  description: Each unit of the company and the one it reports to, with the people in it today.
+spec:
+  sources:
+    - ref: warehouse
+  query: |
+    SELECT u.unit, u.reports_to, e.id AS person
+    FROM org_units u
+    LEFT JOIN employees e ON e.department = u.unit AND e.left_on IS NULL
+  fields:
+    - {name: unit,       type: string, role: dimension, label: Unit}
+    - {name: reports_to, type: string, role: dimension, label: Reports to}
+    - {name: person,     type: number, role: measure, aggregate: count, label: People}

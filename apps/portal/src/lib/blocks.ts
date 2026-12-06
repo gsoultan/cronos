@@ -11,6 +11,16 @@ function seed(kind: TileKind, visible: Field[]): Tile['metrics'] {
   if (kind === 'dumbbell' || kind === 'variance') {
     return [{ field: first, aggregate: 'sum' }, { field: measures[1]?.name ?? first, aggregate: 'sum' }]
   }
+  // A candlestick is four: where each period opened, its high, its low, and
+  // where it closed. Opened with the first measure four ways, so the server
+  // takes it as it stands, and each one a reader would change is labelled.
+  if (kind === 'candlestick') {
+    const at = (i: number) => measures[i]?.name ?? first
+    return [
+      { field: at(0), aggregate: 'avg', label: 'Open' }, { field: at(1), aggregate: 'max', label: 'High' },
+      { field: at(2), aggregate: 'min', label: 'Low' }, { field: at(3), aggregate: 'avg', label: 'Close' },
+    ]
+  }
   if (kind !== 'combo') return [{ field: first, aggregate: 'sum' }]
   return [
     { field: first, aggregate: 'sum', draw: 'bar' },
@@ -42,7 +52,7 @@ function pivotAxes(visible: Field[]): Partial<Tile> {
 export function spanFor(kind: TileKind): number {
   if (kind === 'stat' || kind === 'gauge') return 3
   if (kind === 'pie' || kind === 'donut') return 4
-  if (kind === 'table' || kind === 'pivot' || kind === 'map' || kind === 'treemap' || kind === 'heatmap') return 12
+  if (kind === 'table' || kind === 'pivot' || kind === 'map' || kind === 'treemap' || kind === 'heatmap' || kind === 'cohort' || kind === 'tree') return 12
   return 6
 }
 
@@ -109,12 +119,12 @@ export function build(kind: TileKind, title: string, fields: Field[]): Omit<Tile
  * "show this as a line instead" is one click and nothing to set again.
  */
 const FAMILIES: TileKind[][] = [
-  ['bar', 'column', 'line', 'area', 'pie', 'donut', 'treemap', 'pareto', 'waterfall', 'radar', 'calendar'],
+  ['bar', 'column', 'line', 'area', 'pie', 'donut', 'treemap', 'pareto', 'waterfall', 'radar', 'calendar', 'control', 'waffle'],
   ['stat', 'gauge'],
   ['scatter', 'bubble'],
   ['histogram', 'boxplot'],
-  ['heatmap', 'pivot', 'sankey', 'sunburst'],
-  ['combo', 'funnel', 'dumbbell', 'variance'],
+  ['heatmap', 'pivot', 'sankey', 'sunburst', 'diverging', 'bump', 'cohort', 'marimekko', 'tree'],
+  ['combo', 'funnel', 'dumbbell', 'variance', 'candlestick'],
 ]
 
 /** The kinds a block can become without losing what it reads. */

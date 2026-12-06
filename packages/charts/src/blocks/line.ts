@@ -34,17 +34,24 @@ export function lineBlock(b: ChartBlock, area: boolean, height = PLOT_HEIGHT): H
   const shown = groups.map(() => true)
   let entered = false
   const draw = (width: number) => {
-    const c = cartesian({ width, height, m: measure(at), y, categories: buckets.map((x) => x.label), references: b.references })
-    const xs = buckets.map((_, i) => c.band(i).x + c.band(i).w / 2)
+    // A forecast's periods follow the data's along the same axis.
+    const ahead = b.forecast?.ahead ?? []
+    const labels = [...buckets.map((x) => x.label), ...ahead.map((a) => a.label)]
+    const c = cartesian({ width, height, m: measure(at), y, categories: labels, references: b.references })
+    const all = labels.map((_, i) => c.band(i).x + c.band(i).w / 2)
+    const xs = all.slice(0, buckets.length)
     const floors = buckets.map(() => 0)
+    band(c, b)
+    forecast(c, b, all, hue(groups[0]?.slot ?? 0), tips)
     const tops = groups.map((g, k) => {
       if (!shown[k]) return []
       const base = [...floors]
       const top = g.bars.map((bar, i) => (b.stacked ? (floors[i] = (floors[i] ?? 0) + bar.value) : bar.value))
       series(c, g, top.map((v, i) => [xs[i] ?? 0, c.y(v)]), area, b.stacked ? base : null, buckets.length,
-        c.y(Math.max(y.min, 0)), !!b.groups)
+        c.y(Math.max(y.min, 0)), !!b.groups, !!b.step)
       return top
     })
+    signals(c, b, xs, buckets)
     // A small multiple is one series' chart, so its crosshair stands for that
     // series as well as the category under it.
     crosshair(c, xs, groups, tops, buckets, tips, b.groups && groups.length === 1 ? groups[0]?.label : undefined)
@@ -61,20 +68,23 @@ export function lineBlock(b: ChartBlock, area: boolean, height = PLOT_HEIGHT): H
 
 /** One series: its band or fade, its line, and its dots while they count. */
 function series(c: Cartesian, g: Group, pts: [number, number][], area: boolean,
-  floors: number[] | null, count: number, zero: number, split: boolean) {
+  floors: number[] | null, count: number, zero: number, split: boolean, step = false) {
   const colour = hue(g.slot)
+  // A stepped line holds each value to the next point, then rises or falls.
+  const drawn = step ? stepped(pts) : pts
   if (area) {
     // Down to the stack below, or to nothing — which is the axis' floor
     // unless the data runs below it.
-    const floor = floors
-      ? floors.map((v, i) => `L${n(pts[i]?.[0] ?? 0)} ${n(c.y(v))}`).reverse().join('')
+    const below = floors?.map((v, i): [number, number] => [pts[i]?.[0] ?? 0, c.y(v)])
+    const floor = below
+      ? (step ? stepped(below) : below).map(([x, y]) => `L${n(x)} ${n(y)}`).reverse().join('')
       : `L${n(pts[pts.length - 1]?.[0] ?? 0)} ${n(zero)}L${n(pts[0]?.[0] ?? 0)} ${n(zero)}`
-    const shade = svg('path', { class: floors ? 'area stacked' : 'area', part: 'area', d: `${trace(pts)}${floor}Z` })
+    const shade = svg('path', { class: floors ? 'area stacked' : 'area', part: 'area', d: `${trace(drawn)}${floor}Z` })
     if (floors) shade.style.fill = colour
     else shade.style.fill = `url(#${fade(c, colour)})`
     c.marks.append(shade)
   }
-  const line = svg('path', { class: 'line', part: 'line', d: trace(pts), pathLength: 1 })
+  const line = svg('path', { class: 'line', part: 'line', d: trace(drawn), pathLength: 1 })
   line.style.stroke = colour
   c.marks.append(line)
   if (count > MARKED) return
@@ -83,6 +93,58 @@ function series(c: Cartesian, g: Group, pts: [number, number][], area: boolean,
     dot.style.fill = colour
     c.marks.append(stands(dot, g.bars[i]?.label, split ? g.label : undefined))
   })
+}
+
+/**
+ * A line's forecast, behind the line: the range the periods ahead are likely
+ * to fall in, widening from the last point drawn; the trend dashed along the
+ * data and on through them; and a hollow dot at each period ahead whose
+ * tooltip says the forecast and its range.
+ */
+function forecast(c: Cartesian, b: ChartBlock, xs: number[], colour: string, tips: Tips) {
+  const f = b.forecast
+  const last = b.series?.[b.series.length - 1]
+  if (!f || !last || f.ahead.length === 0) return
+  const drawn = f.fit.length
+  const x = (i: number) => n(xs[i] ?? 0)
+  const from = `${x(drawn - 1)} ${n(c.y(last.value))}`
+  const high = f.ahead.map((a, k) => `L${x(drawn + k)} ${n(c.y(a.high))}`).join('')
+  const low = f.ahead.map((a, k) => `L${x(drawn + k)} ${n(c.y(a.low))}`).reverse().join('')
+  const range = svg('path', { class: 'forecast-range', part: 'forecast', d: `M${from}${high}${low}Z` })
+  range.style.fill = colour
+  const trend = [...f.fit.map((p) => p.value), ...f.ahead.map((a) => a.value)]
+    .map((v, i) => `${i ? 'L' : 'M'}${x(i)} ${n(c.y(v))}`).join('')
+  const dashed = svg('path', { class: 'forecast-trend', part: 'forecast', d: trend })
+  dashed.style.stroke = colour
+  c.marks.append(range, dashed)
+  f.ahead.forEach((a, k) => {
+    const dot = svg('circle', { class: 'forecast-point', cx: x(drawn + k), cy: n(c.y(a.value)), r: 4 })
+    dot.style.stroke = colour
+    tips.bind(dot, `${a.label} · forecast`, `${a.formatted} (${a.lowSaid} to ${a.highSaid})`)
+    c.marks.append(dot)
+  })
+}
+
+/** A control chart's band, behind everything: where the process is expected
+ *  to stay, from its lower limit, or the floor where it has none, to its upper. */
+function band(c: Cartesian, b: ChartBlock) {
+  const l = b.limits
+  if (!l || !b.yAxis) return
+  const top = c.y(l.upper)
+  const bottom = c.y(l.lower ?? b.yAxis.min)
+  c.marks.append(svg('rect', { class: 'limits', part: 'limits', x: c.plot.x, y: n(top),
+    width: n(c.plot.w), height: n(Math.max(bottom - top, 0)) }))
+}
+
+/** A control chart's points beyond its limits, ringed in red over the line:
+ *  the ones worth a question, drawn however many points there are. */
+function signals(c: Cartesian, b: ChartBlock, xs: number[], buckets: Bar[]) {
+  for (const i of b.outside ?? []) {
+    const bar = buckets[i]
+    if (!bar) continue
+    const dot = svg('circle', { class: 'point signal', cx: n(xs[i] ?? 0), cy: n(c.y(bar.value)), r: 5 })
+    c.marks.append(stands(dot, bar.label))
+  }
 }
 
 /** A vertical fade in a series' colour, from the line down to nothing. */
@@ -96,6 +158,14 @@ function fade(c: Cartesian, colour: string): string {
   }
   c.svg.prepend(svg('defs', {}, svg('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, stop(0, 0.28), stop(1, 0.02))))
   return id
+}
+
+/** Points held level to each next one's x before rising or falling to it. */
+function stepped(pts: [number, number][]): [number, number][] {
+  return pts.flatMap((p, i): [number, number][] => {
+    const before = pts[i - 1]
+    return before ? [[p[0], before[1]], p] : [p]
+  })
 }
 
 function trace(points: [number, number][]): string {

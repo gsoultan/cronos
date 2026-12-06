@@ -191,6 +191,23 @@ export function BlockInspector({
         </Field>
       )}
 
+      {/* A trend run on needs periods it can name: a date by month, quarter
+          or year, and one line rather than a split. */}
+      {block.kind === 'line' && !block.series && ['month', 'quarter', 'year'].includes(block.grain ?? '') && (
+        <Field label="Forecast ahead" help="Runs the straight-line trend on this many periods, with the range each is likely to fall in. Empty draws none.">
+          <NumberInput min={0} max={24} value={block.forecast ?? ''} placeholder="None" data-testid="line-forecast"
+            onChange={(v) => onChange({ forecast: typeof v === 'number' && v >= 1 ? Math.min(v, 24) : undefined })} />
+        </Field>
+      )}
+
+      {/* Three deviations is the textbook band; two flags more, and sooner. */}
+      {block.kind === 'control' && (
+        <Field label="Limits at" help="How far either side of the average a point has to land to be marked.">
+          <Select data={SIGMAS} value={String(block.sigma ?? 3)} allowDeselect={false} data-testid="control-sigma"
+            onChange={(v) => onChange({ sigma: v && v !== '3' ? Number(v) : undefined })} />
+        </Field>
+      )}
+
       {/* A stat's target is optional, so it is switched on first: a stat
           without one is still a stat, where a gauge without one is not. */}
       {block.kind === 'stat' && (
@@ -215,7 +232,7 @@ export function BlockInspector({
           Then this only groups them, and saying "Labelled by" would name the
           wrong control. */}
       {(is(CATEGORICAL, block.kind) || is(PLOTS, block.kind) || block.kind === 'map'
-        || block.kind === 'combo' || block.kind === 'dumbbell' || block.kind === 'variance' || block.kind === 'bullet' || block.kind === 'boxplot'
+        || block.kind === 'combo' || block.kind === 'dumbbell' || block.kind === 'variance' || block.kind === 'candlestick' || block.kind === 'bullet' || block.kind === 'boxplot'
         || block.kind === 'timeline' || byRows(block)) && (
         <Field label={block.kind === 'map' && !block.map?.region ? 'Labelled by'
           : block.kind === 'pivot' ? 'Across the top' : 'Grouped by'}
@@ -302,6 +319,35 @@ export function BlockInspector({
               // setting that quietly does nothing.
               stacked: v ? block.stacked : undefined,
             })} />
+        </Field>
+      )}
+
+      {/* A two-by-two: the lines fall at the dots' average unless the file
+          fixed them, which is kept as read. */}
+      {is(PLOTS, block.kind) && (
+        <>
+          <Checkbox label="Split into quadrants" data-testid="quadrants"
+            checked={block.quadrants !== undefined}
+            onChange={(e) => onChange({ quadrants: e.currentTarget.checked ? {} : undefined })} />
+          {block.quadrants && (
+            <Field label="Quadrant names" required={false}
+              help="Four, top left, top right, bottom left, bottom right. The lines fall at the dots' average.">
+              <TagsInput value={block.quadrants.labels ?? []} maxTags={4} data-testid="quadrant-names"
+                placeholder="Niche, Stars, Problems, Volume" splitChars={[',']}
+                onChange={(v) => onChange({ quadrants: { ...block.quadrants, labels: v.length ? v : undefined } })} />
+            </Field>
+          )}
+        </>
+      )}
+
+      {/* The order is the chart: which levels fall left of the middle and
+          which right. Left empty, they come in the order they sort. */}
+      {block.kind === 'diverging' && (
+        <Field label="Levels, most negative first" required={false}
+          help="Type each answer in order. Left empty, they come in the order they sort.">
+          <TagsInput value={block.levels ?? []} data-testid="diverging-levels" maxTags={7}
+            placeholder="Strongly disagree, Disagree, …" splitChars={[',']}
+            onChange={(v) => onChange({ levels: v.length ? v : undefined })} />
         </Field>
       )}
 
@@ -422,6 +468,14 @@ function BlockLook({ block, measures, onChange }: {
             onChange={(e) => onChange({ facet: e.currentTarget.checked || undefined })} />
         )}
 
+        {/* A price or a rate holds between changes; steps say so. */}
+        {(block.kind === 'line' || block.kind === 'area') && (
+          <Checkbox label="Draw as steps" data-testid="chart-step"
+            description="Level until the next point, then straight up or down: for prices, rates and counts that hold."
+            checked={block.step ?? false}
+            onChange={(e) => onChange({ step: e.currentTarget.checked || undefined })} />
+        )}
+
         {block.kind === 'table' && (block.columns ?? []).some((c) => measures.some((m) => m.name === c)) && (
           <Field label="Data bars" required={false}
             help="Draws each figure as a bar behind it, as long as its share of the column's largest.">
@@ -453,6 +507,11 @@ function seriesHelp(kind: Tile['kind']): string {
   if (kind === 'sankey') return 'Where each flow goes: one node down the right per value.'
   if (kind === 'sunburst') return 'The inner ring: one segment per value, its parts around it.'
   if (kind === 'treemap') return 'Groups the rectangles, drawing one box per value.'
+  if (kind === 'bump') return 'The series ranked against each other in each period: one line each.'
+  if (kind === 'tree') return 'The parent each item is joined to: a manager, a parent unit. Blank, or not on the chart, makes it a root.'
+  if (kind === 'marimekko') return 'Splits each column top to bottom: one part per value, sized by its share of the column.'
+  if (kind === 'cohort') return 'How long since each cohort started, as a number: months in, 0 first. One column each.'
+  if (kind === 'diverging') return 'The levels each row is split into: the first half left of the middle, the rest right.'
   if (kind === 'timeline') return 'Colours each bar by its value: a status, a team.'
   return 'Draws one series per value of this field.'
 }
@@ -478,12 +537,14 @@ function Metrics({ kind, metrics, measures, onChange }: {
     onChange(metrics.map((m, j) => (j === i ? { ...m, ...patch } : m)))
 
   return (
-    <Field label={combo ? 'Measures' : kind === 'variance' ? 'Plan and actual' : pair ? 'From and to' : 'Stages'}
+    <Field label={combo ? 'Measures' : kind === 'variance' ? 'Plan and actual' : pair ? 'From and to' : kind === 'candlestick' ? 'Open, high, low, close' : 'Stages'}
       data-testid="metrics"
       help={combo
         ? 'Drawn together against the same buckets.'
         : kind === 'variance'
           ? 'Two measures: the plan first, then the actual measured against it.'
+        : kind === 'candlestick'
+          ? 'Four measures, in this order: where each period opened, its high, its low, and where it closed.'
         : pair
           ? 'Two measures: an open dot where each row ran from, a filled one where it ran to.'
           : metrics.length
@@ -523,7 +584,7 @@ function Metrics({ kind, metrics, measures, onChange }: {
           </div>
         ))}
         <button type="button" data-testid="add-metric"
-          disabled={measures.length === 0 || (pair && metrics.length >= 2)}
+          disabled={measures.length === 0 || (pair && metrics.length >= 2) || (kind === 'candlestick' && metrics.length >= 4)}
           onClick={() => onChange([...metrics, {
             field: measures[0]?.name ?? '', aggregate: 'sum',
             draw: combo ? (metrics.length === 0 ? 'bar' : 'line') : undefined,
@@ -590,6 +651,11 @@ function pairedLabel(kind: Tile['kind']): string | undefined {
   if (is(GRIDDED, kind)) return 'Down the side'
   if (kind === 'sankey') return 'Flows to'
   if (kind === 'sunburst') return 'Inner ring'
+  if (kind === 'diverging') return 'Answers'
+  if (kind === 'bump') return 'Ranked'
+  if (kind === 'cohort') return 'Periods since'
+  if (kind === 'marimekko') return 'Split by'
+  if (kind === 'tree') return 'Reports to'
   return undefined
 }
 
@@ -872,6 +938,12 @@ function TrendField({ trend, dates, onChange }: {
     </>
   )
 }
+
+const SIGMAS = [
+  { value: '3', label: 'Three deviations, the usual' },
+  { value: '2', label: 'Two deviations, flags more' },
+  { value: '1', label: 'One deviation, flags most' },
+]
 
 const BETTER = [
   { value: 'higher', label: 'Good news' },

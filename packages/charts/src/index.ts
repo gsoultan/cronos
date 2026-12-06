@@ -5,6 +5,7 @@ import { radarBlock } from './blocks/radar'
 import { bulletBlock } from './blocks/bullet'
 import { histogramBlock } from './blocks/histogram'
 import { boxplotBlock } from './blocks/boxplot'
+import { candleBlock } from './blocks/candle'
 import { sankeyBlock } from './blocks/sankey'
 import { sunburstBlock } from './blocks/sunburst'
 import { calendarBlock } from './blocks/calendar'
@@ -17,6 +18,11 @@ import { comboBlock } from './blocks/combo'
 import { timelineBlock } from './blocks/timeline'
 import { dumbbellBlock } from './blocks/dumbbell'
 import { varianceBlock } from './blocks/variance'
+import { divergingBlock } from './blocks/diverging'
+import { bumpBlock } from './blocks/bump'
+import { mekkoBlock } from './blocks/mekko'
+import { waffleBlock } from './blocks/waffle'
+import { treeBlock } from './blocks/hierarchy'
 import { funnelBlock } from './blocks/funnel'
 import { waterfallBlock } from './blocks/waterfall'
 import { heatmapBlock } from './blocks/heatmap'
@@ -77,6 +83,9 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
     case 'column':
       return columnBlock(b)
     case 'line':
+    // A control chart is a line with its band behind it and the points
+    // beyond the band in red, both drawn by the line when it has them.
+    case 'control':
       return lineBlock(b, false)
     case 'area':
       return lineBlock(b, true)
@@ -98,6 +107,9 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return funnelBlock(b)
     case 'waterfall':
       return waterfallBlock(b)
+    // A cohort chart is a heatmap the engine worked out: a row per cohort,
+    // its size first and then the share of it left in each period.
+    case 'cohort':
     case 'heatmap':
       return heatmapBlock(b)
     case 'gauge':
@@ -110,6 +122,8 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return bulletBlock(b)
     case 'histogram':
       return histogramBlock(b)
+    case 'candlestick':
+      return candleBlock(b)
     case 'boxplot':
       return boxplotBlock(b)
     case 'sankey':
@@ -124,6 +138,16 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return dumbbellBlock(b)
     case 'variance':
       return varianceBlock(b)
+    case 'diverging':
+      return divergingBlock(b)
+    case 'tree':
+      return treeBlock(b)
+    case 'waffle':
+      return waffleBlock(b)
+    case 'marimekko':
+      return mekkoBlock(b)
+    case 'bump':
+      return bumpBlock(b)
     default:
       return unsupported(`${b.chart} charts need a newer viewer`)
   }
@@ -135,8 +159,8 @@ export { unaffectedNote } from './coverage'
 export { el, fill } from './dom'
 export { css, documentCss, LAYER } from './styles'
 export type {
-  Arc, Axis, Bar, Bin, Block, Bounds, Box, Bullet, Cell, Day, Sankey, SankeyLink, SankeyNode, Cells, ChartBlock, Coverage, Credit, Delta, DrawOptions, Goal,
+  Arc, Axis, Bar, Bin, Block, Bounds, Box, Bullet, Candle, Cell, Day, Sankey, SankeyLink, SankeyNode, Cells, ChartBlock, Coverage, Credit, Delta, DrawOptions, Goal,
   ChartPick, FilterDef, FilterValues, FrameMark, Frames, Gauge, GeoMap, Group, LegendStop, MapArea, MapDetail, MapKey, MapPick,
-  MapViewAsk, MapViewer, Marker, MarkRows, RowsAsk, RowsReader, Drill, Point, Rect, RefLine, ReportPayload, Shape, Span, Stage, StatBlock, Variance, Step, TableBlock, TableColumn,
+  MapViewAsk, MapViewer, Marker, MarkRows, RowsAsk, RowsReader, Drill, Point, Rect, RefLine, ReportPayload, Shape, Span, Stage, StatBlock, Variance, Divergence, DivPart, Level, Quadrants, Step, TableBlock, TableColumn,
   TextBlock, Tick, Tiles, Track,
 } from './types'

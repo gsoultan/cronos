@@ -70,6 +70,26 @@ type Block struct {
 	// default — revenue over plan — or lower, for a cost, whose rise over
 	// budget is the bad kind.
 	Better string `json:"better,omitempty" yaml:"better,omitempty"`
+	// Levels orders a diverging chart's series, from the most negative to
+	// the most positive: the first half drawn left of its middle line, the
+	// second half right of it, and a middle level astride it. Values the
+	// list leaves out follow it in the order they sort. Empty takes them in
+	// the order they sort.
+	Levels []string `json:"levels,omitempty" yaml:"levels,omitempty"`
+	// Step draws a line or an area as steps: level until the next point, then
+	// straight up or down to it — a price, a rate, a headcount, which hold
+	// between changes rather than drift.
+	Step bool `json:"step,omitempty" yaml:"step,omitempty"`
+	// Forecast runs a line chart's straight-line trend this many periods past
+	// its last, with the range the next values are likely to fall in. See
+	// forecast.go.
+	Forecast int `json:"forecast,omitempty" yaml:"forecast,omitempty"`
+	// Sigma is how many standard deviations either side of its average a
+	// control chart draws its limits: from one to six, and three when empty.
+	Sigma float64 `json:"sigma,omitempty" yaml:"sigma,omitempty"`
+	// Quadrants split a scatter or a bubble chart into four named boxes by a
+	// line across each axis. See quadrants.go.
+	Quadrants *Quadrants `json:"quadrants,omitempty" yaml:"quadrants,omitempty"`
 	// Bins is about how many bins a histogram cuts its range into. They fall
 	// on round numbers, so the count is near this rather than exactly it;
 	// empty takes twelve.

@@ -62,6 +62,24 @@ type Block struct {
 	Points []Point `json:"points,omitempty"`
 	XAxis  *Axis   `json:"xAxis,omitempty"`
 	YAxis  *Axis   `json:"yAxis,omitempty"`
+	// Candles are a candlestick chart's periods, read against YAxis.
+	Candles []Candle `json:"candles,omitempty"`
+	// Tree is a tree chart's boxes and where each sits.
+	Tree *Tree `json:"tree,omitempty"`
+	// Squares are a waffle's categories, each with its count of a hundred.
+	Squares []Square `json:"squares,omitempty"`
+	// Segments are a marimekko's columns, each as wide as its share of the whole.
+	Segments []Segment `json:"segments,omitempty"`
+	// Step says a line or an area is drawn as steps.
+	Step bool `json:"step,omitempty"`
+	// Forecast is a line's trend along its buckets and past the last one.
+	Forecast *Forecast `json:"forecast,omitempty"`
+	// Limits are a control chart's average and band, read against YAxis, and
+	// Outside the indexes of its points beyond them.
+	Limits  *Limits `json:"limits,omitempty"`
+	Outside []int   `json:"outside,omitempty"`
+	// Quadrants split a plot into four boxes, read against XAxis and YAxis.
+	Quadrants *Quadrants `json:"quadrants,omitempty"`
 	// Picks are the report filters a click on this chart sets, in a browser.
 	Picks []ChartPick `json:"picks,omitempty"`
 	// Drill says a click on a mark can open the rows behind it, in a browser.
@@ -103,6 +121,11 @@ type Block struct {
 	// Variances are a variance chart's rows, each gap read along XAxis from
 	// nothing, and Ends the plan's and the actual's names, in that order.
 	Variances []Variance `json:"variances,omitempty"`
+	// Divergences are a diverging chart's rows, each part placed along
+	// XAxis, a share scale through nothing; Levels its levels in order,
+	// each with its tone.
+	Divergences []Divergence `json:"divergences,omitempty"`
+	Levels      []Level      `json:"levels,omitempty"`
 	// Spans are a timeline's bars, read along XAxis, which is days.
 	Spans []Span `json:"spans,omitempty"`
 	// Today is the present day across a timeline, placed on XAxis in days,

@@ -49,6 +49,9 @@ func (b *Block) writeChart(blk definition.Block, ds definition.Dataset) {
 			p.FX, p.FY = writeOne(x, p.X, p.FX), writeOne(y, p.Y, p.FY)
 		}
 		writeAxis(b.XAxis, x)
+		if q := b.Quadrants; q != nil {
+			q.XSaid, q.YSaid = writeOne(x, q.X, q.XSaid), writeOne(y, q.Y, q.YSaid)
+		}
 	case blk.Chart.Mixes():
 		b.writeTracks(blk, ds)
 		return
@@ -57,6 +60,29 @@ func (b *Block) writeChart(blk definition.Block, ds definition.Dataset) {
 		return
 	case blk.Chart == definition.VarianceChart:
 		b.writeVariances(blk, ds)
+		return
+	case blk.Chart == definition.CandlestickChart:
+		if len(blk.Metrics) > 0 {
+			b.writeCandles(formatOf(ds, blk.Metrics[0].Field))
+		}
+		return
+	case blk.Chart == definition.TreeChart:
+		b.Tree.writeAs(y)
+		return
+	case blk.Chart == definition.WaffleChart:
+		writeBars(b.Series, y)
+		for i := range b.Squares {
+			b.Squares[i].Formatted = writeOne(y, b.Squares[i].Value, b.Squares[i].Formatted)
+		}
+		return
+	case blk.Chart == definition.MarimekkoChart:
+		b.writeMekko(y)
+		return
+	case blk.Chart == definition.CohortChart:
+		b.writeCohort(y)
+		return
+	case blk.Chart == definition.DivergingChart:
+		b.writeDiverging(y)
 		return
 	case blk.Chart == definition.ParetoChart:
 		// The columns are the measure; the line is a share, written as one
@@ -107,6 +133,13 @@ func (b *Block) writeMarks(nf numberFormat) {
 		b.Days[i].Formatted = nf.short(b.Days[i].Value)
 	}
 	b.writeMeasured(nf)
+	if f := b.Forecast; f != nil {
+		writeBars(f.Fit, nf)
+		for i := range f.Ahead {
+			a := &f.Ahead[i]
+			a.Formatted, a.LowSaid, a.HighSaid = nf.short(a.Value), nf.short(a.Low), nf.short(a.High)
+		}
+	}
 }
 
 // writeMeasured rewrites the marks that carry more than one figure each.

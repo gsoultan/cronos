@@ -102,6 +102,17 @@ func (b Block) chartJSON(out map[string]any) {
 	if len(b.References) > 0 {
 		out["references"] = b.References
 	}
+	// A control chart's band, and the points beyond it — none is a finding,
+	// so it is sent empty rather than left out.
+	if b.Limits != nil {
+		out["limits"], out["outside"] = b.Limits, b.Outside
+	}
+	if b.Step {
+		out["step"] = true
+	}
+	if b.Forecast != nil {
+		out["forecast"] = b.Forecast
+	}
 }
 
 // measuredJSON adds the shapes read along a measured scale of their own — a
@@ -111,6 +122,9 @@ func (b Block) measuredJSON(out map[string]any) bool {
 	switch {
 	case b.Points != nil:
 		out["points"] = b.Points
+		if b.Quadrants != nil {
+			out["quadrants"] = b.Quadrants
+		}
 	case b.Bullets != nil:
 		out["bullets"], out["bands"] = b.Bullets, b.Bands
 	case b.Bins != nil:
@@ -119,6 +133,8 @@ func (b Block) measuredJSON(out map[string]any) bool {
 		out["dumbbells"], out["ends"] = b.Dumbbells, b.Ends
 	case b.Variances != nil:
 		out["variances"], out["ends"] = b.Variances, b.Ends
+	case b.Divergences != nil:
+		out["divergences"], out["levels"] = b.Divergences, b.Levels
 	case b.Spans != nil:
 		out["spans"] = b.Spans
 		if b.Today != nil {
@@ -167,6 +183,14 @@ func (b Block) shapeJSON(out map[string]any) {
 		out["cells"] = b.Cells
 		out["heatRows"] = b.HeatRows
 		out["heatColumns"] = b.HeatColumns
+	case b.Candles != nil:
+		out["candles"] = b.Candles
+	case b.Tree != nil:
+		out["tree"] = b.Tree
+	case b.Squares != nil:
+		out["squares"] = b.Squares
+	case b.Segments != nil:
+		out["segments"] = b.Segments
 	case b.Rects != nil:
 		out["rects"] = b.Rects
 	case b.Totals != nil:

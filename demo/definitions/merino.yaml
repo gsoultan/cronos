@@ -1,0 +1,18 @@
+apiVersion: cronos.dev/v1
+kind: Dataset
+metadata:
+  name: merino
+  title: Merino prices
+  description: What merino wool cost a kilo each month, in dollars, as the mill quoted it.
+spec:
+  sources:
+    - ref: warehouse
+  query: |
+    SELECT month, open, high, low, close
+    FROM merino_prices
+  fields:
+    - {name: month, type: date,    role: dimension, label: Month}
+    - {name: open,  type: decimal, role: measure, aggregate: avg, label: Open,  format: currency, currency: USD, decimals: 2}
+    - {name: high,  type: decimal, role: measure, aggregate: max, label: High,  format: currency, currency: USD, decimals: 2}
+    - {name: low,   type: decimal, role: measure, aggregate: min, label: Low,   format: currency, currency: USD, decimals: 2}
+    - {name: close, type: decimal, role: measure, aggregate: avg, label: Close, format: currency, currency: USD, decimals: 2}

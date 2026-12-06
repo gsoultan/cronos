@@ -604,6 +604,14 @@ The type is a closed set, checked when the report is stored:
 | `timeline` | `x` dimension, `start` + `end` dates | A bar per category between its dates |
 | `dumbbell` | `x` dimension, two `metrics` | Two dots a category joined by a line: from and to |
 | `variance` | `x` dimension, two `metrics`; `better:` | Each category's gap from its plan, as a bar from nothing |
+| `diverging` | `x` + `series` dimensions, `y`; `levels:` | Each category's shares either side of a middle line |
+| `bump` | `x` + `series` dimensions, `y` | Each series' rank in each bucket, first at the top |
+| `control` | `x` dimension, `y`; `sigma:` | A line with its average, limits either side, and the points beyond them |
+| `cohort` | `x` + `series` dimensions, `y` | A retention triangle: each cohort's measure by period, as a share of its first |
+| `marimekko` | `x` + `series` dimensions, `y` | Each category a column as wide as its share, split by its series' shares |
+| `waffle` | `x` dimension, `y` | A hundred squares, each category filling its share of them |
+| `tree` | `x` + `series` (its parent) dimensions, `y` | A hierarchy, each box joined to its parent, with its branch's total |
+| `candlestick` | `x` dimension, four `metrics` | Each period's open, high, low and close: a wick and a body |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -717,6 +725,33 @@ otherwise. It takes exactly two metrics and an `x`, and no `y` or `series`.
     - {field: resolution_h, aggregate: avg, label: Took}
 ```
 
+A `candlestick` draws each bucket of `x`, usually a date by its grain, as a
+wick from its low to its high with a body over it from where it opened to
+where it closed. The body is blue where the period closed at or above its
+open and red where it closed below. It takes exactly four `metrics`, in the
+order a price is quoted: open, high, low, close. It takes no `y` or `series`.
+The scale runs over where the prices are rather than from nothing, and a high
+quoted under the body, or a low over it, is widened to reach it. Every figure
+is in the first metric's format, and the tooltip gives all four.
+
+The aggregates fold each bucket's rows. With one row a bucket, any of them
+reads the row as it is. With several, `max` and `min` are the true high and
+low, but no aggregate picks the first open or the last close, so give the
+table one row a period for those.
+
+```yaml
+- kind: chart
+  chart: candlestick
+  dataset: merino
+  title: What merino cost a kilo, month by month
+  x: {field: month, grain: month}
+  metrics:
+    - {field: open}
+    - {field: high}
+    - {field: low}
+    - {field: close}
+```
+
 A `variance` draws each category of `x` as a bar from nothing to the gap
 between its two `metrics`: the plan first, then the actual measured against
 it. Over plan the bar runs right and under plan left, blue where the gap is
@@ -739,6 +774,202 @@ the scale under them is shared. It takes exactly two metrics and an `x`, and no
   metrics:
     - {field: spend_budget, aggregate: sum, label: Budget}
     - {field: spend, aggregate: sum, label: Actual}
+```
+
+A `diverging` chart draws each category of `x` as one bar of its `series`'
+shares: the first half of the levels left of a middle line, the second half
+right of it, and a middle level, where there is an odd number, astride the
+line. It is for answers with a middle — disagree against agree, a rating's poor
+against good, detractors against promoters — read for which way each row leans
+and how far. `levels:` lists the series' values most negative first, two to
+seven of them; a value the list leaves out follows it, and without the list
+they come in the order they sort. The negative half is drawn in the diverging
+ramp's orange and the positive in its blue, darkest furthest out, the middle in
+grey. Each part is its share of the row's whole, written in it where it fits;
+the scale under the rows reaches the same distance either side. `series` is
+required and `stacked` is refused; `levels:` is refused on any other chart.
+
+```yaml
+- kind: chart
+  chart: diverging
+  title: How customers rated each team
+  filter: rating IS NOT NULL
+  x: {field: team}
+  series: {field: rating}
+  y: {field: id, aggregate: count}
+  levels: [Very poor, Poor, Neutral, Good, Very good]
+```
+
+A `bump` chart ranks the `series` against each other in each bucket of `x` by
+`y`, largest first, and draws each series as a line through its places, first
+at the top, its place written in a dot at each bucket and its name at both
+ends: who led each month, and who overtook whom, which the values tangle
+together on a line chart. A tie keeps the order the series sort in, so two
+equal series do not swap places. A series with nothing in a bucket is ranked
+as nothing there. The value is in the tooltip; `series` is required.
+
+```yaml
+- kind: chart
+  chart: bump
+  title: Account managers ranked by revenue
+  x: {field: ordered_at, grain: month}
+  series: {field: rep}
+  y: {field: revenue, aggregate: sum}
+```
+
+A `control` chart draws `y` over `x` as a line with its average and an upper
+and a lower limit `sigma:` standard deviations either side — three when unset,
+anything from 1 to 6 — over a shaded band, and marks each point beyond a limit
+in red: whether this month is the usual noise or a signal worth asking about.
+The average and the deviation are the points on show, so they move with the
+filters; the deviation is the population's, and fewer than two points draw a
+plain line. A lower limit below nothing is left off when nothing drawn is below
+it either, as for a count or a duration. The limits are named on the chart as
+reference lines, in the measure's format, and the scale runs over the points
+and the band rather than from nothing. `series` and `references:` are refused;
+`sigma:` is refused on any other chart.
+
+```yaml
+- kind: chart
+  chart: control
+  title: Hours to resolve, month by month
+  x: {field: opened_at, grain: month}
+  y: {field: resolution_h, aggregate: avg}
+  sigma: 2
+```
+
+A `cohort` chart draws a row for each cohort of `x`, such as the month a
+customer joined, and a column for each period of `series` since, such as
+months in, numbered from 0. The first column holds each cohort's size in the
+measure's format. Every later cell holds the cohort's measure in that period as
+a share of its first period. The data carries the periods: the dataset works
+out how long after joining each row falls. Shares are shaded in equal steps
+from nothing to all, so a darker cell means a cohort that kept more, whichever
+row it sits in. Periods a cohort has not reached yet are left blank, which is
+what gives the chart its triangle. Number-like periods are put in numeric order
+(0, 1, 2 … 10), and the rows follow the report's `sort:`. `series` is required.
+
+```yaml
+- kind: chart
+  chart: cohort
+  dataset: club
+  title: Club members still buying, by the month they joined
+  x: {field: joined, grain: month}
+  series: {field: months_in}
+  y: {field: member, aggregate: count}
+  sort:
+    - {field: joined, dir: desc}
+```
+
+A `marimekko` chart draws a column for each category of `x`. Each column's
+width is that category's share of the whole, and it is split top to bottom by
+each `series` value's share of the column. This shows how big each segment is
+and who holds it in one view. Each part shows its share inside it where the
+share fits. Each column's name and its share of the whole sit under it, and
+the tooltip gives the value. The widest column comes first unless the block
+has a `sort:`. Only values above zero take up space. `series` is required, and
+`stacked` is refused.
+
+```yaml
+- kind: chart
+  chart: marimekko
+  title: Revenue by region and channel
+  x: {field: region}
+  series: {field: channel}
+  y: {field: revenue, aggregate: sum}
+```
+
+A `waffle` chart draws a hundred squares, ten by ten. Each category of `x`
+fills as many squares as its whole-percent share of the total, filling row by
+row from the top left with the largest category first. The squares are shared
+out by largest remainder, so they always add up to a hundred: shares of 33.4,
+33.3 and 33.3 fill 34, 33 and 33. Values below zero take no squares. The key
+names each category with its share, and a square's tooltip gives its value.
+`series` is refused.
+
+```yaml
+- kind: chart
+  chart: waffle
+  title: Revenue by category, out of a hundred
+  x: {field: category}
+  y: {field: revenue, aggregate: sum}
+```
+
+A `tree` chart draws each value of `x` as a box joined to its parent, which
+`series` names: who a person reports to, or which unit a department sits in.
+Levels run left to right from the root. Each leaf takes its own row, and each
+parent is placed midway between its first and last child. Every box shows its
+branch total (its own measure plus everything under it), and the tooltip gives
+both its own figure and the total. A node whose parent is blank, or isn't on
+the chart (for example because a filter dropped it), becomes a root. If a loop
+is found, it is broken at a node that becomes a root. Children are shown in
+the order the rows come, which follows the block's `sort:`. The chart draws at
+most 200 boxes.
+
+```yaml
+- kind: chart
+  chart: tree
+  dataset: org
+  title: How the company is organised
+  x: {field: unit}
+  series: {field: reports_to}
+  y: {field: person, aggregate: count}
+```
+
+A `scatter` or a `bubble` chart takes `quadrants:`, which splits it into four
+boxes by a dashed line across each scale: value against effort, growth against
+margin, the two-by-two of a portfolio review. Each line falls where `x:` or
+`y:` puts it, in its measure's units, or at the average of the dots where it is
+not given, so it moves with the filters; a scale widens to reach a line placed
+beyond its dots. `labels:` names the boxes, four of them in reading order — top
+left, top right, bottom left, bottom right — written muted in their outer
+corners. `quadrants: {}` draws the lines alone. Refused on any other chart.
+
+```yaml
+- kind: chart
+  chart: scatter
+  title: Account managers — units against revenue
+  x: {field: rep}
+  xValue: {field: units, aggregate: sum}
+  y: {field: revenue, aggregate: sum}
+  quadrants:
+    labels: [Big tickets, Stars, Catching up, Volume]
+```
+
+A `line` or an `area` chart takes `step: true` to draw as steps. Each point's
+value holds level until the next point's x, then the line goes straight up or
+down to it. This suits a value that holds between changes, such as a price, a
+rate, a promised SLA or a headcount, where a slope would suggest it drifted.
+Points, tooltips and stacking work as they do on any line or area.
+
+```yaml
+- kind: chart
+  chart: line
+  title: The SLA we promised, month by month (h)
+  step: true
+  x: {field: opened_at, grain: month}
+  y: {field: sla_h, aggregate: avg}
+```
+
+A `line` chart takes `forecast:`, a number of periods from 1 to 24. It fits
+a straight line through its points by least squares and draws that trend
+dashed along the data, then on for that many periods past the last one. Each
+period ahead gets a hollow dot. Behind the dots, a shaded band shows the
+range each forecast is likely to fall in (a 95% prediction interval from the
+scatter about the trend). The band widens with distance, and the tooltip on
+each dot gives the forecast and its range. If every point is at or above
+zero, the forecast and its band stop at zero. `x` must be a date bucketed by
+`month`, `quarter` or `year`, so the periods ahead can be named. The line
+cannot be split by `series`, and needs at least three points; with fewer it
+is drawn plain.
+
+```yaml
+- kind: chart
+  chart: line
+  title: Revenue, and the next quarter on its trend
+  x: {field: period, grain: month}
+  y: {field: revenue, aggregate: sum}
+  forecast: 3
 ```
 
 A `stat` takes a `trend:` — a date and a period — and draws its number over

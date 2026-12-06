@@ -79,6 +79,44 @@ const (
 	// beside it: the budget review's one question, which a pair of bars a
 	// category leaves the reader to subtract.
 	VarianceChart ChartType = "variance"
+	// DivergingChart draws each category of x as one bar of its series'
+	// shares, the first half of the levels left of a middle line and the
+	// second half right of it, a middle level astride it: a survey's
+	// disagree against agree, an NPS's detractors against promoters.
+	DivergingChart ChartType = "diverging"
+	// BumpChart draws each series' rank in each bucket of x, first at the
+	// top, as a line from bucket to bucket: who led when, and who overtook
+	// whom, which the values themselves bury under their scale.
+	BumpChart ChartType = "bump"
+	// ControlChart draws a measure over time as a line, with its average and
+	// limits a few standard deviations either side, and marks the points
+	// beyond them: a process chart's one question, whether this month is
+	// noise or a signal worth asking about.
+	ControlChart ChartType = "control"
+	// CohortChart draws each cohort of x — the month a customer joined —
+	// as a row, and each period of series since — months in — as a column,
+	// each cell the cohort's measure then as a share of its first period:
+	// a retention triangle, how many of each intake are still here.
+	CohortChart ChartType = "cohort"
+	// MarimekkoChart draws each category of x as a column as wide as its
+	// share of the whole, split top to bottom into its series' shares: a
+	// market map, where how big each segment is and who holds it read at
+	// once.
+	MarimekkoChart ChartType = "marimekko"
+	// WaffleChart draws a hundred squares, ten by ten, each category of x
+	// filling as many as its share in whole percent: a part of a whole a
+	// reader can count, which a pie's angles make them estimate.
+	WaffleChart ChartType = "waffle"
+	// TreeChart draws each category of x as a box joined to the one series
+	// names as its parent — who reports to whom, which unit sits in which —
+	// left to right from the top, each box with its own measure and its
+	// branch's: an org chart, a cost centre tree.
+	TreeChart ChartType = "tree"
+	// CandlestickChart draws each bucket of x as a candle from four metrics:
+	// a body from where it opened to where it closed, coloured by which way
+	// it went, and a wick from its low to its high — a price's period, its
+	// direction and its range at once.
+	CandlestickChart ChartType = "candlestick"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -88,6 +126,8 @@ var chartTypes = []ChartType{
 	ComboChart, FunnelChart, WaterfallChart, HeatmapChart, GaugeChart, TreemapChart,
 	RadarChart, BulletChart, HistogramChart, BoxplotChart, SankeyChart, SunburstChart,
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
+	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
+	WaffleChart, TreeChart, CandlestickChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -106,7 +146,8 @@ func (c ChartType) Categorical() bool {
 	switch c {
 	case BarChart, ColumnChart, LineChart, AreaChart, PieChart, DonutChart,
 		WaterfallChart, TreemapChart, HeatmapChart, RadarChart, SankeyChart, SunburstChart,
-		CalendarChart, ParetoChart:
+		CalendarChart, ParetoChart, DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
+		WaffleChart, TreeChart:
 		return true
 	}
 	return false
@@ -123,7 +164,7 @@ func (c ChartType) Mixes() bool { return c == ComboChart }
 // a stage dimension, which is the other honest shape. Both are supported
 // because both are what the data already looks like.
 func (c ChartType) Metered() bool {
-	return c == ComboChart || c == FunnelChart || c.Pairs()
+	return c == ComboChart || c == FunnelChart || c.Pairs() || c == CandlestickChart
 }
 
 // Pairs reports whether the chart reads exactly two metrics against each
@@ -138,7 +179,8 @@ func (c ChartType) Gridded() bool { return c == HeatmapChart }
 // an optional split — what each flow goes to, which ring a part sits in — so
 // a chart of this type without one is refused rather than drawn as half of it.
 func (c ChartType) Paired() bool {
-	return c == HeatmapChart || c == SankeyChart || c == SunburstChart
+	return c == HeatmapChart || c == SankeyChart || c == SunburstChart || c == DivergingChart ||
+		c == BumpChart || c == CohortChart || c == MarimekkoChart || c == TreeChart
 }
 
 // Folded reports whether the chart reads one number for the whole set, with no
@@ -207,7 +249,8 @@ func (c ChartType) MultiSeries() bool {
 	// optional, as it is for where a sankey's flows go and which ring a
 	// sunburst's parts sit in. A treemap nests with it: the outer rectangles
 	// are the series and the inner ones are x.
-	case HeatmapChart, TreemapChart, SankeyChart, SunburstChart:
+	case HeatmapChart, TreemapChart, SankeyChart, SunburstChart, DivergingChart, BumpChart, CohortChart,
+		MarimekkoChart, TreeChart:
 		return true
 	// A map colours its points by category, on the layers that have not
 	// already given colour to the value — which Block.validateMapSeries

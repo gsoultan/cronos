@@ -67,6 +67,7 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 		var x, y Axis
 		out.Points, x, y, err = readPoints(rows, blk.Series.Field != "", blk.Size.Field != "")
 		out.XAxis, out.YAxis = &x, &y
+		out.quadrantsOf(blk.Quadrants)
 	case blk.Chart.Folded():
 		out.Gauge, err = readGauge(blk, rows)
 	case blk.Chart == definition.BulletChart:
@@ -84,6 +85,12 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 		out.Spans, out.XAxis, err = readTimeline(blk, rows)
 	case blk.Chart == definition.DumbbellChart:
 		out.Dumbbells, out.Ends, out.XAxis, err = readDumbbells(blk, rows)
+	case blk.Chart == definition.BumpChart:
+		if err = out.readSplit(blk, rows); err == nil {
+			rank(out.Groups)
+		}
+	case blk.Chart == definition.DivergingChart:
+		out.Divergences, out.Levels, out.XAxis, err = readDiverging(blk, rows)
 	case blk.Chart == definition.VarianceChart:
 		out.Variances, out.Ends, out.XAxis, err = readVariances(blk, rows)
 	case blk.Chart == definition.ParetoChart:
@@ -94,6 +101,16 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 		var y Axis
 		out.Steps, y, err = readWaterfall(blk, rows)
 		out.YAxis = &y
+	case blk.Chart == definition.CandlestickChart:
+		var y Axis
+		out.Candles, y, err = readCandles(blk, rows)
+		out.YAxis = &y
+	case blk.Chart == definition.TreeChart:
+		out.Tree, err = readTree(blk, rows)
+	case blk.Chart == definition.MarimekkoChart:
+		out.Segments, err = readMekko(blk, rows)
+	case blk.Chart == definition.CohortChart:
+		err = out.readCohort(blk, rows)
 	case blk.Chart.Gridded():
 		err = out.readGrid(blk, rows)
 	case blk.Chart == definition.TreemapChart:
@@ -111,6 +128,16 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 	}
 	if err == nil {
 		out.scaleFor(blk.Chart)
+	}
+	if err == nil && blk.Chart == definition.ControlChart {
+		out.control(blk.Spread())
+	}
+	out.Step = blk.Step
+	if err == nil && blk.Chart == definition.WaffleChart {
+		out.waffle()
+	}
+	if err == nil && blk.Forecast > 0 {
+		out.forecast(blk.Forecast, blk.X.Grain)
 	}
 	return err
 }
@@ -202,7 +229,7 @@ func sumOf(parts []Bar) Bar {
 func (b *Block) scaleFor(chart definition.ChartType) {
 	var y Axis
 	switch chart {
-	case definition.LineChart, definition.AreaChart:
+	case definition.LineChart, definition.AreaChart, definition.ControlChart:
 		y = axis(b.heights())
 	case definition.ColumnChart, definition.RadarChart:
 		if b.Percent {

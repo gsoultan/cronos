@@ -71,6 +71,8 @@ export interface Group {
    *  pads so a stacked chart can add a column up without each viewer
    *  re-deriving which buckets a series missed. */
   bars: Bar[]
+  /** A bump chart's: where this series stood in each bucket, from 1. */
+  ranks?: number[]
 }
 
 /** One dot of a scatter or bubble chart. */
@@ -122,6 +124,18 @@ export interface Box {
   high: number
   outliers?: number
   said: [string, string, string, string, string]
+}
+
+/** One period of a candlestick chart; `said` is open, high, low and close,
+ *  formatted, and `up` whether it closed at or above where it opened. */
+export interface Candle {
+  label: string
+  open: number
+  high: number
+  low: number
+  close: number
+  said: [string, string, string, string]
+  up: boolean
 }
 
 /** A sankey, laid out by the server in fractions of the box: nodes down the
@@ -188,6 +202,122 @@ export interface Variance {
   gapSaid: string
   /** The gap as a signed share of the plan; absent against a plan of nothing. */
   share?: string
+}
+
+/** A diverging chart's row: a category and its parts, one a level, each
+ *  placed from and to on a share scale through nothing. */
+export interface Divergence {
+  label: string
+  parts: DivPart[]
+}
+
+export interface DivPart {
+  value: number
+  formatted: string
+  /** The part's share of its row, and the share as text. */
+  share: number
+  said: string
+  from: number
+  to: number
+}
+
+/** A diverging chart's level, in order, and the tone it is drawn in. */
+export interface Level {
+  label: string
+  tone: string
+}
+
+/** A plot split into four boxes: where each line crosses its scale, and
+ *  the boxes' names, top left to bottom right. */
+export interface Quadrants {
+  x: number
+  y: number
+  xSaid: string
+  ySaid: string
+  labels?: string[]
+}
+
+/** A tree chart's layout: its boxes, how many levels deep, how many rows. */
+export interface Tree {
+  nodes: TreeNode[]
+  levels: number
+  rows: number
+}
+
+/** One box of a tree: its own figure and its branch's, its level from the
+ *  left and its row from the top. `parent` is absent on a root. */
+export interface TreeNode {
+  label: string
+  parent?: string
+  level: number
+  row: number
+  value: number
+  formatted: string
+  total: number
+  totalSaid: string
+  leaf?: boolean
+}
+
+/** One category of a waffle, and how many of its hundred squares it fills. */
+export interface Square {
+  label: string
+  slot: number
+  value: number
+  formatted: string
+  share: number
+  said: string
+  count: number
+}
+
+/** A marimekko's column: as wide as its share of the whole, `from` and `to`
+ *  across the chart, its parts stacked down it. */
+export interface Segment {
+  label: string
+  value: number
+  formatted: string
+  share: number
+  said: string
+  from: number
+  to: number
+  parts: SegmentPart[]
+}
+
+/** One series within a marimekko's column, `from` and `to` down it. */
+export interface SegmentPart {
+  label: string
+  slot: number
+  value: number
+  formatted: string
+  share: number
+  said: string
+  from: number
+  to: number
+}
+
+/** One period past a line's data: its trend there and its likely range. */
+export interface Ahead {
+  label: string
+  value: number
+  formatted: string
+  low: number
+  high: number
+  lowSaid: string
+  highSaid: string
+}
+
+/** A line's least-squares trend: along its buckets, and past the last. */
+export interface Forecast {
+  fit: Bar[]
+  ahead: Ahead[]
+}
+
+/** A control chart's average and band, on its `yAxis`. `lower` is absent
+ *  where it would fall below nothing and nothing drawn does. */
+export interface Limits {
+  sigma: number
+  mean: number
+  upper: number
+  lower?: number
 }
 
 export interface Bullet {
@@ -622,6 +752,27 @@ export interface ChartBlock {
   /** A variance chart's rows, each gap read along `xAxis` from nothing; its
    *  `ends` are the plan's name and the actual's. */
   variances?: Variance[]
+  /** A scatter's or a bubble chart's two-by-two, read against its axes. */
+  quadrants?: Quadrants
+  /** A candlestick chart's periods, read against `yAxis`. */
+  candles?: Candle[]
+  /** A tree chart's boxes. */
+  tree?: Tree
+  /** A waffle's categories. */
+  squares?: Square[]
+  /** A marimekko's columns. */
+  segments?: Segment[]
+  /** A line or an area drawn as steps. */
+  step?: boolean
+  /** A line's trend, and the periods past its data it runs through. */
+  forecast?: Forecast
+  /** A control chart's band, and the indexes of its points beyond it. */
+  limits?: Limits
+  outside?: number[]
+  /** A diverging chart's rows, placed along `xAxis`, a share scale through
+   *  nothing; its levels in order, most negative first. */
+  divergences?: Divergence[]
+  levels?: Level[]
   bands?: number[]
   /** A histogram's bins, read along `xAxis`; a box plot's boxes, one a
    *  category, read against `yAxis`. */

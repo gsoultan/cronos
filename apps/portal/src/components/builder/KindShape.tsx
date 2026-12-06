@@ -237,6 +237,93 @@ export function shape(kind: TileKind) {
         </>
       )
 
+    case 'candlestick':
+      // Wicks and bodies, rising in one tone and falling in the other.
+      return ([[16, 14, 52, 22, 40, 1], [38, 10, 44, 18, 34, 1], [60, 6, 40, 12, 26, 0], [82, 16, 54, 24, 42, 0], [104, 8, 46, 14, 30, 1]] as const).map(([x, hi, lo, top, bottom, up], i) => (
+        <g key={i} stroke={up ? 'var(--cr-up, #2a78d6)' : 'var(--cr-down, #e34948)'} fill={up ? 'var(--cr-up, #2a78d6)' : 'var(--cr-down, #e34948)'}>
+          <line x1={x} x2={x} y1={hi} y2={lo} strokeWidth="1.5" />
+          <rect x={x - 5} y={top} width="10" height={bottom - top} rx="1" />
+        </g>
+      ))
+
+    case 'control':
+      // A band behind a line, its average dashed through it, and one point
+      // above the band in red.
+      return (
+        <>
+          <rect x="6" y="18" width="108" height="30" fill={s(1)} opacity="0.12" />
+          <line x1="6" x2="114" y1="33" y2="33" stroke={s(1)} strokeWidth="1.5" strokeDasharray="4 3" />
+          <polyline points="12,36 30,30 48,38 66,28 84,34 102,8" fill="none" stroke={s(1)} strokeWidth="3" strokeLinejoin="round" />
+          <circle cx="102" cy="8" r="5" fill="var(--cr-serious, #d03b3b)" />
+        </>
+      )
+
+    case 'tree':
+      // A root on the left, two boxes off it, and two more off the first.
+      return (
+        <>
+          <path d="M34 35H42V18H50M34 35H42V52H50M84 18H90V10H96M84 18H90V26H96" fill="none"
+            stroke="var(--color-ink-muted)" strokeWidth="1.5" strokeOpacity="0.6" />
+          <rect x="6" y="28" width="28" height="14" rx="3" fill={s(1)} />
+          {([[50, 11], [50, 45], [96, 3], [96, 19]] as const).map(([x, y], i) => (
+            <rect key={i} x={x} y={y} width={x > 90 ? 20 : 34} height="14" rx="3" fill={s(1)} opacity="0.35" />
+          ))}
+        </>
+      )
+
+    case 'waffle':
+      // Ten by five squares, filled in order by three parts and the rest empty.
+      return Array.from({ length: 40 }, (_, k) => (
+        <rect key={k} x={10 + (k % 10) * 10.4} y={10 + Math.floor(k / 10) * 13} width="8.4" height="11" rx="1.5"
+          fill={k < 18 ? s(1) : k < 29 ? s(2) : k < 35 ? s(3) : 'var(--color-surface)'}
+          stroke={k < 35 ? 'none' : 'var(--color-ink-muted)'} strokeOpacity="0.4" />
+      ))
+
+    case 'marimekko':
+      // Columns of different widths, each split into shares top to bottom.
+      return ([[6, 46, [24, 20]], [54, 34, [12, 32]], [90, 24, [30, 14]]] as const).map(([x, w, [a, b]], i) => (
+        <g key={i}>
+          <rect x={x} y="6" width={w} height={a} rx="2" fill={s(1)} />
+          <rect x={x} y={8 + a} width={w} height={b} rx="2" fill={s(2)} />
+          <rect x={x} y={10 + a + b} width={w} height={54 - a - b} rx="2" fill={s(3)} />
+        </g>
+      ))
+
+    case 'cohort':
+      // A triangle of cells, each row one shorter than the one above and
+      // fading left to right, as an intake thins out.
+      return [4, 3, 2, 1].map((len, i) => Array.from({ length: len }, (_, j) => (
+        <rect key={`${i}-${j}`} x={10 + j * 26} y={6 + i * 15} width="24" height="13" rx="2"
+          fill={s(1)} opacity={1 - j * 0.22} />
+      )))
+
+    case 'bump':
+      // Three lines changing places from column to column, a dot at each.
+      return ([[1, 2, 3, 1], [2, 1, 1, 3], [3, 3, 2, 2]] as const).map((ranks, i) => (
+        <g key={i}>
+          <polyline points={ranks.map((r, j) => `${18 + j * 28},${r * 18 - 2}`).join(' ')}
+            fill="none" stroke={s(i + 1)} strokeWidth="3" strokeLinejoin="round" />
+          {ranks.map((r, j) => <circle key={j} cx={18 + j * 28} cy={r * 18 - 2} r="4.5" fill={s(i + 1)} />)}
+        </g>
+      ))
+
+    case 'diverging':
+      // Each row's parts either side of a middle line: orange to the left,
+      // blue to the right.
+      return (
+        <>
+          {([[34, 14, 10, 30], [20, 22, 12, 40], [44, 8, 6, 22], [28, 16, 14, 34]] as const).map(([a, b, c, d], i) => (
+            <g key={i}>
+              <rect x={60 - c / 2 - b - a} y={10 + i * 14} width={a} height="9" fill="var(--cr-div-6, #a33f12)" />
+              <rect x={60 - c / 2 - b} y={10 + i * 14} width={b} height="9" fill="var(--cr-div-4, #f7c6ab)" />
+              <rect x={60 - c / 2} y={10 + i * 14} width={c} height="9" fill="var(--color-line)" />
+              <rect x={60 + c / 2} y={10 + i * 14} width={d} height="9" fill="var(--cr-div-2, #3987e5)" />
+            </g>
+          ))}
+          <line x1="60" x2="60" y1="6" y2="64" stroke="var(--color-ink)" strokeWidth="1.5" />
+        </>
+      )
+
     case 'pareto':
       // Columns falling away, and the running share rising over them to the
       // top: the few that make most of it.

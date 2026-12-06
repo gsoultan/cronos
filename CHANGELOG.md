@@ -70,6 +70,81 @@ turns the colours for a cost. In the portal, the embed, the PDF and the
 builder, where it sits under Compare. The demo's management P&L gains each
 line against budget and department spend against budget.
 
+**Diverging bar charts.** `chart: diverging` with an `x`, a `series` and a `y`
+draws each category as one bar of its series' shares, the negative half of the
+levels left of a middle line and the positive half right of it: survey
+answers, ratings, NPS. `levels:` gives their order, most negative first. In the
+portal, the embed, the PDF and the builder. The demo's tickets dataset gains a
+`rating` field, and the customer service report how customers rated each team.
+
+**The embed bundle's budget is 45 KB gzip**, up from 40, to carry the new
+chart types; it is 41.5 KB today. A host that budgeted its page around 40 KB
+should allow for the rest.
+
+**Bump charts.** `chart: bump` with an `x`, a `series` and a `y` ranks the
+series against each other in each bucket and draws each one's place over time,
+first at the top: a league table that shows who overtook whom. In the portal,
+the embed, the PDF and the builder, under Over time. The demo's sales
+performance report ranks its account managers month by month.
+
+**Quadrants on scatter and bubble charts.** `quadrants:` splits a plot into a
+two-by-two by a dashed line across each scale, at a figure the report gives or
+the dots' average, with the four boxes named in their corners. In the portal,
+the embed, the PDF and the builder ("Split into quadrants"). The demo's sales
+performance report plots its account managers' units against revenue.
+
+**Control charts.** `chart: control` draws a measure over time as a line with
+its average and limits either side — three standard deviations, or `sigma:`
+from 1 to 6 — over a shaded band, and marks the points beyond the limits in
+red: noise or a signal. In the portal, the embed, the PDF and the builder,
+under Over time ("Limits at"). The demo's customer service report watches its
+hours to resolve month by month.
+
+**Step lines.** `step: true` on a line or an area chart draws it as steps:
+each value held until the next point, then straight up or down to it. In the
+portal, the embed, the PDF and the builder ("Draw as steps"). The demo's
+customer service report steps the SLA it promised.
+
+**Candlestick charts.** `chart: candlestick` takes an `x` and four `metrics`,
+open, high, low and close. Each period is drawn as a wick from its low to its
+high and a body from its open to its close, blue where it closed higher and
+red where it closed lower. In the portal, the embed, the PDF and the builder,
+under Over time. The demo's management P&L charts what merino wool cost a
+kilo each month.
+
+**Tree charts.** `chart: tree` takes an `x`, a `series` that names each
+row's parent, and a `y`. It draws an org chart or any other hierarchy left to
+right, each box with its branch's total. In the portal, the embed, the PDF and
+the builder ("Reports to"). The demo gains an organisation dataset, and the
+people report shows how the company is organised.
+
+**Waffle charts.** `chart: waffle` takes an `x` and a `y` and draws a
+hundred squares, each category filling its share of them, largest first. The
+counts always add up to a hundred. In the portal, the embed, the PDF and the
+builder, under Part of a whole. The demo's sales performance report shows
+revenue by category.
+
+**Marimekko charts.** `chart: marimekko` takes an `x`, a `series` and a `y`.
+Each category is drawn as a column whose width is its share of the whole, and
+each column is split by its series' shares of it: a market map. In the portal,
+the embed, the PDF and the builder, under Part of a whole. The demo's sales
+performance report maps revenue by region and channel.
+
+**Forecasts on line charts.** `forecast: 3` on a line bucketed by month,
+quarter or year draws its straight-line trend dashed along the data and on for
+three periods past the last. A shaded band shows where each period ahead is
+likely to land, and it widens further out. In the portal, the embed, the PDF
+and the builder ("Forecast ahead"). The demo's management P&L runs its revenue
+on a quarter.
+
+**Cohort charts.** `chart: cohort` takes an `x`, a `series` and a `y`. It draws
+a retention triangle with a row for each cohort (the month a customer joined),
+a column for each period since (months in), each cohort's size first, and then
+the share of it still there. In the portal, the embed, the PDF and the builder,
+under Over time. The demo gains a Trailhead Club dataset, and the sales
+performance report shows which club members kept buying, by the month they
+joined.
+
 **Click a chart to filter the report.** In a browser, a click (or Enter) on
 a bar, slice, point, cell or band opens a small menu: "Filter to Mar 2026",
 "Filter to Europe". Picking one sets the report filter bound to that field, so

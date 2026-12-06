@@ -252,10 +252,33 @@ td.barred .databar.neg { background: color-mix(in srgb, var(--cr-serious, #e3494
 td.barred .figure { position: relative }
 /* A shaded pivot's cells sit edge to edge, as a heatmap's do. */
 td.shaded { border-bottom-color: var(--cr-surface, #fff); font-weight: 550 }
+.forecast-range { opacity: 0.14; stroke: none }
+.forecast-trend { fill: none; stroke-width: 1.5; stroke-dasharray: 5 4; opacity: 0.8 }
+.forecast-point { fill: var(--cr-surface); stroke-width: 2 }
+.square.none { fill: none; stroke: var(--cr-line, #e5e3de); stroke-width: 1 }
+.tree-link { fill: none; stroke: var(--cr-line); stroke-width: 1.5 }
+.tree-box { fill: color-mix(in srgb, var(--cr-series-1) 12%, var(--cr-surface)); stroke: color-mix(in srgb, var(--cr-series-1) 35%, transparent) }
+.tree-box.root { fill: var(--cr-series-1); stroke: none }
+.tree-name { fill: var(--cr-ink); font-size: 12px; font-weight: 550; pointer-events: none }
+.tree-figure { fill: var(--cr-ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none }
+.tree-name.root, .tree-figure.root { fill: #fff }
+.limits { fill: var(--cr-neutral); opacity: 0.12 }
+.point.signal { fill: var(--cr-serious); stroke: var(--cr-surface); stroke-width: 1.5 }
+.quadrant-line { stroke: var(--cr-ink-muted); stroke-width: 1.25; stroke-dasharray: 5 4 }
+.quadrant-name { fill: var(--cr-ink-muted); font-size: 11px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase }
+.bump-line { fill: none; stroke-width: 3; stroke-linejoin: round; opacity: 0.85 }
+.bump-dot { stroke: var(--cr-surface); stroke-width: 1.5 }
+.bump-rank { fill: #fff; font-size: 10px; font-weight: 700; text-anchor: middle; pointer-events: none }
+.middle-line { stroke: var(--cr-ink); stroke-width: 1.25 }
+.part-label { fill: #fff; font-size: 11px; font-weight: 600; pointer-events: none }
+.part-label.on-div-3, .part-label.on-div-4, .part-label.on-series-4 { fill: var(--cr-ink) }
 .gap-good { fill: var(--cr-up) }
 .gap-bad { fill: var(--cr-down) }
 .swatch.gap-good { background: var(--cr-up) }
 .swatch.gap-bad { background: var(--cr-down) }
+.candle .wick { stroke: currentColor; stroke-width: 1.25 }
+.candle.gap-good { color: var(--cr-up) }
+.candle.gap-bad { color: var(--cr-down) }
 .dumbbell-link { stroke: var(--cr-line); stroke-width: 3; stroke-linecap: round }
 .dumbbell-from { fill: var(--cr-surface); stroke: var(--cr-ink-muted); stroke-width: 2 }
 .dumbbell-to { stroke: var(--cr-surface); stroke-width: 1.5 }

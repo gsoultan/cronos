@@ -81,16 +81,16 @@ export type TileKind =
   | 'scatter' | 'bubble' | 'map'
   | 'combo' | 'funnel' | 'waterfall' | 'heatmap' | 'gauge' | 'treemap'
   | 'radar' | 'bullet' | 'histogram' | 'boxplot' | 'sankey' | 'sunburst' | 'calendar' | 'pareto' | 'timeline'
-  | 'dumbbell' | 'variance'
+  | 'dumbbell' | 'variance' | 'diverging' | 'bump' | 'control' | 'cohort' | 'marimekko' | 'waffle' | 'tree' | 'candlestick'
 
 /** The tiles that bucket a dimension and fold a measure. */
 export const CATEGORICAL: TileKind[] = [
   'bar', 'column', 'line', 'area', 'pie', 'donut', 'waterfall', 'heatmap', 'treemap', 'radar',
-  'sankey', 'sunburst', 'calendar', 'pareto', 'pivot',
+  'sankey', 'sunburst', 'calendar', 'pareto', 'pivot', 'diverging', 'bump', 'control', 'cohort', 'marimekko', 'waffle', 'tree',
 ]
 
 /** The tiles that read a list of measures rather than one. */
-export const METERED: TileKind[] = ['combo', 'funnel', 'dumbbell', 'variance']
+export const METERED: TileKind[] = ['combo', 'funnel', 'dumbbell', 'variance', 'candlestick']
 
 /** The tiles that need a second dimension to place a value. */
 export const GRIDDED: TileKind[] = ['heatmap', 'pivot']
@@ -98,7 +98,7 @@ export const GRIDDED: TileKind[] = ['heatmap', 'pivot']
 /** The tiles whose series is a second dimension rather than an optional
  *  split: a heatmap's other axis, where a sankey's flows go, and the ring a
  *  sunburst's parts sit in. */
-export const PAIRED: TileKind[] = ['heatmap', 'sankey', 'sunburst', 'pivot']
+export const PAIRED: TileKind[] = ['heatmap', 'sankey', 'sunburst', 'pivot', 'diverging', 'bump', 'cohort', 'marimekko', 'tree']
 
 /** The tiles that fold the whole set to one number. */
 export const FOLDED: TileKind[] = ['gauge']
@@ -116,7 +116,7 @@ export const PLOTS: TileKind[] = ['scatter', 'bubble']
 /** The tiles that can draw more than one series at once. */
 export const MULTI_SERIES: TileKind[] = [
   'bar', 'column', 'line', 'area', 'scatter', 'bubble', 'heatmap', 'treemap', 'radar',
-  'sankey', 'sunburst', 'pivot', 'timeline',
+  'sankey', 'sunburst', 'pivot', 'timeline', 'diverging', 'bump', 'cohort', 'marimekko', 'tree',
 ]
 
 /** The tiles a series dimension stacks on rather than drawing beside. */
@@ -174,6 +174,19 @@ export interface Tile {
   /** Which way a variance chart's gap is good news: over plan, the default,
    *  or under it, for a cost. */
   better?: 'lower'
+  /** A line or an area drawn as steps. */
+  step?: boolean
+  /** How many periods past its data a line runs its trend. */
+  forecast?: number
+  /** How many standard deviations out a control chart draws its limits:
+   *  three where unset. */
+  sigma?: number
+  /** A diverging chart's levels, most negative first. */
+  levels?: string[]
+  /** A scatter's or bubble chart's two-by-two: where each line falls —
+   *  the dots' average where unset — and the boxes' names, top left to
+   *  bottom right. The lines are kept as read; the inspector names boxes. */
+  quadrants?: { x?: number; y?: number; labels?: string[] }
   /** Lines across a chart's value scale: a target, an average. Kept as
    *  read; the inspector does not edit them yet. */
   references?: TileReference[]

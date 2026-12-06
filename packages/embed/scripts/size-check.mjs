@@ -2,13 +2,14 @@
  * The budget is the product decision, so it is enforced rather than aspired to.
  *
  * An ISV weighs this against their own page, and "≲40 KB gzip" was the number
- * that made embedding acceptable at all. A bundle that drifts past it does not
+ * that made embedding acceptable at all. Raised to 45 KB on purpose, for the
+ * second batch of chart types — variance to tree — rather than drifted past. A bundle that drifts past it does not
  * announce itself — pages just get slower and the reason is three commits back.
  */
 import { gzipSync } from 'node:zlib'
 import { readFileSync, statSync } from 'node:fs'
 
-const BUDGET_GZIP = 40 * 1024
+const BUDGET_GZIP = 45 * 1024
 const file = 'dist/cronos-embed.js'
 
 const raw = readFileSync(file)

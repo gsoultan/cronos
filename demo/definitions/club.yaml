@@ -1,0 +1,17 @@
+apiVersion: cronos.dev/v1
+kind: Dataset
+metadata:
+  name: club
+  title: Trailhead Club
+  description: The loyalty programme, one row for each month each member bought something, from the month they joined.
+spec:
+  sources:
+    - ref: warehouse
+  query: |
+    SELECT member, joined, active, months_in
+    FROM club_months
+  fields:
+    - {name: member,    type: number, role: measure,   aggregate: count, label: Members}
+    - {name: joined,    type: date,   role: dimension, label: Joined}
+    - {name: active,    type: date,   role: dimension, label: Bought in}
+    - {name: months_in, type: number, role: dimension, label: Months in}

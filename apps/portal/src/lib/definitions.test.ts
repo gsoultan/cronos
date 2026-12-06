@@ -1488,3 +1488,152 @@ test('a variance writes its plan, its actual and which way is better, and reads 
   expect(b?.better).toBe('lower')
   expect(b?.metrics?.map((m) => m.field)).toEqual(['spend_budget', 'spend'])
 })
+
+test('a candlestick writes its four measures in quote order, and reads them back', () => {
+  const input = {
+    name: 'Prices', slug: 'prices', dataset: 'quotes',
+    blocks: [
+      { kind: 'candlestick', title: 'Copper, month by month', groupBy: 'day', grain: 'month',
+        metrics: [
+          { field: 'open', aggregate: 'avg', label: 'Open' }, { field: 'high', aggregate: 'max' },
+          { field: 'low', aggregate: 'min' }, { field: 'close', aggregate: 'avg' },
+        ] },
+    ],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: candlestick')
+  expect(emitted).not.toMatch(/\n\s+y:/)
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  const b = back.input.blocks[0]
+  expect(b?.kind).toBe('candlestick')
+  expect(b?.metrics?.map((m) => `${m.aggregate} ${m.field}`)).toEqual(['avg open', 'max high', 'min low', 'avg close'])
+})
+
+test('a diverging chart writes its levels in order and reads them back', () => {
+  const input = {
+    name: 'Survey', slug: 'survey', dataset: 'answers',
+    blocks: [
+      { kind: 'diverging', title: 'How we did', groupBy: 'question', series: 'answer', field: 'id', aggregate: 'count',
+        levels: ['Disagree', 'Neutral', 'Agree'] },
+    ],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: diverging')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  const b = back.input.blocks[0]
+  expect(b?.kind).toBe('diverging')
+  expect(b?.series).toBe('answer')
+  expect(b?.levels).toEqual(['Disagree', 'Neutral', 'Agree'])
+})
+
+test('a bump chart writes its ranking series and reads it back', () => {
+  const input = {
+    name: 'League', slug: 'league', dataset: 'sales',
+    blocks: [{ kind: 'bump', title: 'Who led', groupBy: 'closed', grain: 'month', series: 'rep', field: 'amount', aggregate: 'sum' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: bump')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'bump', series: 'rep', grain: 'month' })
+})
+
+test('a scatter keeps its quadrants, fixed lines and names, through a save', () => {
+  const input = {
+    name: 'Portfolio', slug: 'portfolio', dataset: 'sales',
+    blocks: [{ kind: 'scatter', title: 'Growth against margin', groupBy: 'category', xField: 'units', field: 'margin',
+      aggregate: 'sum', quadrants: { x: 500, labels: ['Niche', 'Stars', 'Problems', 'Volume'] } }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('quadrants:')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]?.quadrants).toEqual({ x: 500, y: undefined, labels: ['Niche', 'Stars', 'Problems', 'Volume'] })
+})
+
+test('a control chart writes how far out its limits sit and reads it back', () => {
+  const input = {
+    name: 'Waits', slug: 'waits', dataset: 'tickets',
+    blocks: [{ kind: 'control', title: 'Hours to resolve', groupBy: 'opened', grain: 'week', field: 'hours', aggregate: 'avg', sigma: 2 }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: control')
+  expect(emitted).toContain('sigma: 2')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'control', sigma: 2, grain: 'week' })
+})
+
+test('a cohort chart writes its periods and reads them back', () => {
+  const input = {
+    name: 'Retention', slug: 'retention', dataset: 'members',
+    blocks: [{ kind: 'cohort', title: 'Who stayed', groupBy: 'joined', grain: 'month', series: 'months_in', field: 'member', aggregate: 'count' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: cohort')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'cohort', series: 'months_in', grain: 'month' })
+})
+
+test('a line writes how far ahead it forecasts and reads it back', () => {
+  const input = {
+    name: 'Ahead', slug: 'ahead', dataset: 'sales',
+    blocks: [{ kind: 'line', title: 'Revenue ahead', groupBy: 'ordered_at', grain: 'month', field: 'revenue', aggregate: 'sum', forecast: 3 }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('forecast: 3')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'line', forecast: 3 })
+})
+
+test('a marimekko writes its split and reads it back', () => {
+  const input = {
+    name: 'Market', slug: 'market', dataset: 'sales',
+    blocks: [{ kind: 'marimekko', title: 'Who sells where', groupBy: 'region', series: 'channel', field: 'revenue', aggregate: 'sum' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: marimekko')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'marimekko', series: 'channel', groupBy: 'region' })
+})
+
+test('a waffle writes its category and reads it back', () => {
+  const input = {
+    name: 'Split', slug: 'split', dataset: 'sales',
+    blocks: [{ kind: 'waffle', title: 'Where sales come from', groupBy: 'channel', field: 'revenue', aggregate: 'sum' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: waffle')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'waffle', groupBy: 'channel' })
+})
+
+test('a tree writes its parent and reads it back', () => {
+  const input = {
+    name: 'Org', slug: 'org', dataset: 'teams',
+    blocks: [{ kind: 'tree', title: 'How we are organised', groupBy: 'team', series: 'reports_to', field: 'people', aggregate: 'sum' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: tree')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'tree', series: 'reports_to', groupBy: 'team' })
+})
+
+test('a stepped line writes its steps and reads them back', () => {
+  const input = {
+    name: 'Price', slug: 'price', dataset: 'sales',
+    blocks: [{ kind: 'line', title: 'List price', groupBy: 'ordered_at', grain: 'month', field: 'revenue', aggregate: 'avg', step: true }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('step: true')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'line', step: true })
+})

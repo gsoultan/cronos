@@ -75,6 +75,18 @@ func drawOn(c *document.Chart, b Block) {
 		printDumbbell(c, b)
 	case b.Variances != nil:
 		printVariance(c, b)
+	case b.Candles != nil:
+		printCandles(c, b)
+	case b.Tree != nil:
+		printHierarchy(c, b)
+	case b.Squares != nil:
+		printWaffle(c, b)
+	case b.Segments != nil:
+		printMekko(c, b)
+	case b.Divergences != nil:
+		printDiverging(c, b)
+	case b.Chart == "bump":
+		printBump(c, b)
 	case b.Bins != nil:
 		printBins(c, b)
 	case b.Boxes != nil:
@@ -97,6 +109,9 @@ func drawOn(c *document.Chart, b Block) {
 		combo(c, b)
 	case b.Chart == "line" || b.Chart == "area":
 		line(c, b)
+	case b.Chart == "control":
+		line(c, b)
+		printControl(c, b)
 	case b.Chart == "column":
 		columns(c, b)
 	case b.Chart == "sunburst":
@@ -210,13 +225,22 @@ func line(c *document.Chart, b Block) {
 	}
 	lo, hi := scaleOf(b.YAxis, groups)
 	floor := 1 - norm(maxOf(lo, 0), lo, hi)
+	ahead := 0
+	if b.Forecast != nil {
+		ahead = len(b.Forecast.Ahead)
+		printForecast(c, b, lo, hi)
+	}
 	for _, g := range groups {
 		pts := make([][2]float64, 0, len(g.Bars))
 		for i, bar := range g.Bars {
-			pts = append(pts, [2]float64{middle(i, len(g.Bars)), 1 - norm(bar.Value, lo, hi)})
+			pts = append(pts, [2]float64{middle(i, len(g.Bars)+ahead), 1 - norm(bar.Value, lo, hi)})
 		}
 		if len(pts) < 2 {
 			continue
+		}
+		dotted := pts
+		if b.Step {
+			pts = stepped(pts)
 		}
 		if b.Chart == "area" {
 			// Closed back along nothing, which is what makes it an area rather
@@ -226,11 +250,11 @@ func line(c *document.Chart, b Block) {
 			c.Marks = append(c.Marks, document.Mark{Kind: document.PolyMark, Points: poly, Tone: tone(g.Slot) + "-wash"})
 		}
 		c.Marks = append(c.Marks, document.Mark{Kind: document.LineMark, Points: pts, Tone: tone(g.Slot), Stroke: 1.4})
-		dots(c, pts, tone(g.Slot))
+		dots(c, dotted, tone(g.Slot))
 	}
 	c.Ticks = ticksOf(b.YAxis)
 	if len(groups) > 0 {
-		c.XTicks = categories(labelsOf(groups[0].Bars))
+		c.XTicks = categories(append(labelsOf(groups[0].Bars), aheadLabels(b)...))
 	}
 	if len(groups) > 1 {
 		c.Keys = keysOf(groups)
@@ -445,6 +469,7 @@ func plot(c *document.Chart, b Block) {
 		})
 	}
 	c.Ticks, c.XTicks = ticksOf(b.YAxis), ticksOf(b.XAxis)
+	printQuadrants(c, b)
 }
 
 // pie draws each slice as a polygon, keys each with its value and share, and

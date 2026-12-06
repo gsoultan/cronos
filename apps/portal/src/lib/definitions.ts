@@ -395,6 +395,16 @@ export interface ReportBlockInput {
   bins?: number
   /** A variance chart whose gap under plan is the good news. */
   better?: string
+  /** A line or an area drawn as steps. */
+  step?: boolean
+  /** How many periods past its data a line's trend runs. */
+  forecast?: number
+  /** How far out a control chart's limits sit, in deviations. */
+  sigma?: number
+  /** A diverging chart's levels, most negative first. */
+  levels?: string[]
+  /** A plot's two-by-two. */
+  quadrants?: { x?: number; y?: number; labels?: string[] }
   /** Lines across a chart's value scale. */
   references?: { value?: number; stat?: string; label?: string }[]
   /** A stat's number over time. */
@@ -451,7 +461,7 @@ export function tileOf(b: ReportBlockInput): Omit<Tile, 'id' | 'span'> {
     startField: b.startField, endField: b.endField,
     metrics: b.metrics as Tile['metrics'], target: b.target as Tile['target'],
     bands: b.bands, bins: b.bins, trend: b.trend as Tile['trend'],
-    better: b.better === 'lower' ? 'lower' : undefined,
+    better: b.better === 'lower' ? 'lower' : undefined, sigma: b.sigma, forecast: b.forecast, step: b.step, levels: b.levels, quadrants: b.quadrants,
     references: b.references as Tile['references'],
     columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter,
     sort: b.sort?.map((k) => ({ field: k.field, dir: k.dir as 'asc' | 'desc' | undefined })),
@@ -468,7 +478,7 @@ export function blockInput(b: Tile): ReportBlockInput {
     series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked, facet: b.facet, today: b.today,
     xField: b.xField, sizeField: b.sizeField, map: b.map,
     startField: b.startField, endField: b.endField,
-    metrics: b.metrics, target: b.target, bands: b.bands, bins: b.bins, trend: b.trend, better: b.better,
+    metrics: b.metrics, target: b.target, bands: b.bands, bins: b.bins, trend: b.trend, better: b.better, sigma: b.sigma, forecast: b.forecast, step: b.step, levels: b.levels, quadrants: b.quadrants,
     references: b.references,
     columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter, sort: b.sort,
   }
@@ -528,14 +538,15 @@ const CHARTS: Record<string, string> = {
   heatmap: 'heatmap', gauge: 'gauge', treemap: 'treemap',
   radar: 'radar', bullet: 'bullet', histogram: 'histogram', boxplot: 'boxplot',
   sankey: 'sankey', sunburst: 'sunburst', calendar: 'calendar', pareto: 'pareto', timeline: 'timeline',
-  dumbbell: 'dumbbell', variance: 'variance',
+  dumbbell: 'dumbbell', variance: 'variance', diverging: 'diverging', bump: 'bump', control: 'control', cohort: 'cohort', marimekko: 'marimekko', waffle: 'waffle', tree: 'tree',
+  candlestick: 'candlestick',
 }
 
 /** The chart types whose horizontal axis is a measure rather than a bucket. */
 const PLOTTED = new Set(['scatter', 'bubble'])
 
 /** The chart types that read a list of measures rather than one. */
-const METERED = new Set(['combo', 'funnel', 'dumbbell', 'variance'])
+const METERED = new Set(['combo', 'funnel', 'dumbbell', 'variance', 'candlestick'])
 
 /** The chart types read against a target. */
 const TARGETED = new Set(['gauge', 'bullet'])
@@ -635,6 +646,13 @@ function block(b: ReportBlockInput): Yaml {
       bands: chart === 'bullet' && b.bands?.length ? b.bands : undefined,
       bins: chart === 'histogram' && b.bins ? b.bins : undefined,
       better: chart === 'variance' && b.better ? b.better : undefined,
+      sigma: chart === 'control' && b.sigma ? b.sigma : undefined,
+      forecast: chart === 'line' && !b.series && b.forecast ? b.forecast : undefined,
+      step: (chart === 'line' || chart === 'area') && b.step ? true : undefined,
+      levels: chart === 'diverging' && b.levels?.length ? b.levels : undefined,
+      quadrants: PLOTTED.has(chart) && b.quadrants
+        ? { x: b.quadrants.x, y: b.quadrants.y, labels: b.quadrants.labels?.length === 4 ? b.quadrants.labels : undefined }
+        : undefined,
       references: REFERENCED.has(chart) && b.references?.length ? b.references : undefined,
       series: b.series ? { field: b.series } : undefined,
       stacked: b.stacked || undefined,
@@ -679,7 +697,7 @@ function xOf(chart: string, b: ReportBlockInput): Yaml {
  */
 function yOf(chart: string, b: ReportBlockInput): Yaml {
   // A timeline's bars are as long as their dates: it reads no measure.
-  if (chart === 'combo' || chart === 'dumbbell' || chart === 'variance' || chart === 'timeline' || staged(chart, b)) return undefined
+  if (chart === 'combo' || chart === 'dumbbell' || chart === 'variance' || chart === 'candlestick' || chart === 'timeline' || staged(chart, b)) return undefined
   if (chart === 'boxplot') return { field: b.field }
   if (chart === 'histogram' && !b.field) return undefined
   return { field: b.field, aggregate: b.aggregate ?? 'sum' }
@@ -1211,6 +1229,11 @@ function readBlock(v: Yaml): ReportBlockInput {
       xField: (chart === 'histogram' ? str(x.field) : str(asMap(b.xValue).field)) || undefined,
       bins: chart === 'histogram' ? num(b.bins) : undefined,
       better: chart === 'variance' ? str(b.better) || undefined : undefined,
+      sigma: chart === 'control' ? num(b.sigma) : undefined,
+      forecast: chart === 'line' ? num(b.forecast) : undefined,
+      step: (chart === 'line' || chart === 'area') && b.step === true ? true : undefined,
+      levels: chart === 'diverging' && asList(b.levels).length ? asList(b.levels).map(str) : undefined,
+      quadrants: PLOTTED.has(chart) && b.quadrants ? readQuadrants(asMap(b.quadrants)) : undefined,
       references: REFERENCED.has(chart) && asList(b.references).length
         ? asList(b.references).map((raw) => {
           const r = asMap(raw)
@@ -1239,6 +1262,15 @@ function readBlock(v: Yaml): ReportBlockInput {
     }
   }
   return { ...narrowing, kind, title: str(b.title) || str(b.text), dataset: str(b.dataset) || undefined }
+}
+
+/** A plot's two-by-two, back from the file: its lines where it fixed them,
+ *  and its four names. */
+function readQuadrants(q: Doc): ReportBlockInput['quadrants'] {
+  return {
+    x: num(q.x), y: num(q.y),
+    labels: asList(q.labels).length ? asList(q.labels).map(str) : undefined,
+  }
 }
 
 /**

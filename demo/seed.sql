@@ -593,3 +593,78 @@ INSERT INTO initiative_phases VALUES
   -- Milestones: a day, not a stretch of days, so drawn as a point on it.
   ('Board strategy day',      'Leadership', 'Planned',  'Review',   '2026-12-09', '2026-12-09'),
   ('Half-year results',       'Finance',    'Done',     'Publish',  '2026-07-23', '2026-07-23');
+
+-- Trailhead Club: who joined the loyalty programme in each month, and every
+-- month after that each member still bought something. Later intakes stay a
+-- little longer, which is what the onboarding changes were for.
+CREATE TABLE club_months (member INTEGER, joined TEXT, active TEXT, months_in INTEGER);
+
+INSERT INTO club_months
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1500),
+u AS (
+  SELECT i,
+    abs(sin(i * 3.7191 + 0.31)) * 43758.5453 AS a,
+    abs(sin(i * 9.1375 + 2.17)) * 24634.6345 AS b
+  FROM n
+),
+m AS (
+  SELECT i,
+    -- More join as the year goes on, as the shop grows.
+    CAST(floor(12 * pow(a - floor(a), 0.8)) AS INTEGER) AS cohort,
+    b - floor(b) AS r
+  FROM u
+),
+s AS (
+  -- Months a member keeps buying: each month they stay with a chance that
+  -- rises from 0.62 for the first intake to about 0.78 for the last.
+  SELECT i, cohort,
+    CAST(floor(ln(1 - r * 0.999) / ln(0.62 + cohort * 0.015)) AS INTEGER) AS stays
+  FROM m
+),
+a(i, cohort, stays, k) AS (
+  SELECT i, cohort, stays, 0 FROM s
+  UNION ALL
+  SELECT i, cohort, stays, k + 1 FROM a WHERE k < stays AND cohort + k + 1 < 12
+)
+SELECT i,
+  date('2025-11-01', '+' || cohort || ' months'),
+  date('2025-11-01', '+' || (cohort + k) || ' months'),
+  k
+FROM a;
+
+-- How the company is organised: each department in a division, and each
+-- division under the company.
+CREATE TABLE org_units (unit TEXT PRIMARY KEY, reports_to TEXT);
+INSERT INTO org_units VALUES
+  ('Trailhead Outfitters', NULL),
+  ('Product', 'Trailhead Outfitters'),
+  ('Revenue', 'Trailhead Outfitters'),
+  ('Operations & finance', 'Trailhead Outfitters'),
+  ('Engineering', 'Product'),
+  ('Marketing', 'Product'),
+  ('Sales', 'Revenue'),
+  ('Customer support', 'Revenue'),
+  ('Operations', 'Operations & finance'),
+  ('Finance & HR', 'Operations & finance');
+
+-- What merino wool cost the mill each month, in dollars a kilo: where the
+-- month opened, its high and low, and where it closed.
+CREATE TABLE merino_prices (month TEXT PRIMARY KEY, open REAL, high REAL, low REAL, close REAL);
+INSERT INTO merino_prices VALUES
+  ('2025-07-01', 11.20, 11.85, 10.95, 11.60),
+  ('2025-08-01', 11.60, 12.40, 11.45, 12.25),
+  ('2025-09-01', 12.25, 12.60, 11.70, 11.90),
+  ('2025-10-01', 11.90, 12.10, 11.30, 11.45),
+  ('2025-11-01', 11.45, 12.05, 11.35, 11.95),
+  ('2025-12-01', 11.95, 12.95, 11.90, 12.80),
+  ('2026-01-01', 12.80, 13.40, 12.55, 13.15),
+  ('2026-02-01', 13.15, 13.30, 12.40, 12.55),
+  ('2026-03-01', 12.55, 12.70, 11.80, 12.05),
+  ('2026-04-01', 12.05, 12.85, 11.95, 12.70),
+  ('2026-05-01', 12.70, 13.65, 12.60, 13.50),
+  ('2026-06-01', 13.50, 14.10, 13.20, 13.35),
+  ('2026-07-01', 13.35, 13.55, 12.75, 12.90),
+  ('2026-08-01', 12.90, 13.80, 12.85, 13.70),
+  ('2026-09-01', 13.70, 14.45, 13.55, 14.30),
+  ('2026-10-01', 14.30, 14.40, 13.60, 13.75),
+  ('2026-11-01', 13.75, 14.20, 13.40, 14.05);

@@ -1,7 +1,7 @@
 # @cronos/embed
 
-A report in someone else's application. One script tag, one element, **36.7 KB
-gzipped** against a 40 KB budget.
+A report in someone else's application. One script tag, one element, **39.0 KB
+gzipped** against a 45 KB budget.
 
 ```html
 <script type="module" src="https://reports.acme.com/v1/embed/cronos-embed.js"></script>
