@@ -22,6 +22,16 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Preview a report before saving it.** The report editor has a Build / Preview
+switch. Preview shows the unsaved draft as a reader would open it — title,
+filter bar and every block, filterable — or as the PDF its blocks typeset to,
+in the browser's own viewer with a download. Both are read as the signed-in
+author through the dataset's row scope, and nothing is published by looking.
+Behind the PDF is a new endpoint, `POST /v1/preview/document`, with the same
+bar as `POST /v1/preview`: an editor or administrator of the project. Nothing
+to configure; a deployment without Typst gets the on-screen preview and a
+sentence saying PDFs are not typeset here.
+
 ### Reports can be explained
 
 A reader can ask what a report means and get a plain-language answer from a
