@@ -516,4 +516,6 @@ what it is handed; only this proves they agree about the shape in between.
 fail · [docs/rendering.md](docs/rendering.md) — paginated PDF ·
 [docs/migrating-from-jasper.md](docs/migrating-from-jasper.md) — the `.jrxml`
 importer, and where it stops ·
+[docs/moving-sources.md](docs/moving-sources.md) — moving reports to a
+database of another vendor ·
 [AGENTS.md](AGENTS.md) — the rules the code is held to.
