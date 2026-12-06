@@ -357,6 +357,12 @@ jobs:
       - name: a report against ClickHouse
         run: ./scripts/live-clickhouse.sh
 
+      # Moving a report from Postgres to ClickHouse through /v1/moves: plan,
+      # copy (twice, so a changed row is updated rather than duplicated),
+      # compare, apply and undo, on the built cronosd.
+      - name: moving a report from Postgres to ClickHouse
+        run: ./scripts/live-move.sh
+
   live-sso:
     name: live checks (sso)
     runs-on: ubuntu-latest

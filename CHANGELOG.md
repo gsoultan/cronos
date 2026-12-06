@@ -54,6 +54,27 @@ project admin reads their own project's. Everyone else gets a 404, including
 a platform administrator who isn't a member. Recording needs a database store.
 A deployment reading definitions from a directory records nothing.
 
+**Move a project's reports to a database of another vendor, in place.** From
+a source's ⋯ menu on the Data page, a project administrator can move every
+dataset reading that source to read another, for example from Postgres to
+ClickHouse, without making new reports. Reports keep their names, links,
+schedules, shares and embeds. The page:
+
+- translates each dataset's SQL and row-level security into the new dialect,
+  and shows it beside the original with what changed and what to check
+- copies the tables the datasets read, with a key, indexes and partitions
+  chosen from what the reports filter, join, group and range on. A ClickHouse
+  table whose rows change becomes a `ReplacingMergeTree` read with `FINAL`; the
+  row stores get composite, BRIN, covering or columnstore indexes by size.
+  Copying again updates rows rather than duplicating them
+- compares every report on both sources, block by block
+- moves the datasets all or nothing, with an undo
+
+The same steps are `POST /v1/moves/{plan,copy,compare,apply,undo}`. Copying
+writes into the target with the source's own credentials, so editors cannot
+plan or run a move. Nothing changes for a deployment that does not use it. See
+[docs/moving-sources.md](docs/moving-sources.md).
+
 **The portal has a Performance page.** Organization owners and administrators
 find it in the menu at `/org/performance`; a project administrator sees the
 same page narrowed to their project. Recommendations are grouped by the
@@ -81,6 +102,21 @@ where none would help much, the block the time goes to. Where a model is
 configured for Ask AI, a recommendation's Evidence tab offers "Explain in
 plain words", written from its checks; the model is never sent the fix's SQL,
 the queries or a project's name. **Upgrading:** nothing to do.
+
+**The Performance page recommends a summary for reports read often.** When
+readers open a report often, wait on it (a p95 of 250 ms or more), and each
+run sums one large table down to a few rows, Cronos offers a summary of that
+table grouped by what the report filters and groups by: a materialized view on
+Postgres, a rebuilt table on MySQL, an indexed view on SQL Server, and a
+summing table fed by a materialized view on ClickHouse. It is a script to
+review, never run by Cronos, with how each measure reads the summary after.
+Where the database refreshes the summary only on request, it is offered only
+for a table written rarely: Postgres's count of rows changed since the last
+analyze, or MySQL's last write time, has to say so. Once the report reads the
+summary, "I applied it" measures the report's new queries as the after. Each
+offer also says when a longer `live` interval on the report would do instead.
+**Upgrading:** nothing to do; plan reading now also reads
+`pg_stat_all_tables.n_mod_since_analyze` and `information_schema.TABLES.UPDATE_TIME`.
 
 **The Performance page finds schedules that start together on one
 database.** When three or more schedules, or two that run a while, start in

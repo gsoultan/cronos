@@ -23,4 +23,6 @@ const (
 	Parts Kind = "parts"
 	// Stagger is schedules that start together on one database.
 	Stagger Kind = "stagger"
+	// Summary keeps a summary of a large table that reports read often.
+	Summary Kind = "summary"
 )

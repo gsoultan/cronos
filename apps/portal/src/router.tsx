@@ -93,28 +93,39 @@ export const performanceRoute = createRoute({
 /* Editing is its own route rather than a panel, so a definition somebody is
    part-way through changing has a URL — which is what makes it linkable, and
    what makes the browser's back button mean "leave the editor". */
+/* One loader for every editor: each import() carries its chunk's dependency
+   list into this, the first screen's bundle, and four copies of the same
+   list were the price of writing the import out at each route. */
+const editPages = () => import('./routes/EditPages')
+
 const editReportRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reports/$name/edit',
-  component: lazyRouteComponent(() => import('./routes/EditPages'), 'EditReportPage'),
+  component: lazyRouteComponent(editPages, 'EditReportPage'),
 })
 
 const editDatasetRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/data/datasets/$name/edit',
-  component: lazyRouteComponent(() => import('./routes/EditPages'), 'EditDatasetPage'),
+  component: lazyRouteComponent(editPages, 'EditDatasetPage'),
 })
 
 const editSourceRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/data/sources/$name/edit',
-  component: lazyRouteComponent(() => import('./routes/EditPages'), 'EditDataSourcePage'),
+  component: lazyRouteComponent(editPages, 'EditDataSourcePage'),
+})
+
+const moveSourceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/data/sources/$name/move',
+  component: lazyRouteComponent(editPages, 'MoveSourcePage'),
 })
 
 const editScheduleRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/schedules/$name/edit',
-  component: lazyRouteComponent(() => import('./routes/EditPages'), 'EditSchedulePage'),
+  component: lazyRouteComponent(editPages, 'EditSchedulePage'),
 })
 
 /* One organisation's projects: where the organisation switcher lands, since
@@ -155,8 +166,8 @@ const schedulesRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute, newReportRoute, reportRoute, settingsRoute, accountRoute,
   dataRoute, schedulesRoute, activityRoute, performanceRoute, sharedRoute, invitationRoute, resetRoute,
-  editReportRoute, editDatasetRoute, editSourceRoute, editScheduleRoute, orgProjectsRoute,
-  orgSettingsRoute, platformRoute,
+  editReportRoute, editDatasetRoute, editSourceRoute, moveSourceRoute, editScheduleRoute,
+  orgProjectsRoute, orgSettingsRoute, platformRoute,
 ])
 
 /* defaultPreload 'intent' fetches the route chunk on hover, so the split is

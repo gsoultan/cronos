@@ -179,7 +179,7 @@ function Fix({ r }: { r: Recommendation }) {
           {r.fix.notes?.map((n) => <li key={n}>{n}</li>)}
         </ul>
       )}
-      {((r.fix.sql && !r.fix.script) || (r.moves?.length ?? 0) > 0) && <Make r={r} where={where.name} />}
+      {((r.fix.sql && (!r.fix.script || r.kind === 'summary')) || (r.moves?.length ?? 0) > 0) && <Make r={r} where={where.name} />}
     </>
   )
 }
@@ -266,6 +266,8 @@ function Make({ r, where }: { r: Recommendation; where: string }) {
       <p className="text-caption text-ink-muted">
         {r.kind === 'stagger'
           ? "Change the schedules' crons, then say so here; the new times count from their next runs."
+          : r.kind === 'summary'
+          ? "Make the summary and point the report at it, then say so here; the report's reads of the summary are measured from then on."
           : r.runnable
           ? 'Cronos re-measures these queries after the change and shows the before and after under Fixes made.'
           : 'Cronos does not run this here: no source on this database allows schema changes. Run it at a quiet time, then say so, and Cronos shows the before and after under Fixes made.'}

@@ -68,7 +68,7 @@ func ascii(s string) bool {
 // dbo., main. — which names nothing in another vendor's database. Any other
 // qualifier is the author's and stays.
 func (tr *translator) schemas(ns []*node) []*node {
-	def := map[Database]string{Postgres: "public", SQLServer: "dbo", SQLite: "main", DuckDB: "main"}[tr.from]
+	def := tr.from.DefaultSchema()
 	if def == "" {
 		return ns
 	}
