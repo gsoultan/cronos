@@ -3,6 +3,7 @@ import { el } from '../dom'
 import { svg, n } from '../svg'
 import { arc, label, sizeToFit } from '../frame'
 import { chartPanel, hue, nothing } from '../chart'
+import { stands } from '../drill'
 import { withTips } from '../tip'
 
 const SIZE = 200
@@ -44,6 +45,7 @@ export function pieBlock(b: ChartBlock, donut: boolean): HTMLElement {
     })
     slice.style.fill = hue(i)
     tips.bind(slice, s.label, `${s.formatted} · ${share}`)
+    stands(slice, s.label)
     const row = el('li', {},
       el('i', { class: 'swatch', style: `background: ${hue(i)}` }),
       el('span', { class: 'name' }, s.label),

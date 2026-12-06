@@ -787,6 +787,62 @@ button.key[aria-pressed='false'] .swatch { background: transparent !important; b
 .tip .tip-row { display: flex; align-items: center; gap: 6px; opacity: 1 }
 .tip .tip-row em { margin-left: auto; padding-left: 14px; font-style: normal; font-weight: 600 }
 
+/* -- Drilling into a chart ---------------------------------------------- */
+
+/* A mark that opens a menu says so under the pointer. */
+.drills [data-x], .drills [data-series] { cursor: pointer }
+/* What a click picked stays as it was drawn; the rest falls back. */
+.picking [data-x]:not(.picked):not(.hit),
+.picking [data-series]:not(.picked):not(.hit) { opacity: 0.28; transition: opacity 0.15s }
+.drill-menu {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--cr-line);
+  border-radius: 8px;
+  background: var(--cr-surface);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+  font-size: 13px;
+}
+.drill-menu[hidden] { display: none }
+/* The rows behind a mark stand in the chart's place, the chart kept hidden
+   under them for the way back. */
+.showing-rows > :not(h3):not(.drill-rows) { display: none }
+.drill-rows { display: grid; gap: 8px }
+.drill-rows h3 { font-size: 13px }
+/* A hundred rows scroll in the chart's room rather than stretching the panel
+   a hundred rows tall beside the chart next to it. */
+.drill-rows .scroll { max-height: 360px; overflow: auto }
+.drill-rows thead th { position: sticky; top: 0; background: var(--cr-surface) }
+.drill-back {
+  justify-self: start;
+  padding: 4px 10px;
+  border: 1px solid var(--cr-line);
+  border-radius: 6px;
+  background: var(--cr-surface);
+  color: var(--cr-ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.drill-menu button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--cr-ink);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.drill-menu button:hover, .drill-menu button:focus-visible {
+  background: color-mix(in srgb, var(--cr-accent) 12%, transparent);
+  outline: none;
+}
+
 /* Motion is a preference, and a report is not the place to override it. */
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important }

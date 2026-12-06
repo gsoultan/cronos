@@ -2,6 +2,7 @@ import type { ChartBlock, SankeyLink, SankeyNode } from '../types'
 import { svg, n } from '../svg'
 import { canvas, fit, label, measure, sized, type Measure } from '../frame'
 import { chartPanel, host, hue, nothing } from '../chart'
+import { stands } from '../drill'
 import { withTips, type Tips } from '../tip'
 
 const LABEL_PX = 12
@@ -55,6 +56,7 @@ function draw(width: number, nodes: SankeyNode[], links: SankeyLink[], m: Measur
     const path = svg('path', { class: 'flow-band', part: 'flow', d: band(x0 + NODE, x1, y(l.y0), y(l.y1), y(l.h)) })
     path.style.fill = hue(from?.slot ?? 0)
     tips.bind(path, `${from?.label ?? ''} → ${to?.label ?? ''}`, l.formatted)
+    stands(path, known(from), known(to))
     bands.append(path)
     return path
   })
@@ -64,6 +66,7 @@ function draw(width: number, nodes: SankeyNode[], links: SankeyLink[], m: Measur
       width: NODE, height: n(Math.max(y(node.h), 1)), rx: 2 })
     if (left) rect.style.fill = hue(node.slot)
     tips.bind(rect, node.label, node.formatted)
+    if (known(node)) stands(rect, left ? node.label : undefined, left ? undefined : node.label)
     // Pointing at a node lights the bands through it and lets the rest fall
     // back, so one category's flows can be followed across.
     const through = drawn.filter((_, k) => links[k]?.from === i || links[k]?.to === i)
@@ -84,4 +87,10 @@ function band(x0: number, x1: number, y0: number, y1: number, h: number): string
   const xm = (x0 + x1) / 2
   return `M${n(x0)} ${n(y0)}C${n(xm)} ${n(y0)} ${n(xm)} ${n(y1)} ${n(x1)} ${n(y1)}` +
     `L${n(x1)} ${n(y1 + h)}C${n(xm)} ${n(y1 + h)} ${n(xm)} ${n(y0 + h)} ${n(x0)} ${n(y0 + h)}Z`
+}
+
+/** A node's label as a value a filter takes: not the "Other" the server folds
+ *  the smallest into, which is several values and none of them. */
+function known(node: { label: string } | undefined): string | undefined {
+  return node && node.label !== 'Other' ? node.label : undefined
 }

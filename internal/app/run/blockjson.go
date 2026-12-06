@@ -36,6 +36,12 @@ func (b Block) MarshalJSON() ([]byte, error) {
 		out["chart"] = b.Chart
 		out["series"] = nonNilBars(b.Series)
 		b.chartJSON(out)
+		if len(b.Picks) > 0 {
+			out["picks"] = b.Picks
+		}
+		if b.Drill != nil {
+			out["drill"] = b.Drill
+		}
 	case "table":
 		out["columns"] = nonNilColumns(b.Columns)
 		out["rows"] = nonNilRows(b.Rows)

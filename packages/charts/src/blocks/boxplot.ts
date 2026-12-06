@@ -3,6 +3,7 @@ import { svg, n } from '../svg'
 import { cartesian, type Cartesian } from '../axes'
 import { measure, sized } from '../frame'
 import { chartPanel, host, hue, nothing, PLOT_HEIGHT } from '../chart'
+import { stands } from '../drill'
 import { withTips, type Tips } from '../tip'
 
 /**
@@ -59,6 +60,7 @@ function drawBox(c: Cartesian, box: Box, i: number, tips: Tips) {
     line(mid - w / 4, high, mid + w / 4, high, 'whisker'), line(mid - w / 4, low, mid + w / 4, low, 'whisker'),
     body, across)
   tips.bind(g, box.label || 'Every row', said(box))
+  if (box.label) stands(g, box.label)
   c.marks.append(g)
 }
 

@@ -100,6 +100,14 @@ func (s *Service) Render(ctx context.Context, r definition.Report, req Request,
 		if err != nil {
 			return View{}, err
 		}
+		if b.Kind == string(definition.ChartBlock) && b.Map == nil && out.Renderer == definition.Interactive {
+			if ds, err := s.datasets.Dataset(ctx, blk.DatasetFor(r.Dataset)); err == nil {
+				b.Picks = chartPicks(r, blk, ds, req.Filters)
+				if on := drillOn(blk, ds); len(on) > 0 {
+					b.Drill = &Drill{Output: out.Name, Block: i, On: on}
+				}
+			}
+		}
 		if b.Map != nil {
 			at := mapAt{out: out, i: i, params: params, filters: filters, own: own, values: req.Filters}
 			if b.Map, err = s.mapped(ctx, r, at, b.Map, pr); err != nil {

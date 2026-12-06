@@ -3,6 +3,7 @@ import { svg, n } from '../svg'
 import { cartesian } from '../axes'
 import { measure, sized } from '../frame'
 import { chartPanel, host, hue, nothing, PLOT_HEIGHT } from '../chart'
+import { stands } from '../drill'
 import { withTips } from '../tip'
 import { PLOT_PALETTE_SIZE } from '../palette'
 
@@ -41,6 +42,7 @@ export function scatterBlock(b: ChartBlock): HTMLElement {
       })
       dot.style.fill = hue(p.slot ?? 0, PLOT_PALETTE_SIZE)
       tips.bind(dot, p.label, detail(p))
+      stands(dot, p.label)
       c.marks.append(dot)
     }
     c.nameReferences()

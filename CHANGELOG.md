@@ -41,6 +41,29 @@ none itself. Explanations are organised by 5W1H and advice is a MECE list of
 options, each tied to a figure and labelled as ideas to test. Changing the
 filters starts a new conversation.
 
+**Show the rows behind a chart's mark.** The same click menu offers "Show
+rows". It replaces the chart with the first 100 rows behind that bar, slice or
+cell, sorted by the chart's measure from largest down, with "Back to chart" to
+return. The rows are the dataset's fields that aren't hidden, read under the
+filters the chart was drawn with, the mark's own labels, and the reader's
+row-level security. This works on any chart grouped by a text field or by a
+date at month, quarter or year grain, or a calendar's day, with no filter
+needed. The new routes are `POST /v1/reports/{name}/rows` and `POST
+/v1/embed/reports/{name}/rows`. Both are checked, limited and audited like a
+render (`view: rows`). The embed bundle is now 38.1 KB gzip.
+
+**Click a chart to filter the report.** In a browser, a click (or Enter) on
+a bar, slice, point, cell or band opens a small menu: "Filter to Mar 2026",
+"Filter to Europe". Picking one sets the report filter bound to that field, so
+every block it reaches narrows, and the chart stays whole with that mark
+highlighted and the rest dimmed. Clicking it again offers "Clear filter". A
+text field sets a `string` or `enum` filter. A date at month, quarter or year
+grain, or a calendar's day, sets the `date` filter to that bucket's first and
+last day. Nothing has to be declared, because the filters' `bind` already says
+it. A chart with no filter bound to what it groups by looks and behaves as
+before. Embedding hosts hear about it as the same `cronos:filter` event a map
+click sends. The embed bundle is now minified whole rather than only renamed, which more than pays for this: 37.4 KB gzip, against 39.8 before it.
+
 **Maps in their number format.** A map's figures, which were always plain, now
 take the format of its measure's field: tooltips, labels and the key, on screen
 and in print, and an overlay its own dataset's. A map whose measure has

@@ -3,6 +3,7 @@ import { svg, n } from '../svg'
 import { canvas, label, sized } from '../frame'
 import { chartPanel, host, nothing } from '../chart'
 import { rampLegend } from '../legend'
+import { stands } from '../drill'
 import { withTips, type Tips } from '../tip'
 import { RAMP_STEPS } from '../palette'
 import { stops } from './heatmap'
@@ -73,6 +74,7 @@ function year(into: SVGSVGElement, y: number, top: number, s: number, byDate: Ma
     if (day) {
       box.style.fill = `var(--cr-ramp-${step})`
       tips.bind(box, `${WEEK[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${y}`, day.formatted)
+      stands(box, day.date)
     }
     into.append(box)
     if (d.getUTCDate() === 1 && x + 24 < into.viewBox.baseVal.width) {
