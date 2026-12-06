@@ -132,3 +132,26 @@ func waitable(driver, dsn string) string {
 	// short enough that a genuinely stuck lock is an error rather than a hang.
 	return dsn + sep + "_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)"
 }
+
+// OpenRecords opens and migrates a records store the way cronosd does, for a
+// process that keeps one without serving it: a worker applying snapshots to
+// the store its organization's cronosd reads.
+func OpenRecords(ctx context.Context, driver, dsn string) (*sqlstore.Store, func() error, error) {
+	db, err := sql.Open(registry.SQLDriver(driver), waitable(driver, dsn))
+	if err != nil {
+		return nil, nil, err
+	}
+	mark, err := placeholders(driver)
+	if err == nil {
+		err = tune(ctx, db, driver)
+	}
+	store := sqlstore.New(db, mark).ForDriver(driver)
+	if err == nil {
+		err = store.Migrate(ctx)
+	}
+	if err != nil {
+		db.Close()
+		return nil, nil, fmt.Errorf("records store: %w", err)
+	}
+	return store, db.Close, nil
+}

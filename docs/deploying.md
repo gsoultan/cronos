@@ -824,6 +824,85 @@ visible while it lasts.
 On SQLite there is no election and none is needed: that deployment is one
 process by construction, and it leads unconditionally.
 
+## Workers
+
+A worker is a machine that serves the platform's projects to the people who
+view them, at each project's own address: `dashboard.mulford.id` for Mulford,
+`dashboard.impack-pratama.com` for Impack. Reports are built and people are
+managed on the platform; a worker holds a copy of what each organization it
+serves has published, and answers viewers from it.
+
+It dials the platform and is never dialled. Every thirty seconds it checks in
+over HTTPS and fetches what changed, so a worker behind a firewall, a NAT or a
+Cloudflare Tunnel needs no open port to the platform. The tunnel, if there is
+one, only publishes the worker's own addresses to viewers.
+
+**Adding one** is a platform administrator's job:
+
+```
+curl -X POST https://cronos.example.com/v1/platform/workers \
+  -H "authorization: Bearer $PLATFORM_ADMIN_SESSION" \
+  -d '{"name":"impack-aws","serves":[
+        {"org":"impack","project":"main","host":"dashboard.impack-pratama.com"},
+        {"org":"mulford","project":"main","host":"dashboard.mulford.id"}]}'
+# {"worker":{...},"enrollToken":"cwe_..."}
+```
+
+The token is shown once, works once, and expires in an hour. Start the worker
+with it:
+
+```
+docker run -d --restart=always -p 8090:8090 --no-healthcheck \
+  --entrypoint /usr/local/bin/cronos-worker \
+  -e CRONOS_PLATFORM=https://cronos.example.com \
+  -e CRONOS_ENROLL=cwe_... \
+  -v cronos-worker:/var/lib/cronos-worker \
+  cronos:1.0
+```
+
+The same image as the platform, started as `cronos-worker`; it renders, so it
+needs the typesetter and the fonts exactly as `cronosd` does. From a release
+archive it is the `cronos-worker` binary beside `cronosd`.
+
+It trades the token for a key of its own, kept in `CRONOS_WORKER_DIR`
+(`/var/lib/cronos-worker`), and never needs the token again. Keep that volume:
+a worker that loses its key needs a new token
+(`POST /v1/platform/workers/{id}/enrollment`).
+
+| Variable | |
+| :--- | :--- |
+| `CRONOS_PLATFORM` | The platform, `https://…`. Plain `http` only for localhost: the sync carries secrets. |
+| `CRONOS_ENROLL` | The one-time token. Needed until the worker has a key. |
+| `CRONOS_WORKER_DIR` | The key, and one folder per organization. Default `/var/lib/cronos-worker`. |
+| `CRONOS_ADDR` | Where viewers reach it. Default `:8090`. |
+| `CRONOS_SYNC_EVERY` | How often it checks in. Default `30s`. |
+
+**An address belongs to one project.** The platform refuses to give an
+address that answers for Impack to Mulford on any worker. Two workers may share
+one project's address, which is how that project stays up when one is down.
+
+**A shared worker keeps organizations apart by process.** Each organization it
+serves runs in a `cronosd` of its own, with its own store file, its own secrets
+key and its own signing key under `CRONOS_WORKER_DIR/orgs/<org>`. The worker's
+front door reads the request's host and passes it to that organization's
+process and no other; a session signed by Mulford's process opens nothing in
+Impack's, and an address the worker does not serve answers 404. What a worker
+is sent is one organization's served projects and the people in them, never
+another's (`TestAnOrganizationsSnapshotHoldsNothingOfAnother`).
+
+Secrets travel opened inside the sync, over TLS, and are sealed again on the
+worker under that organization's own key; they are never written down in the
+clear. Taking an organization off a worker stops its process and deletes its
+folder from the machine on the next sync.
+
+A report published on the platform reaches its workers within one sync. The
+organization's process is replaced by a new one that has loaded it, and the
+front door switches over when the new one answers ready, so viewers see no gap
+and keep their sessions. If the platform cannot be reached, a worker keeps
+serving the last copy it has.
+
+`scripts/live-worker.sh` runs all of this against real binaries.
+
 ## Stopping
 
 On `SIGTERM`, in this order:
