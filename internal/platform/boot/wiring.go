@@ -647,6 +647,14 @@ func fleetOf(records *sqlstore.Store) api.Fleet {
 	return fleet.New(records)
 }
 
+// snapshotsOf builds what workers are sent. Nil without a records store.
+func snapshotsOf(records *sqlstore.Store, sealer vault.Sealer) api.Snapshotter {
+	if records == nil {
+		return nil
+	}
+	return fleet.NewSnapshots(records, sealer)
+}
+
 func platform(records *sqlstore.Store) api.Platform {
 	if records == nil {
 		return nil
