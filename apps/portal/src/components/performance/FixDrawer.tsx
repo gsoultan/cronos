@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Severity } from './Severity'
 import { ScheduleMoves } from './ScheduleMoves'
 import { Tag } from '../StatusPill'
-import { useApply, usePlans } from '../../lib/usePerformance'
+import { useAdvise, useApply, usePlans } from '../../lib/usePerformance'
+import { useCatalog } from '../../lib/useCatalog'
 import { alsoHelps, databaseLabel, duration, savingLabel } from '../../lib/performance'
 import { compact } from '../../lib/format'
 import type { PlanNode, Recommendation, WorkloadQuery } from '../../lib/api'
@@ -81,6 +82,7 @@ function Evidence({ r }: { r: Recommendation }) {
   const plan = plans.data?.plans[0]
   return (
     <>
+      <InPlainWords r={r} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Figure label="p95 time for these queries" value={duration(r.saving.p95Ms)}
           note={`${compact(r.saving.runsPerWeek)} runs a week`} />
@@ -179,6 +181,35 @@ function Fix({ r }: { r: Recommendation }) {
       )}
       {((r.fix.sql && !r.fix.script) || (r.moves?.length ?? 0) > 0) && <Make r={r} where={where.name} />}
     </>
+  )
+}
+
+/**
+ * The finding in plain words, written by the deployment's model from the
+ * checks below, on request: each one is a paid call. Offered only where a
+ * model is configured; the checks themselves always say what was found.
+ */
+function InPlainWords({ r }: { r: Recommendation }) {
+  const catalog = useCatalog()
+  const advise = useAdvise()
+  if (catalog.data?.explain !== true) return null
+  if (advise.data) {
+    return (
+      <p className="rounded-md bg-sunken p-3 text-body text-ink" data-testid="fix-plain">{advise.data.text}</p>
+    )
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" data-testid="fix-explain" disabled={advise.isPending}
+        onClick={() => advise.mutate(r.id)} className={SECONDARY}>
+        {advise.isPending ? 'Writing…' : 'Explain in plain words'}
+      </button>
+      {advise.error && (
+        <span className="text-small text-delta-bad" role="alert">
+          {advise.error instanceof Error ? advise.error.message : 'Could not explain it.'}
+        </span>
+      )}
+    </div>
   )
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { alsoHelps, byDatabase, canReadPerformance, databaseLabel, duration, savingLabel, summarize } from './performance'
-import type { Recommendation, WorkloadQuery } from './api'
+import { alsoHelps, byDatabase, canReadPerformance, databaseLabel, duration, savingLabel, speedHint, summarize } from './performance'
+import type { Recommendation, ReportSpeed, WorkloadQuery } from './api'
 
 function rec(over: Partial<Recommendation>): Recommendation {
   return {
@@ -75,4 +75,17 @@ describe('savingLabel', () => {
     r.saving = { ...r.saving, msPerWeek: 120_000 }
     expect(savingLabel(r)).toBe(duration(120_000))
   })
+})
+
+describe('speedHint', () => {
+  const speed = (p95Ms: number, predictedMs: number, fixes: number): ReportSpeed => ({
+    report: 'sales', project: 'finance', days: 7, opens: 4, p95Ms, predictedMs,
+    blocks: [{ block: 'Revenue', runs: 4, p95Ms: 20, predictedMs: 1 }, { block: 'Pipeline', runs: 4, p95Ms: p95Ms - 20, predictedMs: p95Ms - 20 }],
+    fixes: Array.from({ length: fixes }, (_, i) => ({ id: `f${i}`, kind: 'index' as const, severity: 'low' as const, title: 't', savingMs: 1 })),
+  })
+  test('a quick report gets none', () => expect(speedHint(speed(2_900, 100, 2))).toBeNull())
+  test('fixes that matter are offered', () =>
+    expect(speedHint(speed(6_800, 1_100, 2))).toEqual({ kind: 'fixes', p95Ms: 6_800, predictedMs: 1_100, fixes: 2 }))
+  test('a fix that saves almost nothing is not', () =>
+    expect(speedHint(speed(3_473, 3_454, 1))).toEqual({ kind: 'slowest', p95Ms: 3_473, block: 'Pipeline', blockMs: 3_453 }))
 })

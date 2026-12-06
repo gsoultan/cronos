@@ -148,7 +148,7 @@ function Audit({ description, recommendations, queries, only, openId, onOpen, on
 
       <Made only={only} />
 
-      {open && <FixDrawer recommendation={open} queries={queries} onClose={() => onOpen(undefined)} />}
+      {open && <FixDrawer key={open.id} recommendation={open} queries={queries} onClose={() => onOpen(undefined)} />}
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { call, connected, type AppliedFix, type PlanReading, type Recommendation, type WorkloadQuery } from './api'
+import { call, connected, type AppliedFix, type PlanReading, type Recommendation, type ReportSpeed, type WorkloadQuery } from './api'
 
 /**
  * What to change, and what queries cost, over the last days.
@@ -93,5 +93,29 @@ export function useApply() {
         method: 'POST', body: JSON.stringify({ how }),
       }),
     onSuccess: () => void client.invalidateQueries({ queryKey: ['performance'] }),
+  })
+}
+
+/**
+ * How long a report takes to open in the current project, for those who may
+ * read its performance. Off for everybody else, who would only be told no.
+ */
+export function useReportSpeed(report: string, allowed: boolean, days = 7) {
+  return useQuery({
+    queryKey: ['performance', 'speed', report, days],
+    queryFn: () => call<ReportSpeed>(
+      `/v1/org/performance/reports/${encodeURIComponent(report)}/speed?days=${days}`),
+    enabled: connected() && allowed,
+    refetchOnWindowFocus: false,
+    staleTime: 60_000,
+    retry: false,
+  })
+}
+
+/** A recommendation in plain words, from the deployment's model. */
+export function useAdvise() {
+  return useMutation({
+    mutationFn: (id: string) => call<{ text: string }>(
+      `/v1/org/performance/recommendations/${encodeURIComponent(id)}/explain`, { method: 'POST' }),
   })
 }
