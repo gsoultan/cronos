@@ -70,6 +70,7 @@ embedding is for composition, never for an is-a hierarchy.
 ```
 cmd/cronosd            BSL binary. Must never reach ee/.
 cmd/cronosd-ee         EE binary. Blank-imports ee/.
+cmd/cronos-worker      A worker: serves a platform's projects at their own addresses. Must never reach ee/.
 internal/
   core/                Domain entities, value objects, domain errors. Zero external deps.
     definition/          Report · Dataset · Schedule            ✓
@@ -80,6 +81,7 @@ internal/
     access/              Who may open which report              ✓
     identity/            Users and passwords (SSO is ee/)       ✓
     workload/            A query's shape, cost and hourly rollup ✓
+    translate/           SQL from one database's dialect to another's ✓
     worker/              A machine that serves projects at their own address ✓
   app/                 Use cases. Declares the ports it needs, as consumer-side interfaces.
     run/                 Report → SQL → rows → view             ✓
@@ -112,12 +114,14 @@ internal/
     deliver/s3/          Object storage, S3 API                  ✓
     deliver/sftp/        A folder on one server, host key required ✓
     deliver/webhook/     Signed HTTPS POST, to listed hosts only  ✓
+    platformlink/        A worker's calls to its platform: enroll, check in, sync ✓
     llm/anthropic/       explain.Model over the Messages API      ✓
   platform/
     token/               Embed tokens — not JWT, see its doc.go ✓
     config/              Environment                            ✓
     h3/                  H3 cells, ported from Uber's C (Apache 2.0) ✓
     embedscript/         The embed element, compiled in and served to host pages ✓
+    workerd/             A worker: one process per organization, routed by host ✓
   extension/           License seams. See ee/doc.go.            ✓
 
 ✓ = built and under test. The rest is named so the shape is agreed before
