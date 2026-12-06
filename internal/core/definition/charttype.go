@@ -54,6 +54,20 @@ const (
 	// the shape of a working week and a season, which a line of the same
 	// days smooths away.
 	CalendarChart ChartType = "calendar"
+	// ParetoChart ranks categories largest first as columns, with a line of
+	// the running share of the whole against a scale of 0–100%: the few
+	// causes, customers or products that make up most of it, and where the
+	// long tail starts.
+	ParetoChart ChartType = "pareto"
+	// TimelineChart draws each category of x as a bar from its start date to
+	// its end along a calendar: a roadmap, a project plan, a booking sheet —
+	// what runs when, and what overlaps.
+	TimelineChart ChartType = "timeline"
+	// DumbbellChart draws each category of x as two dots on one scale joined
+	// by a line: the first of two metrics and the second — last year and
+	// this, the target and the outcome, before and after. The line's length
+	// is the change, which two bars side by side make the reader work out.
+	DumbbellChart ChartType = "dumbbell"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -62,7 +76,7 @@ var chartTypes = []ChartType{
 	ScatterChart, BubbleChart, MapChart,
 	ComboChart, FunnelChart, WaterfallChart, HeatmapChart, GaugeChart, TreemapChart,
 	RadarChart, BulletChart, HistogramChart, BoxplotChart, SankeyChart, SunburstChart,
-	CalendarChart,
+	CalendarChart, ParetoChart, TimelineChart, DumbbellChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -81,7 +95,7 @@ func (c ChartType) Categorical() bool {
 	switch c {
 	case BarChart, ColumnChart, LineChart, AreaChart, PieChart, DonutChart,
 		WaterfallChart, TreemapChart, HeatmapChart, RadarChart, SankeyChart, SunburstChart,
-		CalendarChart:
+		CalendarChart, ParetoChart:
 		return true
 	}
 	return false
@@ -97,7 +111,9 @@ func (c ChartType) Mixes() bool { return c == ComboChart }
 // which is how most warehouses model one — and does not when they are rows of
 // a stage dimension, which is the other honest shape. Both are supported
 // because both are what the data already looks like.
-func (c ChartType) Metered() bool { return c == ComboChart || c == FunnelChart }
+func (c ChartType) Metered() bool {
+	return c == ComboChart || c == FunnelChart || c == DumbbellChart
+}
 
 // Gridded reports whether the chart needs two dimensions to place a value.
 func (c ChartType) Gridded() bool { return c == HeatmapChart }
@@ -125,6 +141,11 @@ func (c ChartType) Targeted() bool { return c == GaugeChart || c == BulletChart 
 // — a reader should see the sequence in the colour rather than have to read
 // the labels left to right to discover there was one.
 func (c ChartType) Ordinal() bool { return c == FunnelChart || c == TreemapChart }
+
+// Ranked reports whether the chart's categories are read largest first
+// whatever they are: a funnel and a treemap for their shape, and a Pareto
+// chart because its running share only means something added up that way.
+func (c ChartType) Ranked() bool { return c.Ordinal() || c == ParetoChart }
 
 // Diverging reports whether the chart's marks have a sign, so they take two
 // hues either side of a neutral rather than one.
@@ -161,6 +182,9 @@ func (c ChartType) Stacks() bool { return c == BarChart || c == ColumnChart || c
 func (c ChartType) MultiSeries() bool {
 	switch c {
 	case BarChart, ColumnChart, LineChart, AreaChart, ScatterChart, BubbleChart, RadarChart:
+		return true
+	// A timeline colours its bars by series: a status, a team, a phase.
+	case TimelineChart:
 		return true
 	// A heatmap's second dimension is not an alternative to one series, it is
 	// the other axis of the grid — so `series` is required rather than

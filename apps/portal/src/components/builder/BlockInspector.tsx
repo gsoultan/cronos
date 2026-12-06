@@ -21,6 +21,8 @@ interface Props {
   /** The report's default, shown as the fallback option. */
   defaultDataset: string
   onChange: (patch: Partial<Tile>) => void
+  /** Which half of the settings to show: what the block reads, or how it looks. */
+  part?: 'data' | 'look'
 }
 
 const AGGREGATES = [
@@ -105,18 +107,17 @@ function rebind(
 }
 
 export function BlockInspector({
-  block, fields, datasets, defaultDataset, onChange,
+  block, fields, datasets, defaultDataset, onChange, part = 'data',
 }: Props) {
   const visible = fields.filter((f) => !f.hidden)
   const measures = visible.filter((f) => f.role === 'measure')
   const dimensions = visible.filter((f) => f.role === 'dimension')
+  const dates = visible.filter((f) => f.type === 'date')
+
+  if (part === 'look') return <BlockLook block={block} measures={measures} onChange={onChange} />
 
   return (
     <div className="grid gap-4">
-      <Field label="Title">
-        <TextInput value={block.title} onChange={(e) => onChange({ title: e.currentTarget.value })} />
-      </Field>
-
       {/* Per-block, so one report can combine invoices and shipments. Changing
           it clears the field choices, which belonged to the old dataset — a
           silently invalid reference is worse than an obvious reset. */}
@@ -132,29 +133,8 @@ export function BlockInspector({
           onChange={(v) => onChange(rebind(block, v, defaultDataset, datasets))} />
       </Field>
 
-      {/* A picture of the width, not a number of columns. Nobody thinks
-          "span 9"; they think "three quarters of the row". */}
-      <Field label="Width">
-        <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Width">
-          {WIDTHS.map((w) => (
-            <button key={w.span} type="button" role="radio" aria-checked={block.span === w.span}
-              title={w.label} onClick={() => onChange({ span: w.span })}
-              className={`grid cursor-pointer gap-1 rounded-md border p-2 hover:border-accent
-                ${block.span === w.span ? 'border-accent bg-accent-wash' : 'border-line'}`}>
-              <span aria-hidden className="flex h-3 gap-px">
-                {[0, 1, 2, 3].map((i) => (
-                  <span key={i} className={`flex-1 rounded-[1px] ${
-                    i < w.bars ? 'bg-accent' : 'bg-grid'}`} />
-                ))}
-              </span>
-              <span className="text-micro leading-tight text-ink-secondary">{w.label}</span>
-            </button>
-          ))}
-        </div>
-      </Field>
-
       {/* A histogram counts its rows: what it bins is chosen below. */}
-      {block.kind !== 'table' && (!is(METERED, block.kind) || byRows(block)) && block.kind !== 'histogram' && (
+      {block.kind !== 'table' && (!is(METERED, block.kind) || byRows(block)) && block.kind !== 'histogram' && block.kind !== 'timeline' && (
         <>
           <Field label="Measure" help={block.kind === 'boxplot'
             ? 'The number whose spread each box draws, read row by row.'
@@ -202,6 +182,20 @@ export function BlockInspector({
           onChange={(metrics) => onChange({ metrics })} />
       )}
 
+      {/* A stat's target is optional, so it is switched on first: a stat
+          without one is still a stat, where a gauge without one is not. */}
+      {block.kind === 'stat' && (
+        <Checkbox label="Measure against a target" data-testid="stat-target"
+          checked={block.target !== undefined}
+          onChange={(e) => onChange({
+            target: e.currentTarget.checked ? { field: measures[0]?.name } : undefined,
+          })} />
+      )}
+      {block.kind === 'stat' && block.target && (
+        <TargetField target={block.target} measures={measures}
+          onChange={(patch) => onChange({ target: { ...block.target, ...patch } })} />
+      )}
+
       {is(TARGETED, block.kind) && (
         <TargetField target={block.target ?? {}} measures={measures}
           onChange={(patch) => onChange({ target: { ...block.target, ...patch } })} />
@@ -212,7 +206,8 @@ export function BlockInspector({
           Then this only groups them, and saying "Labelled by" would name the
           wrong control. */}
       {(is(CATEGORICAL, block.kind) || is(PLOTS, block.kind) || block.kind === 'map'
-        || block.kind === 'combo' || block.kind === 'bullet' || block.kind === 'boxplot' || byRows(block)) && (
+        || block.kind === 'combo' || block.kind === 'dumbbell' || block.kind === 'bullet' || block.kind === 'boxplot'
+        || block.kind === 'timeline' || byRows(block)) && (
         <Field label={block.kind === 'map' && !block.map?.region ? 'Labelled by'
           : block.kind === 'pivot' ? 'Across the top' : 'Grouped by'}
           help={groupHelp(block, fields)}>
@@ -255,6 +250,27 @@ export function BlockInspector({
         </Field>
       )}
 
+      {/* A timeline's bar runs between two dates of each row. */}
+      {block.kind === 'timeline' && (
+        <>
+          <Field label="Starts" help="Each bar runs from the earliest of these.">
+            <Select data={opts(dates)} value={block.startField ?? null} allowDeselect={false}
+              placeholder={dates.length ? 'Choose a date' : 'This dataset has no dates'}
+              disabled={dates.length === 0} data-testid="timeline-start"
+              onChange={(v) => onChange({ startField: v ?? undefined })} />
+          </Field>
+          <Field label="Ends" help="To the latest of these.">
+            <Select data={opts(dates)} value={block.endField ?? null} allowDeselect={false}
+              placeholder={dates.length ? 'Choose a date' : 'This dataset has no dates'}
+              disabled={dates.length === 0} data-testid="timeline-end"
+              onChange={(v) => onChange({ endField: v ?? undefined })} />
+          </Field>
+          <Checkbox label="A line at today" data-testid="timeline-today"
+            checked={block.today ?? false}
+            onChange={(e) => onChange({ today: e.currentTarget.checked || undefined })} />
+        </>
+      )}
+
       {block.kind === 'bubble' && (
         <Field label="Sized by" help="Each bubble's area. Use a scatter if every dot is alike.">
           <Select data={opts(measures)} value={block.sizeField ?? null} allowDeselect={false}
@@ -277,16 +293,6 @@ export function BlockInspector({
               // setting that quietly does nothing.
               stacked: v ? block.stacked : undefined,
             })} />
-        </Field>
-      )}
-
-      {is(STACKABLE, block.kind) && block.series && (
-        <Field label="Series drawn">
-          {/* Stacked to its whole is a bar's and a column's: the server
-              refuses it on an area, which stacks its values. */}
-          <Select data={block.kind === 'area' ? STACKS.slice(0, 2) : STACKS} allowDeselect={false}
-            value={block.stacked === 'percent' ? 'percent' : block.stacked ? 'stacked' : 'beside'}
-            onChange={(v) => onChange({ stacked: v === 'percent' ? 'percent' : v === 'stacked' ? true : undefined })} />
         </Field>
       )}
 
@@ -354,12 +360,91 @@ export function BlockInspector({
   )
 }
 
+/**
+ * How a block looks rather than what it reads: its title, its width, and the
+ * drawing choices — stacked, split into small charts, bars behind figures.
+ * Kept apart so the Data side answers one question, "what does this show",
+ * without a dozen settings about something else between its fields.
+ */
+function BlockLook({ block, measures, onChange }: {
+  block: Tile; measures: FieldDef[]; onChange: (patch: Partial<Tile>) => void
+}) {
+    return (
+      <div className="grid gap-4">
+        <Field label="Title">
+          <TextInput value={block.title} onChange={(e) => onChange({ title: e.currentTarget.value })} />
+        </Field>
+
+        {/* A picture of the width, not a number of columns. Nobody thinks
+            "span 9"; they think "three quarters of the row". */}
+        <Field label="Width">
+          <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Width">
+            {WIDTHS.map((w) => (
+              <button key={w.span} type="button" role="radio" aria-checked={block.span === w.span}
+                title={w.label} onClick={() => onChange({ span: w.span })}
+                className={`grid cursor-pointer gap-1 rounded-md border p-2 hover:border-accent
+                  ${block.span === w.span ? 'border-accent bg-accent-wash' : 'border-line'}`}>
+                <span aria-hidden className="flex h-3 gap-px">
+                  {[0, 1, 2, 3].map((i) => (
+                    <span key={i} className={`flex-1 rounded-[1px] ${
+                      i < w.bars ? 'bg-accent' : 'bg-grid'}`} />
+                  ))}
+                </span>
+                <span className="text-micro leading-tight text-ink-secondary">{w.label}</span>
+              </button>
+            ))}
+          </div>
+        </Field>
+
+        {is(STACKABLE, block.kind) && block.series && (
+          <Field label="Series drawn">
+            {/* Stacked to its whole is a bar's and a column's: the server
+                refuses it on an area, which stacks its values. */}
+            <Select data={block.kind === 'area' ? STACKS.slice(0, 2) : STACKS} allowDeselect={false}
+              value={block.stacked === 'percent' ? 'percent' : block.stacked ? 'stacked' : 'beside'}
+              onChange={(v) => onChange({ stacked: v === 'percent' ? 'percent' : v === 'stacked' ? true : undefined })} />
+          </Field>
+        )}
+
+        {(block.kind === 'line' || block.kind === 'area' || block.kind === 'column') && block.series
+          && !block.stacked && (
+          <Checkbox label="A small chart for each series" data-testid="chart-facet"
+            checked={block.facet ?? false}
+            onChange={(e) => onChange({ facet: e.currentTarget.checked || undefined })} />
+        )}
+
+        {block.kind === 'table' && (block.columns ?? []).some((c) => measures.some((m) => m.name === c)) && (
+          <Field label="Data bars" required={false}
+            help="Draws each figure as a bar behind it, as long as its share of the column's largest.">
+            <MultiSelect data-testid="table-bars" clearable placeholder="No bars"
+              data={opts(measures.filter((m) => block.columns?.includes(m.name)))}
+              value={(block.bars ?? []).filter((f) => block.columns?.includes(f))}
+              onChange={(v) => onChange({ bars: v.length ? v : undefined })} />
+          </Field>
+        )}
+
+        {block.kind === 'pivot' && (
+          <Checkbox label="Shade the cells by their figures" data-testid="pivot-shade"
+            checked={block.shade ?? false}
+            onChange={(e) => onChange({ shade: e.currentTarget.checked || undefined })} />
+        )}
+
+        {block.kind === 'pivot' && block.grain && (
+          <Checkbox label="Draw each row's trend beside its name" data-testid="pivot-sparkline"
+            checked={block.sparkline ?? false}
+            onChange={(e) => onChange({ sparkline: e.currentTarget.checked || undefined })} />
+        )}
+      </div>
+    )
+}
+
 function seriesHelp(kind: Tile['kind']): string {
   if (kind === 'pivot') return 'One row per value, with its total on the right.'
   if (is(GRIDDED, kind)) return 'The other axis of the grid. A heatmap needs both.'
   if (kind === 'sankey') return 'Where each flow goes: one node down the right per value.'
   if (kind === 'sunburst') return 'The inner ring: one segment per value, its parts around it.'
   if (kind === 'treemap') return 'Groups the rectangles, drawing one box per value.'
+  if (kind === 'timeline') return 'Colours each bar by its value: a status, a team.'
   return 'Draws one series per value of this field.'
 }
 
@@ -377,14 +462,18 @@ function Metrics({ kind, metrics, measures, onChange }: {
   onChange: (metrics: TileMetric[]) => void
 }) {
   const combo = kind === 'combo'
+  // A dumbbell is two measures exactly: where each row ran from, and to.
+  const pair = kind === 'dumbbell'
   const at = (i: number, patch: Partial<TileMetric>) =>
     onChange(metrics.map((m, j) => (j === i ? { ...m, ...patch } : m)))
 
   return (
-    <Field label={combo ? 'Measures' : 'Stages'} data-testid="metrics"
+    <Field label={combo ? 'Measures' : pair ? 'From and to' : 'Stages'} data-testid="metrics"
       help={combo
         ? 'Drawn together against the same buckets.'
-        : metrics.length
+        : pair
+          ? 'Two measures: an open dot where each row ran from, a filled one where it ran to.'
+          : metrics.length
           ? 'One stage per measure, in this order.'
           : 'Add one to make each stage a measure of its own, rather than a value of the field below.'}>
       <div className="grid gap-2">
@@ -421,7 +510,7 @@ function Metrics({ kind, metrics, measures, onChange }: {
           </div>
         ))}
         <button type="button" data-testid="add-metric"
-          disabled={measures.length === 0}
+          disabled={measures.length === 0 || (pair && metrics.length >= 2)}
           onClick={() => onChange([...metrics, {
             field: measures[0]?.name ?? '', aggregate: 'sum',
             draw: combo ? (metrics.length === 0 ? 'bar' : 'line') : undefined,
@@ -498,7 +587,8 @@ const byRows = (block: Tile) => block.kind === 'funnel' && !block.metrics?.lengt
 
 /** Whether a block's grouping is a date the file lets it bucket. */
 function grained(block: Tile, fields: FieldDef[]): boolean {
-  if (!block.groupBy || is(PLOTS, block.kind) || block.kind === 'calendar' || block.kind === 'map') return false
+  if (!block.groupBy || is(PLOTS, block.kind) || block.kind === 'calendar' || block.kind === 'map'
+    || block.kind === 'timeline') return false
   if (block.kind === 'gauge' || block.kind === 'histogram' || (block.kind === 'funnel' && !byRows(block))) return false
   return fields.find((f) => f.name === block.groupBy)?.type === 'date'
 }
@@ -522,6 +612,7 @@ function groupHelp({ kind, map }: Tile, fields: FieldDef[]): string {
   if (is(GRIDDED, kind)) return 'Along the top of the grid.'
   if (kind === 'sankey') return 'Where each flow comes from: one node down the left per value.'
   if (kind === 'sunburst') return 'The outer ring: the parts of each inner segment.'
+  if (kind === 'timeline') return 'One bar per value of this field.'
   if (kind === 'waterfall') return 'One step per value, in this order.'
   if (kind === 'funnel') return 'One stage per value of this field, largest first.'
   if (kind === 'radar') return 'One spoke per value of this field. Three or more.'

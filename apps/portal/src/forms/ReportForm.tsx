@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { blockInput, report, tileOf, withCarry, type Loaded, type ReportInput } from '../lib/definitions'
 import { usePublish } from '../lib/usePublish'
 import { PublishError } from '../components/form/PublishError'
@@ -7,18 +7,22 @@ import { useForm, useStore } from '@tanstack/react-form'
 import { Button, Select, Textarea, TextInput } from '@mantine/core'
 import { Field, fieldError } from '../components/form/Field'
 import { IdentifierField } from '../components/form/IdentifierField'
-import { BlockPalette, PALETTE } from '../components/builder/BlockPalette'
+import { PALETTE } from '../components/builder/BlockPalette'
+import { BuildPanel, type BuildTab } from '../components/builder/BuildPanel'
+import { record, redo, start, undo, type History } from '../lib/history'
+import { forField } from '../lib/suggest'
 import { FiltersEditor } from '../components/builder/FiltersEditor'
 import { LayoutCanvas } from '../components/builder/LayoutCanvas'
+import { StartPanel } from '../components/builder/StartPanel'
 import { BlockInspector } from '../components/builder/BlockInspector'
+import { BlockHeader } from '../components/builder/BlockHeader'
+import { build, convert, spanFor } from '../lib/blocks'
 import { OutputPicker } from './OutputPicker'
 import { useDatasets } from '../lib/useDatasets'
-import { METERED, PAIRED, PLOTS } from '../lib/types'
 import type { Dataset, ReportFilter, Tile, TileKind } from '../lib/types'
 import type { Template } from '../lib/templates'
 import { required, slug, toSlug } from '../lib/validators'
 import { useFocusMode } from '../lib/useSidebar'
-import { detectMap } from '../lib/maps'
 
 interface Props {
   onDone: () => void
@@ -34,46 +38,6 @@ const nextId = () => `b${++seq}`
    list of things a canvas can hold, and a second copy of it is a copy that
    goes stale the first time somebody adds an entry to only one. */
 const KINDS = new Set<string>(PALETTE.map((p) => p.kind))
-
-/**
- * How wide a block opens.
- *
- * A number, a pie and a donut are read as one figure and tile at a quarter; a
- * table wants the full row; everything that has an axis needs width for it.
- */
-/** The measures a metered kind opens with. */
-function seed(kind: TileKind, visible: Dataset['fields']): Tile['metrics'] {
-  const measures = visible.filter((f) => f.role === 'measure')
-  const first = measures[0]?.name
-  if (!first) return []
-  if (kind !== 'combo') return [{ field: first, aggregate: 'sum' }]
-  return [
-    { field: first, aggregate: 'sum', draw: 'bar' },
-    { field: measures[1]?.name ?? first, aggregate: 'sum', draw: 'line' },
-  ]
-}
-
-/**
- * A pivot opens as the one most are: a date across the top by month, and
- * something that is not a date down the side. Seeded like any other block it
- * crossed the first two dimensions, and a date down the side is a column a day.
- */
-function pivotAxes(visible: Dataset['fields']): Partial<Tile> {
-  const dims = visible.filter((f) => f.role === 'dimension')
-  const across = dims.find((f) => f.type === 'date') ?? dims[0]
-  const side = dims.find((f) => f !== across && f.type !== 'date') ?? dims.find((f) => f !== across)
-  return {
-    groupBy: across?.name, grain: across?.type === 'date' ? 'month' : undefined,
-    series: side?.name,
-  }
-}
-
-function spanFor(kind: TileKind): number {
-  if (kind === 'stat' || kind === 'gauge') return 3
-  if (kind === 'pie' || kind === 'donut') return 4
-  if (kind === 'table' || kind === 'pivot' || kind === 'map' || kind === 'treemap' || kind === 'heatmap') return 12
-  return 6
-}
 
 /**
  * A loaded report's blocks, as tiles the canvas can draw.
@@ -114,7 +78,16 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
      read two invented ones for as long as the portal talked to nothing. */
   const { datasets } = useDatasets()
 
-  const [blocks, setBlocks] = useState<Tile[]>(() => tiles(stored?.blocks ?? []))
+  /* The blocks, with every change kept so it can be taken back. A change is
+     recorded under a tag — the block and the setting — so a burst of typing
+     in one field is one step back rather than one a letter. */
+  const [history, setHistory] = useState<History<Tile[]>>(() => start(tiles(stored?.blocks ?? [])))
+  const blocks = history.present
+  const setBlocks = (next: Tile[] | ((bs: Tile[]) => Tile[]), tag = '') =>
+    setHistory((h) => record(h, typeof next === 'function' ? next(h.present) : next, tag))
+  const [buildTab, setBuildTab] = useState<BuildTab>('add')
+  /* Chose to start with nothing, so the canvas shows instead of the layouts. */
+  const [blank, setBlank] = useState(() => (stored?.blocks.length ?? 0) > 0)
   /* Seeded from the stored report. These were neither written nor read before,
      so a reopened report showed none of its own filters — and a save relied on
      the carry-over to keep them, which meant they could be read but never
@@ -122,6 +95,9 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
   const [filters, setFilters] = useState<ReportFilter[]>(() => stored?.filters ?? [])
   const [outputs, setOutputs] = useState<string[]>(['interactive'])
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  /* Which half of a block's settings is showing. Kept across selections, so
+     somebody restyling several blocks stays on Look. */
+  const [part, setPart] = useState<'data' | 'look'>('data')
 
   const { publish, error: publishError, busy } = usePublish()
 
@@ -157,60 +133,24 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
     datasets.find((d) => d.name === b.dataset) ?? dataset!
   const ready = values.name.trim() !== '' && !!dataset && blocks.length > 0
 
-  function add(kind: TileKind) {
+  /* A suggestion arrives with its fields already chosen, laid over the
+     kind's own defaults below. */
+  function add(kind: TileKind, chosen?: Partial<Tile>) {
     const preset = PALETTE.find((p) => p.kind === kind)!
-    const visible = fields.filter((f) => !f.hidden)
-    const block: Tile = {
-      id: nextId(),
-      kind,
-      title: preset.label,
-      span: spanFor(kind),
-      // A histogram counts rows unless told otherwise, and bins the number
-      // it keeps where a plot keeps its horizontal measure, below.
-      field: kind === 'histogram' ? undefined : visible.find((f) => f.role === 'measure')?.name,
-      // A number and a gauge are one figure for the whole set, so they are
-      // grouped by nothing — nor is a histogram, which bins rather than
-      // groups. A gauge used to be seeded with a grouping it hid, and the
-      // server refused the report the canvas wrote from it.
-      groupBy: kind === 'stat' || kind === 'gauge' || kind === 'histogram'
-        ? undefined
-        : visible.find((f) => f.role === 'dimension')?.name,
-      // A box plot reads every row's value, so it folds with nothing.
-      aggregate: kind === 'boxplot' ? undefined : 'sum',
-      // A plot needs two measures before it draws anything, so the second one
-      // is seeded too — with the same field when the dataset has only one,
-      // which is a chart the author can see and fix rather than a blank panel.
-      xField: PLOTS.includes(kind) || kind === 'histogram'
-        ? visible.find((f) => f.role === 'measure')?.name
-        : undefined,
-      sizeField: kind === 'bubble' ? visible.find((f) => f.role === 'measure')?.name : undefined,
-      // A map reads what the dataset's names say it can — coordinates, a
-      // geometry — so the author starts from their data on a map, and from
-      // dots where nothing is recognisable. Every field: coordinates are
-      // usually hidden, being no use in a table.
-      map: kind === 'map' ? detectMap(fields) : undefined,
-      // A combo needs two measures before it is a combo at all, and a funnel
-      // needs at least one stage — seeded so the canvas shows something the
-      // author can correct rather than an empty panel they have to guess at.
-      metrics: METERED.includes(kind) ? seed(kind, visible) : undefined,
-      // A bullet reads its measure against a second where the dataset has
-      // one, so it opens as a comparison rather than as 100% of itself.
-      target: kind === 'gauge'
-        ? { field: visible.find((f) => f.role === 'measure')?.name }
-        : kind === 'bullet'
-          ? { field: (visible.filter((f) => f.role === 'measure')[1] ?? visible.find((f) => f.role === 'measure'))?.name }
-          : undefined,
-      // A heatmap's second dimension is the other axis of the grid, not an
-      // optional split, so it is seeded rather than left for the inspector.
-      series: PAIRED.includes(kind)
-        ? visible.filter((f) => f.role === 'dimension')[1]?.name
-          ?? visible.find((f) => f.role === 'dimension')?.name
-        : undefined,
-      columns: kind === 'table' ? visible.slice(0, 5).map((f) => f.name) : undefined,
-      ...(kind === 'pivot' ? pivotAxes(visible) : {}),
-    }
+    const block: Tile = { id: nextId(), ...build(kind, preset.label, fields), ...chosen }
     setBlocks((bs) => [...bs, block])
+    setBlank(true)   // past the start: deleting every block leaves the canvas, not the layouts
     setSelectedId(block.id)   // new blocks open their settings, so nothing is a mystery
+    setPart('data')
+  }
+
+  /* A block made another kind, in place: same position, same id, so the
+     canvas keeps it selected and the author sees the new drawing at once. */
+  function reshape(kind: TileKind) {
+    if (!selected) return
+    const label = PALETTE.find((p) => p.kind === kind)!.label
+    setBlocks((bs) => bs.map((b) => (b.id === selected.id
+      ? convert(b, kind, label, datasetFor(b).fields) : b)))
   }
 
   /* Every dataset the report actually reads, default first. A filter binds a
@@ -230,13 +170,41 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
   }
 
   const patch = (p: Partial<Tile>) =>
-    setBlocks((bs) => bs.map((b) => (b.id === selectedId ? { ...b, ...p } : b)))
+    setBlocks((bs) => bs.map((b) => (b.id === selectedId ? { ...b, ...p } : b)),
+      `${selectedId}:${Object.keys(p).join(',')}`)
+
+  /* ⌘Z and ⇧⌘Z (Ctrl on the rest), except in a text box, which has its own. */
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return
+      const el = document.activeElement
+      if (el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA'].includes(el.tagName))) return
+      e.preventDefault()
+      setHistory((h) => (e.shiftKey ? redo(h) : undo(h)))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  /* The end-of-canvas button opens the way in: the Add tab, its search. */
+  function addHere() {
+    setBuildTab('add')
+    requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[aria-label="Find a block"]')?.focus())
+  }
+
+  function dropField(name: string) {
+    const f = fields.find((x) => x.name === name)
+    if (!f) return
+    const s = forField(f, fields)
+    add(s.kind, s.seed)
+  }
 
   function applyTemplate(t: Template) {
     if (!dataset) return
     const built: Tile[] = []
     for (const b of t.build(dataset)) built.push(Object.assign({ id: nextId() }, b))
     setBlocks(built)
+    setBlank(true)
     setOutputs(t.outputs)
     setSelectedId(null)
   }
@@ -275,6 +243,15 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
           </span>
         )}
 
+        {dataset && (
+          <div className="flex items-center gap-0.5" aria-label="History">
+            <HistoryButton label="Undo" keys="⌘Z" disabled={history.past.length === 0}
+              onClick={() => setHistory(undo)}>↶</HistoryButton>
+            <HistoryButton label="Redo" keys="⇧⌘Z" disabled={history.future.length === 0}
+              onClick={() => setHistory(redo)}>↷</HistoryButton>
+          </div>
+        )}
+
         <div className="ml-auto flex items-center gap-2">
           <span className="text-small text-ink-secondary max-sm:hidden">
             {ready ? `${blocks.length} block${blocks.length === 1 ? '' : 's'}`
@@ -289,20 +266,20 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
 
       {/* -- Editor --------------------------------------------------------- */}
       <div className="flex min-h-0 flex-1 gap-3 max-lg:flex-col">
-        {dataset && <BlockPalette onAdd={add} />}
+        {dataset && (
+          <BuildPanel onAdd={add} fields={fields} blocks={blocks} selectedId={selectedId}
+            onSelect={setSelectedId} tab={buildTab} onTab={setBuildTab} />
+        )}
 
         <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-surface p-1">
-          {dataset ? (
+          {dataset && (blocks.length > 0 || blank) ? (
             <LayoutCanvas blocks={blocks} dataset={dataset} datasetFor={datasetFor}
               selectedId={selectedId} onSelect={setSelectedId} onChange={setBlocks}
-              onApplyTemplate={applyTemplate} />
+              onAddHere={addHere} onDropField={dropField} />
           ) : (
-            <div className="grid h-full place-items-center px-6 text-center">
-              <p className="max-w-[40ch] text-small text-ink-secondary">
-                Choose a dataset in the toolbar. Blocks need to know what fields exist
-                before they can show anything.
-              </p>
-            </div>
+            <StartPanel named={values.name.trim() !== ''} datasets={datasets} dataset={dataset}
+              onDataset={(name) => form.setFieldValue('dataset', name)}
+              onTemplate={applyTemplate} onBlank={() => { setBlank(true); addHere() }} />
           )}
         </div>
 
@@ -311,14 +288,23 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
                      p-4 lg:w-[320px]">
           {selected ? (
             <>
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <h2 className="text-lead font-semibold text-ink">Block</h2>
-                <button type="button" onClick={() => setSelectedId(null)}
-                  className="cursor-pointer text-small text-ink-muted underline">
-                  Report settings
-                </button>
+              <button type="button" onClick={() => setSelectedId(null)}
+                className="mb-3 cursor-pointer text-small text-ink-muted hover:text-ink">
+                ← Report settings
+              </button>
+              <BlockHeader block={selected} fields={datasetFor(selected).fields} onConvert={reshape} />
+              <div role="tablist" aria-label="Block settings"
+                className="my-4 flex gap-1 border-b border-line">
+                {(['data', 'look'] as const).map((p) => (
+                  <button key={p} type="button" role="tab" aria-selected={part === p}
+                    onClick={() => setPart(p)} data-testid={`inspector-${p}`}
+                    className={`-mb-px cursor-pointer border-b-2 px-2.5 py-1.5 text-body ${part === p
+                      ? 'border-accent font-semibold text-ink' : 'border-transparent text-ink-secondary hover:text-ink'}`}>
+                    {p === 'data' ? 'Data' : 'Look'}
+                  </button>
+                ))}
               </div>
-              <BlockInspector block={selected} fields={datasetFor(selected).fields}
+              <BlockInspector block={selected} fields={datasetFor(selected).fields} part={part}
                 datasets={datasets} defaultDataset={dataset!.name} onChange={patch} />
             </>
           ) : (
@@ -339,7 +325,11 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
                 <form.Field name="folder">
                   {(f) => (
                     <Field label="Folder">
-                      <Select data={['Finance', 'Operations', 'Executive']} value={f.state.value}
+                      {/* The report's own folder is always an option. A report filed
+                          under Sales opened with an empty box here, as if it
+                          had none. */}
+                      <Select data={[...new Set(['Finance', 'Operations', 'Executive', f.state.value].filter(Boolean))]}
+                        value={f.state.value}
                         allowDeselect={false} onChange={(v) => f.handleChange(v ?? 'Finance')} />
                     </Field>
                   )}
@@ -385,5 +375,19 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
       <UnmodelledWarning paths={initial?.drops} />
       <PublishError message={publishError} />
     </form>
+  )
+}
+
+function HistoryButton({ label, keys, disabled, onClick, children }: {
+  label: string; keys: string; disabled: boolean; onClick: () => void; children: string
+}) {
+  return (
+    <button type="button" aria-label={label} title={`${label} (${keys})`} disabled={disabled}
+      onClick={onClick} data-testid={`history-${label.toLowerCase()}`}
+      className="grid size-8 cursor-pointer place-items-center rounded-md text-lead text-ink-secondary
+                 hover:bg-hover hover:text-ink disabled:cursor-default disabled:opacity-30
+                 disabled:hover:bg-transparent">
+      {children}
+    </button>
   )
 }

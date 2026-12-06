@@ -240,6 +240,53 @@ spec:
     - predicate: customer_id = {{ .scope.customer_id }}
 ```
 
+### Number formats
+
+A field says how its figures are written, once, and every place they appear
+follows it: a stat tile, a bar's label, a scale's ticks, a heatmap's cells, a
+table, a pivot, the PDF. A field that says nothing is written plainly, as it
+always was.
+
+| `format` | Writes | At a glance | In a table |
+| :--- | :--- | :--- | :--- |
+| *(none)* · `number` | the number | `6.2M` · `982,158.38` | `982,158.38` |
+| `currency` | money, in `currency:` | `€6.2M` · `€982,158` · `€32.50` | `€982,158.38` |
+| `percent` | a fraction as a percentage | `87.3%` | `87.3%` |
+| `preformatted` | text the query already wrote | as it came | as it came |
+
+```yaml
+fields:
+  - {name: revenue, type: decimal, role: measure, aggregate: sum,
+     format: currency, currency: EUR}
+  - {name: within_sla, type: decimal, role: measure, aggregate: avg,
+     format: percent}                 # 1 for met and 0 for not: the average is the share
+  - {name: rating, type: decimal, role: measure, aggregate: avg,
+     decimals: 1}
+```
+
+`currency:` is an ISO 4217 code; the common ones are written with their sign
+(`$`, `€`, `£`, `¥`, `₹` …) and the rest with the code (`CHF 1,200`). Money
+read at a glance drops its cents once it is in the thousands, because
+"€982,158.38" on a bar is six digits nobody reads; a table keeps them. A
+`percent` field holds a fraction — `0.873`, not `87.3` — which is what an
+average of ones and zeros already is, and what a target against it is
+written as: `target: {value: 0.85}`. Its trend moves in points, "+1.7 pts",
+because a share that rose from 82% to 85% did not rise by 3.7%. `decimals:`
+fixes the places a figure keeps, from 0 to 6, where the format's own choice
+is not the one wanted.
+
+A field whose rows carry their own currency — `currencyField:` — is written
+without a sign, since a total across two currencies has none; give it
+`currency:` where every row is in one.
+
+A combo writes each measure in its own field's format, and each scale in the
+format of the first measure read against it. A map writes its measure's
+format on every region, place, flow, route and hexagon, in each period of a
+timed map, and on its key's bounds — on screen and on paper — so a map of
+on-time share keys its shades "93.2%–95%". An overlay is written in its own
+dataset's format. A bubble's size measure, and the counts on a map too large to
+send place by place, stay plain.
+
 ### Datasets bind per tile
 
 `spec.dataset` is the report's default. Any block may override it, which is what
@@ -504,6 +551,9 @@ The type is a closed set, checked when the report is stored:
 | `sankey` | `x` + `series` dimensions, `y` | A band from each category of `x` to each of `series` |
 | `sunburst` | `x` + `series` dimensions, `y` | `series` as an inner ring, its parts of `x` around it |
 | `calendar` | `x` date, `y` measure | A year a block of weeks, each day shaded |
+| `pareto` | `x` dimension, `y` measure | Columns largest first, and their running share |
+| `timeline` | `x` dimension, `start` + `end` dates | A bar per category between its dates |
+| `dumbbell` | `x` dimension, two `metrics` | Two dots a category joined by a line: from and to |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -557,12 +607,87 @@ block of weeks, Monday at the top, each day shaded by the quantile it falls in
 and every day with nothing in it an outline. Its `x` takes no grain but `day`:
 a month of days is one bucket of a column chart.
 
+A `pareto` ranks the categories of `x` largest first as columns, whatever
+`sort:` says, with a line of their running share of the whole against a
+scale of 0–100% on the right: the few reasons, customers or products that
+make most of it, and where the long tail starts. It is drawn as a combo is,
+and its columns take reference lines.
+
+```yaml
+- kind: chart
+  chart: pareto
+  title: Why customers write
+  x: {field: reason}
+  y: {field: id, aggregate: count}
+```
+
+A `timeline` draws each category of `x` as a bar from its `start` date to its
+`end` along a calendar: a roadmap, a project plan, a booking sheet. The rows
+of a category are one bar, from the earliest start to the latest end, so an
+initiative stored as its phases draws as the initiative. Bars come in the
+order they start unless `sort:` says otherwise, are coloured by `series` (a
+status, a team) with a key, and run to the end of their last day, so a
+one-day task is a day long. A category that starts and ends on the same day
+is a milestone — a board review, a go-live — and draws as a diamond on its day
+rather than a bar a day wide. A timeline reads no measure and its dates take no
+grain. On paper each bar is named on the left and the months are ruled.
+
+`today: true` draws a dashed line at the present day across every row, labelled
+"Today · 21 Nov", so what is late and what is still to come read against the
+calendar rather than the reader's own date. The day is the server's, in UTC, at
+the moment the report runs; when the calendar does not reach it no line is drawn.
+
+```yaml
+- kind: chart
+  chart: timeline
+  dataset: initiatives
+  title: The change programme
+  x: {field: initiative}
+  start: {field: starts_on}
+  end: {field: ends_on}
+  series: {field: status}
+  today: true
+```
+
+A `dumbbell` draws each category of `x` as two dots on one scale joined by a
+line: an open dot at the first of its two `metrics` and a filled one at the
+second — last year and this, the target and the outcome, before and after. The
+line's length is the change, which two bars side by side leave the reader to
+work out. Beside each row is where it ended and the change, signed and in the
+second metric's format; rows come largest end first unless `sort:` says
+otherwise. It takes exactly two metrics and an `x`, and no `y` or `series`.
+
+```yaml
+- kind: chart
+  chart: dumbbell
+  title: Resolution against SLA, by priority
+  x: {field: priority}
+  metrics:
+    - {field: sla_h, aggregate: avg, label: SLA}
+    - {field: resolution_h, aggregate: avg, label: Took}
+```
+
 A `stat` takes a `trend:` — a date and a period — and draws its number over
 those periods under the figure, with the last against the one before as the
 change it reports: "▼ 12.4% vs Jun 2026". Whether a fall is good news is the
 measure's to say, and `better: lower` says it, for days to pay or tickets
 open. The periods are the same statement a line chart of the measure would
 be, over the same rows the tile's own figure reads.
+
+A `stat` also takes a `target:`, as a gauge does: a fixed `value`, or a
+`field` folded over the same rows as the figure, in the same statement. The
+tile then draws a bar to the target under its figure and says how far along it
+is, "95% of annual target $6.5M", with the target in the measure's format. Past
+the target the bar is full, in the good tone, with a tick where the target
+fell. A target of zero is refused, because nothing is a share of it. Stat
+tiles are drawn in the portal and the embed; a PDF prints no tiles.
+
+```yaml
+- kind: stat
+  label: Revenue
+  value: {field: revenue, aggregate: sum}
+  target: {value: 6500000, label: Annual target}
+```
 
 ```yaml
 - kind: stat
@@ -633,6 +758,58 @@ has.
   stacked: true
   y: {field: total, aggregate: sum}
 ```
+
+#### Small multiples
+
+A line, area or column chart split by `series` takes `facet: true` to draw a
+small chart for each series, side by side, instead of every series across one
+plot. The panels share one scale, so a panel that reaches higher is larger,
+not drawn against a different axis. Three channels' months read as three
+shapes, where three lines across one plot crossed each other every month.
+In the portal and the embed the panels sit three across where there is room,
+and on paper three across under the chart's title. It is refused without a
+`series`, and on a stacked chart, because a stack adds the series up and a
+facet draws them apart.
+
+```yaml
+- kind: chart
+  chart: area
+  title: Revenue by channel, month by month
+  facet: true
+  x: {field: ordered_at, grain: month}
+  series: {field: channel}
+  y: {field: revenue, aggregate: sum}
+```
+
+#### Reference lines
+
+`references:` draws up to three lines across a chart's value scale, for what
+the marks are read against: a target, an SLA, the average. Each is a fixed
+`value`, in the measure's own units, or a `stat` of what the chart draws —
+`avg`, `median`, `min` or `max` — worked out after filters and of the stacks
+where the chart stacks, so it moves with the marks. `label` names it; a stat's
+line is named for the stat where it has none.
+
+```yaml
+- kind: chart
+  chart: column
+  title: Revenue by month
+  x: {field: ordered_at, grain: month}
+  y: {field: revenue, aggregate: sum}
+  references:
+    - {value: 1500000, label: Target}
+    - {stat: avg}
+```
+
+A line is dashed and named with its figure, in the measure's format, at the
+right end, in the browser and on paper, and drawn over the marks so a bar
+that missed the target does not hide it. The scale widens to reach a line
+outside the marks: a target nobody hit is the reason to draw one. They go on
+the charts with a value scale — `line`, `area`, `column`, `combo` (read
+against its left scale), `waterfall`, `boxplot` (stats of the medians),
+`scatter` and `bubble` — and not on one stacked to its whole, whose scale is
+shares. A line is not a series: it is not in the legend, and hiding every
+series leaves it where it is.
 
 ### Several measures at once
 
@@ -766,6 +943,34 @@ reads at most 50,000 cells; one that reached that says so on its bottom row,
 "Total of the first 50,000 cells", rather than offering a total of less than it
 claims.
 
+A pivot across dates can draw each row as a small line, `sparkline: true` under
+`pivot:`. The line goes in a "Trend" column beside each row's name, so twelve
+months of a line of the P&L read as a shape before anyone reads a figure, and on
+a screen too narrow for every month it is still in view. Each row is drawn
+against its own lowest and highest month, so it shows a row's shape, not its
+size beside the others. A month nothing matched is drawn at nothing. The bottom
+row's line is the column totals. It is refused across anything that is not a
+date with a `grain`, because a line through categories only draws the order
+they sort in, and it is left out of a spreadsheet tab, whose cells hold numbers.
+
+```yaml
+- kind: pivot
+  title: P&L by month
+  value: {field: actual, aggregate: sum}
+  pivot:
+    rows: {field: line}
+    columns: {field: period, grain: month}
+    sparkline: true
+```
+
+`shade: true` under `pivot:` colours each cell by where its figure falls among
+the others, on the ramp a heatmap uses and classed the same way, by quantile,
+so the ramp is spent where the figures are. The large cells of a headcount by
+department and level are seen before any is read. The totals are left plain,
+because they are a different size of thing and would take the darkest shade
+from every cell, and so is a cell no row reached. It works on any pivot, in
+the portal, the embed and the PDF.
+
 A pivot is crossed where it is read and reaches every renderer as the table it
 then is — the embed, the portal, a PDF and a workbook draw it with the table
 they already draw. A paginated document prints one table: a pivot prints when
@@ -786,6 +991,28 @@ too, with its cells and totals left as numbers:
 A tab is a list of `columns` or a pivot, not both. The JasperReports importer
 turns a crosstab with one row group and one column group into a pivot per
 measure; see [migrating-from-jasper.md](migrating-from-jasper.md).
+
+### Data bars
+
+A table's `bars:` names columns whose figures each get a bar drawn behind
+them, as long as the figure's share of the largest in its column, in the
+browser, the embed and the PDF. The figure is still what is read. The bar is
+what is compared, so the largest orders on a page sort themselves by eye. A
+negative figure's bar is red and as long as its size. A cell that is not a
+number has no bar. Each column must be one the table lists.
+
+```yaml
+- kind: table
+  title: Largest orders
+  columns: [ordered_at, region, rep, revenue, margin]
+  bars: [revenue, margin]
+  sort:
+    - {field: revenue, dir: desc}
+  pageSize: 25
+```
+
+The largest is the largest on the rows sent. A table cut at its page size
+scales its bars to that page, which holds the bars they are read against.
 
 ### Maps
 
