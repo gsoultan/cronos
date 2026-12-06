@@ -70,6 +70,17 @@ builds:
     ldflags:
       - -s -w -X github.com/gsoultan/cronos/internal/platform/build.version={{ .Version }}
 
+  - id: cronos-worker
+    binary: cronos-worker
+    main: ./cmd/cronos-worker
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    ignore: [{goos: darwin, goarch: amd64}]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X github.com/gsoultan/cronos/internal/platform/build.version={{ .Version }}
+
   # In the archive rather than only in the image: the person holding four
   # hundred .jrxml files is as likely to be on a host as in a container.
   - id: cronos-import
@@ -97,7 +108,7 @@ builds:
 
 archives:
   - id: community
-    ids: [bsl, cronos-token, cronos-user, cronos-import]
+    ids: [bsl, cronos-token, cronos-user, cronos-worker, cronos-import]
     name_template: 'cronos_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
     files:
       - src: LICENSE
@@ -124,7 +135,7 @@ archives:
 # repository is the wrong shape for something somebody has to be sold.
 nfpms:
   - id: linux
-    ids: [bsl, cronos-token, cronos-user, cronos-import]
+    ids: [bsl, cronos-token, cronos-user, cronos-worker, cronos-import]
     package_name: cronos
     vendor: cronos
     homepage: https://github.com/gsoultan/cronos
