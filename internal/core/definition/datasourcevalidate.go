@@ -12,7 +12,7 @@ var drivers = map[string]bool{
 	// registers as; "mssql" is what most people type, and refusing it would be
 	// a definition rejected for using the other of two correct words.
 	"sqlserver": true, "mssql": true,
-	DriverGoogleSheets: true,
+	DriverGoogleSheets: true, DriverSynologyOffice: true,
 }
 
 // formats are what an object store may hold.

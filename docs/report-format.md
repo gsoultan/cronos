@@ -71,7 +71,7 @@ spec:
 ```
 
 `driver` is one of `postgres`, `mysql`, `sqlserver`, `clickhouse`, `sqlite`,
-`duckdb`, `object-store` or `google-sheets`. `mssql` is accepted as another name for `sqlserver`,
+`duckdb`, `object-store`, `google-sheets` or `synology-office`. `mssql` is accepted as another name for `sqlserver`,
 and `pgx` for `postgres`.
 
 Postgres, MySQL (and MariaDB), SQL Server and ClickHouse are read through
@@ -239,6 +239,66 @@ database. Like every federated source, it needs a build made with
 `endpoint` is refused on a spreadsheet: the access token goes wherever it
 points, and that is not a definition's to choose. An operator behind an egress
 proxy sets `CRONOS_GOOGLE_SHEETS_API` instead.
+
+### Synology Office
+
+```yaml
+apiVersion: cronos.dev/v1
+kind: DataSource
+metadata:
+  name: stock
+spec:
+  driver: synology-office
+  uri: https://nas.acme.lan:5001/oo/r/rLEyyVwkqWABsmKFrn1OiRXogFCTFIAO   # the link Office shows, or the id
+  credentials: ${secret:stock_credentials}
+  # refresh: 5m
+```
+
+Read exactly as a Google sheet is — every tab a table in a schema named for
+the source, the same header and typing rules, the same refresh and limits —
+through **Synology's Spreadsheet API**, which is not part of DSM. Synology
+ships it as a container, `synology/spreadsheet-api`, that you run on the NAS
+(or beside it) with Container Manager:
+
+```yaml
+# compose.yaml on the NAS
+services:
+  spreadsheet-api:
+    image: synology/spreadsheet-api:3.4.1   # needs Synology Office 3.7 or later, DSM 7.2 or later
+    environment:
+      AUTH_SECRET: <a long random string>
+    ports: ["8791:3000"]
+    restart: unless-stopped
+```
+
+**`credentials` holds four fields**, in a secret:
+
+```
+username=reports;password=…;api=http://nas.acme.lan:8791;dsm=https://nas.acme.lan:5001
+```
+
+| Field | For |
+| :--- | :--- |
+| `username`, `password` | A DSM account that can open the spreadsheet. **Without two-factor sign-in** — the API has no field for a code. A dedicated read-only account is the shape to prefer. |
+| `api` | Where the Spreadsheet API container listens, with its scheme. |
+| `dsm` | The DiskStation the container signs in to: the scheme and host of the link Office shows, with the port. Use the name on the NAS's certificate — the API refuses a bare IP over HTTPS. |
+
+Both addresses sit in the secret, beside the password, rather than in the
+definition, because they are where the password is sent. An editor who may
+change a definition may not be someone who may read its secret, and an address
+they could edit is one they could point at themselves. `endpoint` is refused on
+this driver for the same reason. The portal's card asks for the link, the API
+address, the account and the password, and seals the four together.
+
+A password with a `;` in it cannot be written in this form; choose another for
+the reporting account.
+
+The file has to be one the account can open: a spreadsheet in somebody's own My
+Drive is not readable by any other account, so put it in a team folder the
+account can read, or share it with that account. A sign-in lasts 28 days and
+ends with the DSM session — a NAS restart ends it, and the next read signs in
+again. Each read signs out when the copy is closed, so a NAS's session list does
+not fill with cronos.
 
 ## Dataset
 

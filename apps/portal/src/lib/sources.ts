@@ -9,7 +9,7 @@
 
 export type SourceKind =
   | 'postgres' | 'mysql' | 'sqlserver' | 'sqlite' | 'clickhouse' | 'bigquery'
-  | 'objectstore' | 'api' | 'excel' | 'googlesheets'
+  | 'objectstore' | 'api' | 'excel' | 'googlesheets' | 'synology'
 
 /*
  * How a source is connected to, which decides what the form asks for.
@@ -20,7 +20,7 @@ export type SourceKind =
  * screen for is whatever its own documentation says. Asking for a port to
  * connect to a file is not a smaller mistake than asking for nothing.
  */
-export type Shape = 'sql' | 'dsn' | 'object' | 'api' | 'file' | 'sheet'
+export type Shape = 'sql' | 'dsn' | 'object' | 'api' | 'file' | 'sheet' | 'synology'
 export type Pushdown = 'full' | 'partial' | 'none' | 'declared'
 
 export interface SourceSpec {
@@ -99,6 +99,15 @@ export const SOURCE_KINDS: SourceSpec[] = [
       + 'report needs it. Fine for the thousands of rows a person maintains, not for millions.',
   },
   {
+    id: 'synology', label: 'Synology Office', hint: 'A spreadsheet on your NAS', icon: '▥', shape: 'synology',
+    connectHint: 'Every tab becomes a table, as with Google Sheets. cronos reads through Synology’s '
+      + 'Spreadsheet API — the synology/spreadsheet-api container, run on the NAS — as a DSM account.',
+    pushdown: 'none',
+    pushdownLabel: 'Filters run on a copy',
+    pushdownHint: 'The sheet is read whole and kept for five minutes, then read again when a '
+      + 'report needs it. Fine for the thousands of rows a person maintains, not for millions.',
+  },
+  {
     id: 'api', label: 'REST API', hint: 'JSON endpoint', icon: '⇄', shape: 'api',
     connectHint: 'cronos calls the endpoint and turns its JSON into a table you can query with SQL.',
     pushdown: 'declared',
@@ -123,7 +132,9 @@ export const SOURCE_KINDS: SourceSpec[] = [
  * it is what half the world types.
  */
 export function driverFor(kind: SourceKind): string {
-  return kind === 'googlesheets' ? 'google-sheets' : kind
+  if (kind === 'googlesheets') return 'google-sheets'
+  if (kind === 'synology') return 'synology-office'
+  return kind
 }
 
 /** Which grains a kind can bucket a date by. */

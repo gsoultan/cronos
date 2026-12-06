@@ -1446,3 +1446,17 @@ test('a Google Sheets source is a link and a key reference, and reads back as on
   expect(back.kind).toBe('googlesheets')
   expect(back.uri).toContain('/spreadsheets/d/')
 })
+
+/* Where the password goes is sealed with it, so the definition holds only the
+   link and the reference. */
+test('a Synology Office source holds the link and a reference, and reads back as one', () => {
+  const yaml = dataSource({
+    name: 'Stock', slug: 'stock', kind: 'synology',
+    uri: 'https://nas.acme.lan:5001/oo/r/rLEyyVwkqWABsmKFrn1OiRXogFCTFIAO',
+    credentials: '${secret:stock_credentials}',
+  })
+  expect(yaml).toContain('driver: synology-office')
+  expect(yaml).not.toContain('endpoint:')
+  expect(yaml).not.toContain('password')
+  expect(readDataSource(yaml).input.kind).toBe('synology')
+})
