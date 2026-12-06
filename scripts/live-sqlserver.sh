@@ -36,7 +36,7 @@ say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 ok() { printf '  \033[32mok\033[0m %s\n' "$*"; }
 die() { printf '  \033[31mFAILED\033[0m %s\n' "$*" >&2; exit 1; }
 
-# SQL is run through go-mssqldb — the same driver cronos opens the source with —
+# SQL is run through caduceus — the same driver cronos opens the source with —
 # rather than through sqlcmd, which the Azure SQL Edge image does not ship. That
 # is the better tool for the job anyway: the fixture and the dialect queries then
 # travel the same path a report does, so a driver that mangled a type would be
@@ -70,11 +70,11 @@ import (
 	"os"
 	"strings"
 
-	_ "github.com/microsoft/go-mssqldb"
+	_ "github.com/gsoultan/caduceus/mssql/stdlib"
 )
 
 func main() {
-	db, err := sql.Open("sqlserver", os.Getenv("DSN"))
+	db, err := sql.Open("caduceus-sqlserver", os.Getenv("DSN"))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -105,7 +105,7 @@ func main() {
 			}
 			out := make([]string, len(cells))
 			for i, c := range cells {
-				// DECIMAL comes back as []byte from this driver, which prints
+				// DECIMAL can come back as []byte from a driver, which prints
 				// as a list of character codes unless it is turned back into
 				// the text it is. Worth knowing: whatever reads these rows for
 				// real has the same job.
