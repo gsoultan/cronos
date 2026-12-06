@@ -36,9 +36,16 @@ export interface ApiConfig {
   token: string
 }
 
-/** Where the API is, whether or not anybody has signed in. */
+/**
+ * Where the API is, whether or not anybody has signed in.
+ *
+ * A worker's address says so as it serves the page — `window.__CRONOS__`, see
+ * workerd/portal.go — because the build knows only the platform's API and a
+ * worker answers at many addresses.
+ */
 export function apiBase(): string | null {
-  const base = import.meta.env.VITE_CRONOS_API as string | undefined
+  const base = (globalThis as { __CRONOS__?: { api: string } }).__CRONOS__?.api
+    ?? import.meta.env.VITE_CRONOS_API as string | undefined
   return base ? base.replace(/\/$/, '') : null
 }
 

@@ -20,10 +20,13 @@ type front struct {
 	mu     sync.RWMutex
 	hosts  map[string]string // host → organization
 	routes map[string]*httputil.ReverseProxy
+	// portal is the viewing portal, or nil where none is installed.
+	portal http.Handler
 }
 
-func newFront() *front {
-	return &front{hosts: map[string]string{}, routes: map[string]*httputil.ReverseProxy{}}
+func newFront(portal http.Handler) *front {
+	return &front{hosts: map[string]string{}, routes: map[string]*httputil.ReverseProxy{},
+		portal: portal}
 }
 
 // route sends an organization's traffic to addr, or nowhere when addr is "".
@@ -71,6 +74,8 @@ func (f *front) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case !known:
 		http.Error(w, "No reports are served at this address.", http.StatusNotFound)
+	case f.portal != nil && !api(r.URL.Path):
+		f.portal.ServeHTTP(w, r)
 	case proxy == nil:
 		http.Error(w, "This organization's reports are starting. Try again in a moment.",
 			http.StatusServiceUnavailable)
