@@ -91,6 +91,9 @@ jobs:
         env:
           CRONOS_XLSX_PYTHON: /tmp/xlsxvenv/bin/python
           CRONOS_POSTGRES_DSN: postgres://cronos:cronos@localhost:5432/cronos?sslmode=disable
+          # Translated SQL is compared against Postgres here; MySQL, SQL Server
+          # and ClickHouse join it with their own DSNs, see translate_test.go.
+          CRONOS_TRANSLATE_POSTGRES: postgres://cronos:cronos@localhost:5432/cronos?sslmode=disable
         run: go test -race ./...
       - name: licence boundary
         run: ./scripts/check-license-boundary.sh
