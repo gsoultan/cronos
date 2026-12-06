@@ -98,6 +98,10 @@ const (
 	// market map, where how big each segment is and who holds it read at
 	// once.
 	MarimekkoChart ChartType = "marimekko"
+	// WaffleChart draws a hundred squares, ten by ten, each category of x
+	// filling as many as its share in whole percent: a part of a whole a
+	// reader can count, which a pie's angles make them estimate.
+	WaffleChart ChartType = "waffle"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -108,6 +112,7 @@ var chartTypes = []ChartType{
 	RadarChart, BulletChart, HistogramChart, BoxplotChart, SankeyChart, SunburstChart,
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
 	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
+	WaffleChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -126,7 +131,8 @@ func (c ChartType) Categorical() bool {
 	switch c {
 	case BarChart, ColumnChart, LineChart, AreaChart, PieChart, DonutChart,
 		WaterfallChart, TreemapChart, HeatmapChart, RadarChart, SankeyChart, SunburstChart,
-		CalendarChart, ParetoChart, DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart:
+		CalendarChart, ParetoChart, DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
+		WaffleChart:
 		return true
 	}
 	return false

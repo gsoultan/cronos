@@ -1534,3 +1534,15 @@ test('a marimekko writes its split and reads it back', () => {
   expect(back.drops).toEqual([])
   expect(back.input.blocks[0]).toMatchObject({ kind: 'marimekko', series: 'channel', groupBy: 'region' })
 })
+
+test('a waffle writes its category and reads it back', () => {
+  const input = {
+    name: 'Split', slug: 'split', dataset: 'sales',
+    blocks: [{ kind: 'waffle', title: 'Where sales come from', groupBy: 'channel', field: 'revenue', aggregate: 'sum' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: waffle')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'waffle', groupBy: 'channel' })
+})

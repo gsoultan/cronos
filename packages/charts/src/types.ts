@@ -225,6 +225,17 @@ export interface Quadrants {
   labels?: string[]
 }
 
+/** One category of a waffle, and how many of its hundred squares it fills. */
+export interface Square {
+  label: string
+  slot: number
+  value: number
+  formatted: string
+  share: number
+  said: string
+  count: number
+}
+
 /** A marimekko's column: as wide as its share of the whole, `from` and `to`
  *  across the chart, its parts stacked down it. */
 export interface Segment {
@@ -675,6 +686,8 @@ export interface ChartBlock {
   variances?: Variance[]
   /** A scatter's or a bubble chart's two-by-two, read against its axes. */
   quadrants?: Quadrants
+  /** A waffle's categories. */
+  squares?: Square[]
   /** A marimekko's columns. */
   segments?: Segment[]
   /** A line's trend, and the periods past its data it runs through. */

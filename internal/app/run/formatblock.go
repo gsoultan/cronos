@@ -56,6 +56,12 @@ func (b *Block) writeChart(blk definition.Block, ds definition.Dataset) {
 	case blk.Chart == definition.VarianceChart:
 		b.writeVariances(blk, ds)
 		return
+	case blk.Chart == definition.WaffleChart:
+		writeBars(b.Series, y)
+		for i := range b.Squares {
+			b.Squares[i].Formatted = writeOne(y, b.Squares[i].Value, b.Squares[i].Formatted)
+		}
+		return
 	case blk.Chart == definition.MarimekkoChart:
 		b.writeMekko(y)
 		return

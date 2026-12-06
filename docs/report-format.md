@@ -547,6 +547,7 @@ The type is a closed set, checked when the report is stored:
 | `control` | `x` dimension, `y`; `sigma:` | A line with its average, limits either side, and the points beyond them |
 | `cohort` | `x` + `series` dimensions, `y` | A retention triangle: each cohort's measure by period, as a share of its first |
 | `marimekko` | `x` + `series` dimensions, `y` | Each category a column as wide as its share, split by its series' shares |
+| `waffle` | `x` dimension, `y` | A hundred squares, each category filling its share of them |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -784,6 +785,22 @@ has a `sort:`. Only values above zero take up space. `series` is required, and
   title: Revenue by region and channel
   x: {field: region}
   series: {field: channel}
+  y: {field: revenue, aggregate: sum}
+```
+
+A `waffle` chart draws a hundred squares, ten by ten. Each category of `x`
+fills as many squares as its whole-percent share of the total, filling row by
+row from the top left with the largest category first. The squares are shared
+out by largest remainder, so they always add up to a hundred: shares of 33.4,
+33.3 and 33.3 fill 34, 33 and 33. Values below zero take no squares. The key
+names each category with its share, and a square's tooltip gives its value.
+`series` is refused.
+
+```yaml
+- kind: chart
+  chart: waffle
+  title: Revenue by category, out of a hundred
+  x: {field: category}
   y: {field: revenue, aggregate: sum}
 ```
 
