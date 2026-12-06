@@ -25,7 +25,9 @@ if (!HOST || !API || !EMBED_KEY || !SIGNING_KEY) {
 let fails = 0
 const ok = (name, cond) => { console.log(`  ${cond ? 'ok  ' : 'FAIL'} ${name}`); if (!cond) fails++ }
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] })
+const browser = await chromium.launch(process.env.CHROMIUM_PATH
+  ? { executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] }
+  : { channel: 'chrome', args: ['--no-sandbox'] })
 process.on('exit', () => { browser.close() })
 
 /* Alice is customer c-1 and Bob is c-2 in demo/seed.sql; the totals are what

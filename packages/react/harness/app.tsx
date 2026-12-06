@@ -46,6 +46,24 @@ function App() {
   )
 }
 
+/* The same report with the token asked for rather than given: what a host
+   writes when it lets the component fetch and renew it. */
+function WithProvider() {
+  const [events, setEvents] = useState<string[]>([])
+  return (
+    <main>
+      <p data-testid="events">{events.join(',')}</p>
+      <CronosReport
+        endpoint={base}
+        report="monthly"
+        tokenProvider={() => fetch('/api/report-token', { method: 'POST' }).then((r) => r.json())}
+        onLoad={() => setEvents((e) => [...e, 'load'])}
+        onError={(e) => setEvents((x) => [...x, `error:${e.message}`])}
+      />
+    </main>
+  )
+}
+
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><App /></StrictMode>,
+  <StrictMode>{location.hash === '#provider' ? <WithProvider /> : <App />}</StrictMode>,
 )

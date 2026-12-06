@@ -645,6 +645,14 @@ func fleetOf(records *sqlstore.Store) api.Fleet {
 	return fleet.New(records)
 }
 
+// snapshotsOf builds what workers are sent. Nil without a records store.
+func snapshotsOf(records *sqlstore.Store, sealer vault.Sealer) api.Snapshotter {
+	if records == nil {
+		return nil
+	}
+	return fleet.NewSnapshots(records, sealer)
+}
+
 func platform(records *sqlstore.Store) api.Platform {
 	if records == nil {
 		return nil
@@ -659,6 +667,15 @@ func platform(records *sqlstore.Store) api.Platform {
 // in that store, so without one there is nowhere to read them from and the
 // route is not registered at all.
 func orgProjects(records *sqlstore.Store) api.OrgProjects {
+	if records == nil {
+		return nil
+	}
+	return records
+}
+
+// affiliations answers where an account belongs across organizations, for
+// the organization switcher. Nil without a records store.
+func affiliations(records *sqlstore.Store) api.Affiliations {
 	if records == nil {
 		return nil
 	}

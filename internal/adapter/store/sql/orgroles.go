@@ -184,3 +184,57 @@ func (s *Store) ProjectsInOrg(ctx context.Context, org string) ([]string, error)
 	}
 	return out, rows.Err()
 }
+
+/*
+OrgRoleIn is the role somebody holds in one named organization.
+
+OrgRoleOf answers for the organization an account was created in, which is the
+one its sign-in starts in. A person who also belongs to projects in another
+organization enters that one with whatever role they hold there, and the role
+they hold at home must not travel with them: an owner of one tenant is nobody
+in the next. So the question names the organization, and an account with no
+row for it holds none.
+*/
+func (s *Store) OrgRoleIn(ctx context.Context, id, org string) (principal.Role, error) {
+	var role string
+	switch err := s.db.QueryRowContext(ctx, s.sql(`
+		SELECT role FROM cronos_org_roles WHERE user_id = ? AND org = ?`), id, org).Scan(&role); {
+	case errors.Is(err, sql.ErrNoRows):
+		return principal.None, nil
+	case err != nil:
+		return principal.None, err
+	}
+	if !orgRoles[principal.Role(role)] {
+		return principal.None, nil
+	}
+	return principal.Role(role), nil
+}
+
+/*
+OrgRolesOf is every organization role an account holds, by organization.
+
+The other half of where somebody belongs, beside MembershipsOf: an organization
+administrator may hold no membership in any of its projects and still enter all
+of them, so a list of organizations read from memberships alone would leave out
+the one they administer.
+*/
+func (s *Store) OrgRolesOf(ctx context.Context, id string) (map[string]principal.Role, error) {
+	rows, err := s.db.QueryContext(ctx, s.sql(`
+		SELECT org, role FROM cronos_org_roles WHERE user_id = ? ORDER BY org`), id)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	out := map[string]principal.Role{}
+	for rows.Next() {
+		var org, role string
+		if err := rows.Scan(&org, &role); err != nil {
+			return nil, err
+		}
+		if orgRoles[principal.Role(role)] {
+			out[org] = principal.Role(role)
+		}
+	}
+	return out, rows.Err()
+}
