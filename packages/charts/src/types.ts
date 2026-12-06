@@ -173,6 +173,23 @@ export interface Dumbbell {
   change: string
 }
 
+/** A variance chart's row: a category's plan, its actual, and the gap
+ *  between them, read from nothing along `xAxis`. */
+export interface Variance {
+  label: string
+  plan: number
+  actual: number
+  gap: number
+  /** Whether the gap is good news: over plan where higher is better. */
+  good: boolean
+  planSaid: string
+  actualSaid: string
+  /** The gap, signed, in the actual's format. */
+  gapSaid: string
+  /** The gap as a signed share of the plan; absent against a plan of nothing. */
+  share?: string
+}
+
 export interface Bullet {
   label: string
   value: number
@@ -567,6 +584,9 @@ export interface ChartBlock {
    *  metrics, the one each row runs from first. */
   dumbbells?: Dumbbell[]
   ends?: string[]
+  /** A variance chart's rows, each gap read along `xAxis` from nothing; its
+   *  `ends` are the plan's name and the actual's. */
+  variances?: Variance[]
   bands?: number[]
   /** A histogram's bins, read along `xAxis`; a box plot's boxes, one a
    *  category, read against `yAxis`. */

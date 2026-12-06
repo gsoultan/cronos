@@ -1422,3 +1422,23 @@ test('a dumbbell writes its two measures and reads them back', () => {
   expect(b?.metrics?.map((m) => m.field)).toEqual(['sla_h', 'resolution_h'])
   expect(b?.metrics?.[1]?.label).toBe('Took')
 })
+
+test('a variance writes its plan, its actual and which way is better, and reads them back', () => {
+  const input = {
+    name: 'P&L', slug: 'pnl', dataset: 'ledger',
+    blocks: [
+      { kind: 'variance', title: 'Spend against budget', groupBy: 'department', better: 'lower',
+        metrics: [{ field: 'spend_budget', aggregate: 'sum', label: 'Budget' }, { field: 'spend', aggregate: 'sum' }] },
+    ],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: variance')
+  expect(emitted).toContain('better: lower')
+  expect(emitted).not.toMatch(/\n\s+y:/)
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  const b = back.input.blocks[0]
+  expect(b?.kind).toBe('variance')
+  expect(b?.better).toBe('lower')
+  expect(b?.metrics?.map((m) => m.field)).toEqual(['spend_budget', 'spend'])
+})

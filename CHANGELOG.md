@@ -41,6 +41,14 @@ none itself. Explanations are organised by 5W1H and advice is a MECE list of
 options, each tied to a figure and labelled as ideas to test. Changing the
 filters starts a new conversation.
 
+**Variance charts.** `chart: variance` with two `metrics`, a plan and an
+actual, draws each category's gap from its plan as a bar from nothing: right
+over plan, left under it, blue where that is good news and red where it is not,
+with the signed gap and its share of the plan past the bar. `better: lower`
+turns the colours for a cost. In the portal, the embed, the PDF and the
+builder, where it sits under Compare. The demo's management P&L gains each
+line against budget and department spend against budget.
+
 **Click a chart to filter the report.** In a browser, a click (or Enter) on
 a bar, slice, point, cell or band opens a small menu: "Filter to Mar 2026",
 "Filter to Europe". Picking one sets the report filter bound to that field, so

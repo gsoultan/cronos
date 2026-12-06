@@ -16,6 +16,7 @@ import { mapBlock } from './blocks/map'
 import { comboBlock } from './blocks/combo'
 import { timelineBlock } from './blocks/timeline'
 import { dumbbellBlock } from './blocks/dumbbell'
+import { varianceBlock } from './blocks/variance'
 import { funnelBlock } from './blocks/funnel'
 import { waterfallBlock } from './blocks/waterfall'
 import { heatmapBlock } from './blocks/heatmap'
@@ -121,6 +122,8 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return timelineBlock(b)
     case 'dumbbell':
       return dumbbellBlock(b)
+    case 'variance':
+      return varianceBlock(b)
     default:
       return unsupported(`${b.chart} charts need a newer viewer`)
   }
@@ -134,6 +137,6 @@ export { css, documentCss, LAYER } from './styles'
 export type {
   Arc, Axis, Bar, Bin, Block, Bounds, Box, Bullet, Cell, Day, Sankey, SankeyLink, SankeyNode, Cells, ChartBlock, Coverage, Credit, Delta, DrawOptions, Goal,
   ChartPick, FilterDef, FilterValues, FrameMark, Frames, Gauge, GeoMap, Group, LegendStop, MapArea, MapDetail, MapKey, MapPick,
-  MapViewAsk, MapViewer, Marker, Point, Rect, RefLine, ReportPayload, Shape, Span, Stage, StatBlock, Step, TableBlock, TableColumn,
+  MapViewAsk, MapViewer, Marker, Point, Rect, RefLine, ReportPayload, Shape, Span, Stage, StatBlock, Variance, Step, TableBlock, TableColumn,
   TextBlock, Tick, Tiles, Track,
 } from './types'

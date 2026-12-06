@@ -68,6 +68,12 @@ const (
 	// this, the target and the outcome, before and after. The line's length
 	// is the change, which two bars side by side make the reader work out.
 	DumbbellChart ChartType = "dumbbell"
+	// VarianceChart draws each category of x as a bar from nothing to the
+	// gap between two metrics — the plan and the actual — coloured by
+	// whether the gap is good news, with the gap as a share of the plan
+	// beside it: the budget review's one question, which a pair of bars a
+	// category leaves the reader to subtract.
+	VarianceChart ChartType = "variance"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -76,7 +82,7 @@ var chartTypes = []ChartType{
 	ScatterChart, BubbleChart, MapChart,
 	ComboChart, FunnelChart, WaterfallChart, HeatmapChart, GaugeChart, TreemapChart,
 	RadarChart, BulletChart, HistogramChart, BoxplotChart, SankeyChart, SunburstChart,
-	CalendarChart, ParetoChart, TimelineChart, DumbbellChart,
+	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -112,8 +118,13 @@ func (c ChartType) Mixes() bool { return c == ComboChart }
 // a stage dimension, which is the other honest shape. Both are supported
 // because both are what the data already looks like.
 func (c ChartType) Metered() bool {
-	return c == ComboChart || c == FunnelChart || c == DumbbellChart
+	return c == ComboChart || c == FunnelChart || c.Pairs()
 }
+
+// Pairs reports whether the chart reads exactly two metrics against each
+// category of x: where a dumbbell runs from and to, and the plan a variance
+// is measured from and the actual it is measured to.
+func (c ChartType) Pairs() bool { return c == DumbbellChart || c == VarianceChart }
 
 // Gridded reports whether the chart needs two dimensions to place a value.
 func (c ChartType) Gridded() bool { return c == HeatmapChart }
