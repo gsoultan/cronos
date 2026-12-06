@@ -837,6 +837,24 @@ Every chart that buckets a category takes part. Waterfalls, funnels, gauges,
 histograms and the "Other" a sankey folds the smallest flows into do not,
 because their marks are not values of a field.
 
+### The rows behind a mark
+
+The same menu offers **Show rows**. It replaces the chart with the rows behind
+the mark, with "Back to chart" to return. The rows are the dataset's fields
+that aren't `hidden`, read under the filters the chart was drawn with, plus the
+mark's own labels: its category, and its series on a stacked part, a heatmap
+cell or a sankey band. They're sorted by the chart's measure, largest first,
+and stop at 100 (`run.MarkRowsMost`), with a note saying there are more. No
+filter has to exist for this. A chart grouped by a text field, or by a date
+whose label says its year, opens its rows.
+
+The rows are read under the reader's row-level security, like every other
+read. A reader who names another customer's bar gets no rows, not that
+customer's rows. A viewer asks for them with `POST /v1/reports/{name}/rows` (or
+`/v1/embed/reports/{name}/rows`), sending `{output, block, x, series, filters,
+params}`. The labels are bound as values. The fields they narrow come from the
+chart's definition, never from the request.
+
 ### Several measures at once
 
 `metrics:` replaces `y` on the types that read a list. A combo draws each

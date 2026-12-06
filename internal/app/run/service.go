@@ -108,6 +108,9 @@ func (s *Service) Render(ctx context.Context, r definition.Report, req Request,
 		if b.Kind == string(definition.ChartBlock) && b.Map == nil && out.Renderer == definition.Interactive {
 			if ds, err := s.datasets.Dataset(ctx, blk.DatasetFor(r.Dataset)); err == nil {
 				b.Picks = chartPicks(r, blk, ds, req.Filters)
+				if on := drillOn(blk, ds); len(on) > 0 {
+					b.Drill = &Drill{Output: out.Name, Block: i, On: on}
+				}
 			}
 		}
 		if b.Map != nil {

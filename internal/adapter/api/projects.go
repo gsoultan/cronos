@@ -35,6 +35,10 @@ type Project struct {
 	// scheduler is armed here, the same as Fires.
 	Resumes Resuming
 	Probes  Probes
+	// Documents typesets a paginated output: the PDF a schedule attaches,
+	// drawn for a draft in the builder. Absent, a draft is drawn on screen
+	// and not on paper.
+	Documents Documents
 }
 
 /*

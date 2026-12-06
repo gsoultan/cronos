@@ -173,6 +173,9 @@ func finish(ctx context.Context, cfg config.Server, rt *runtime,
 		Definitions: rt.repo,
 		Probes:      engines.probes(),
 	}
+	// The renderer a schedule and a send use, so a draft previewed on paper
+	// is the document those would deliver.
+	rt.project.Documents = documents(rt.project.Runner, rt.repo)
 	rt.publish = publishing(defs, rt.repo, records, engines, rt.vault, channelNames(cfg, log), log)
 	rt.close = closeEngines
 	// After the registry exists: a secret that changes reopens what read it.
