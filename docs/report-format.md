@@ -70,8 +70,21 @@ spec:
     maxRows: 1000000
 ```
 
-`driver` is one of `postgres`, `mysql`, `sqlserver`, `sqlite`, `duckdb` or
-`object-store`. `mssql` is accepted as another name for `sqlserver`.
+`driver` is one of `postgres`, `mysql`, `sqlserver`, `clickhouse`, `sqlite`,
+`duckdb` or `object-store`. `mssql` is accepted as another name for `sqlserver`,
+and `pgx` for `postgres`.
+
+Postgres, MySQL (and MariaDB), SQL Server and ClickHouse are read through
+[caduceus](https://github.com/gsoultan/caduceus), one pure-Go driver family for
+all four, and so is a Postgres or MySQL definition store. Each takes the
+connection strings its usual Go driver takes, so a DSN written for pgx,
+go-sql-driver/mysql (`user:pass@tcp(host:3306)/db`) or go-mssqldb
+(`sqlserver://…` or the ADO.NET `server=host,1433;…` form) still opens.
+ClickHouse takes clickhouse-go's `clickhouse://user:pass@host:9000/db`, over the
+native protocol; `secure=true` for TLS. Its dates bucket with `toStartOf…`, and
+a week starts on Monday, as on Postgres. SQLite and DuckDB keep drivers of their
+own, because caduceus does not speak them; DuckDB federation reaches Postgres
+and MySQL through DuckDB's own scanners, not through a Go driver.
 
 SQL Server takes an ordinary connection string:
 

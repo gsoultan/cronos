@@ -109,6 +109,12 @@ test('a connection string is written in the form its driver reads', () => {
   const ms = dataSource({ name: 'ERP', slug: 'erp', kind: 'sqlserver', host: 'db', port: 1433,
     database: 'erp', user: 'sa' })
   expect(ms).toContain('sqlserver://sa:${secret:erp_password|url}@db:1433?database=erp')
+  // ClickHouse was written as driver: postgres with a clickhouse:// URL, which
+  // no Postgres driver connects with.
+  const ch = dataSource({ name: 'Events', slug: 'events', kind: 'clickhouse', host: 'ch', port: 9000,
+    database: 'events', user: 'reader' })
+  expect(ch).toContain('driver: clickhouse')
+  expect(ch).toContain('clickhouse://reader:${secret:events_password|url}@ch:9000/events')
 })
 
 test('each form reads back into its parts and writes back the same', () => {
@@ -116,6 +122,7 @@ test('each form reads back into its parts and writes back the same', () => {
     ['mysql', 'root:${secret:erp_password}@tcp(db:3306)/erp?parseTime=true'],
     ['sqlserver', 'sqlserver://sa:${secret:erp_password|url}@db:1433?database=erp&encrypt=disable'],
     ['postgres', 'postgres://reader:${secret:wh|url}@db:5432/analytics?sslmode=require'],
+    ['clickhouse', 'clickhouse://reader:${secret:wh|url}@db:9000/events'],
   ] as const) {
     const read = readDataSource([
       'apiVersion: cronos.dev/v1', 'kind: DataSource', 'metadata:', '  name: erp', 'spec:',
