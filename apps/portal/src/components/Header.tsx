@@ -42,7 +42,7 @@ const SECTIONS: Record<string, string> = {
   schedules: 'Schedules',
   // Run history is a tab of Schedules, so it is named as one.
   activity: 'Schedules',
-  settings: 'Settings',
+  settings: 'Project settings',
   account: 'Your account',
   org: 'Projects',
 }
@@ -67,6 +67,8 @@ const KINDS: Record<string, string> = { sources: 'Sources', datasets: 'Datasets'
  * "Edit" is not a crumb. The editor is unmistakably an editor, and the last
  * crumb should name the thing rather than the verb.
  */
+const ORG_PAGES: Record<string, string> = { projects: 'Projects', settings: 'Organization settings' }
+
 export function crumbs(path: string): string[] {
   const [section, ...rest] = path.replace(/^\/+|\/+$/g, '').split('/')
   const head = SECTIONS[section ?? '']
@@ -79,7 +81,7 @@ export function crumbs(path: string): string[] {
 
   if (section === 'activity') return [head, 'History']
   // The organisation's pages are named by the page, not by "org".
-  if (section === 'org') return rest[0] === 'projects' ? ['Projects'] : []
+  if (section === 'org') return ORG_PAGES[rest[0] ?? ''] ? [ORG_PAGES[rest[0] ?? '']!] : []
 
   const kind = KINDS[parts[0] ?? '']
   return [head, ...(kind ? [kind, ...parts.slice(1)] : parts)]

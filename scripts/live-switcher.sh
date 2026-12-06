@@ -93,12 +93,15 @@ user() {
 user owner@acme.example admin acme finance
 user admin@globex.example admin globex retail
 user dewi@acme.example editor acme finance
+printf 'a-long-enough-password' | ./bin/cronos-user -dsn "file:$work/cronos.db" -driver sqlite \
+	-email ops@acme.example -name ops -role viewer -org acme -project finance -platform >/dev/null 2>&1 ||
+	die "could not create the platform administrator"
 id_of() { python3 -c 'import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute("SELECT id FROM cronos_users WHERE email=?", (sys.argv[2],)).fetchone()[0])' "$work/cronos.db" "$1"; }
 owner_id=$(id_of owner@acme.example)
 dewi_id=$(id_of dewi@acme.example)
 sql "INSERT INTO cronos_org_roles (org, user_id, role, granted_at, granted_by) VALUES ('acme', '$owner_id', 'owner', '2026-12-06T00:00:00Z', 'live')"
 sql "INSERT INTO cronos_memberships (user_id, org, project, role, granted_at, granted_by) VALUES ('$dewi_id', 'globex', 'retail', 'viewer', '2026-12-06T00:00:00Z', 'live')"
-ok "acme's owner; globex's admin; Dewi, an editor in acme and a viewer in globex"
+ok "acme's owner; globex's admin; Dewi, an editor in acme and a viewer in globex; ops, who administers the deployment"
 
 owner=$(signin owner@acme.example a-long-enough-password)
 dewi=$(signin dewi@acme.example a-long-enough-password)
