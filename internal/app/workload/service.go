@@ -10,6 +10,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/gsoultan/cronos/internal/core/advice"
 	"github.com/gsoultan/cronos/internal/core/principal"
 	"github.com/gsoultan/cronos/internal/core/workload"
 )
@@ -92,4 +93,23 @@ func (s *Service) Plans(ctx context.Context, pr principal.Principal,
 		return nil, err
 	}
 	return s.store.Plans(ctx, pr.OrgID, projects, fingerprint)
+}
+
+// Recommendations audits every statement the caller may see that ran in the
+// last days, with the latest plan read for each: what to change, costliest
+// first. Advice about a project the caller cannot read is never computed,
+// because its statements and plans are never read.
+func (s *Service) Recommendations(ctx context.Context, pr principal.Principal,
+	days int, project string) ([]advice.Recommendation, error) {
+
+	qs, err := s.Queries(ctx, pr, days, project)
+	if err != nil {
+		return nil, err
+	}
+	projects, _ := Scope(pr, project)
+	plans, err := s.store.OrgPlans(ctx, pr.OrgID, projects)
+	if err != nil {
+		return nil, err
+	}
+	return advice.Audit(advice.Input{Days: min(max(days, 1), MaxDays), Queries: qs, Plans: plans, Now: s.now()}), nil
 }

@@ -72,7 +72,7 @@ func TestSQLServerSaysTheFilterScansAndWhichIndexIsMissing(t *testing.T) {
 		t.Fatalf("want SQL Server's missing index on region, got %+v", in.Missing)
 	}
 	tb := tableOf(t, in, "explain_orders")
-	if tb.Rows != 60000 || len(tb.Indexes) != 2 {
+	if tb.Rows != 60000 || len(tb.Indexes) != 2 || !has(colNames(tb), "ordered_at") {
 		t.Fatalf("catalogue: %+v", tb)
 	}
 	// The connection the plan was read on went back to the pool with
@@ -101,7 +101,7 @@ func TestClickHouseSaysHowManyGranulesTheFilterRead(t *testing.T) {
 		t.Fatalf("want the sort key to skip granules, got %+v", keyed)
 	}
 	tb := tableOf(t, in, "explain_orders")
-	if tb.Rows != 300000 || tb.PartitionKey == "" || tb.SortKey == "" || tb.Partitions < 2 {
+	if tb.Rows != 300000 || tb.PartitionKey == "" || tb.SortKey == "" || tb.Partitions < 2 || !has(colNames(tb), "ordered_at") {
 		t.Fatalf("catalogue: %+v", tb)
 	}
 }

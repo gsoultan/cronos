@@ -33,8 +33,18 @@ func (s *Store) Plans(ctx context.Context, org string, projects []string,
 	fingerprint string) ([]workload.Inspection, error) {
 
 	where, args := scoped(org, projects)
-	rows, err := s.db.QueryContext(ctx, s.sql(`SELECT org, body FROM cronos_query_plans
-		WHERE `+where+` AND fingerprint = ? ORDER BY read_at DESC`), append(args, fingerprint)...)
+	return s.readPlans(ctx, `SELECT org, body FROM cronos_query_plans
+		WHERE `+where+` AND fingerprint = ? ORDER BY read_at DESC`, append(args, fingerprint)...)
+}
+
+// OrgPlans reads every inspection in an organization, newest first.
+func (s *Store) OrgPlans(ctx context.Context, org string, projects []string) ([]workload.Inspection, error) {
+	where, args := scoped(org, projects)
+	return s.readPlans(ctx, `SELECT org, body FROM cronos_query_plans WHERE `+where+` ORDER BY read_at DESC`, args...)
+}
+
+func (s *Store) readPlans(ctx context.Context, query string, args ...any) ([]workload.Inspection, error) {
+	rows, err := s.db.QueryContext(ctx, s.sql(query), args...)
 	if err != nil {
 		return nil, err
 	}

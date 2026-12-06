@@ -34,6 +34,27 @@ project admin reads their own project's. Everyone else gets a 404, including
 a platform administrator who isn't a member. Recording needs a database store.
 A deployment reading definitions from a directory records nothing.
 
+**Cronos recommends what to change to make reports faster.**
+`GET /v1/org/performance/recommendations?days=7&project=` audits every
+statement in the window against its latest plan and returns what to change,
+costliest first. Each recommendation lists the checks behind it, including
+the ones that ruled other causes out, gives the statement to run in the
+database's own dialect, and estimates the time it saves each week. The rules
+cover:
+- an index for a full scan of a large table on a selective filter, built
+  online: `CONCURRENTLY` on Postgres, `ALGORITHM=INPLACE, LOCK=NONE` on MySQL,
+  `ONLINE = ON` with SQL Server's own included columns
+- a ClickHouse skip index for a filter outside the sort key, then a
+  projection when the skip index turns out to skip nothing
+- a column wrapped in a function, and SQL Server's implicit conversions
+- old or wrong statistics
+- partitioning a large table read by date range, and partitioned tables that
+  queries never prune
+- too many ClickHouse parts
+- queries that time out or hit the row cap
+Partition changes come as a reviewed migration script and are never applied in
+one go. Only the people who read the query list can read recommendations.
+
 **Cronos reads how the database ran a slow report query.** When a query
 takes longer than `CRONOS_EXPLAIN_SLOW` (half a second unless set), Cronos asks
 its database for the plan of the same compiled statement, without running it:

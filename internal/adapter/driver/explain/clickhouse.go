@@ -70,8 +70,14 @@ func parseClickHouse(raw []byte) ([]workload.Node, []workload.Missing, error) {
 func walkClickHouse(n chNode, depth int, out []workload.Node) []workload.Node {
 	node := workload.Node{Depth: depth, Op: n.NodeType}
 	if strings.HasPrefix(n.NodeType, "ReadFrom") && n.Description != "" {
-		node.Table = n.Description[strings.LastIndexByte(n.Description, '.')+1:]
 		readClickHouseIndexes(&node, n.Indexes)
+		// A table is described as database.table; a projection the read
+		// went through, by its bare name, and its key is the index used.
+		if i := strings.LastIndexByte(n.Description, '.'); i >= 0 {
+			node.Table = n.Description[i+1:]
+		} else {
+			node.Index = "projection " + n.Description
+		}
 	}
 	out = append(out, node)
 	for _, c := range n.Plans {
@@ -124,6 +130,57 @@ func (clickhouse) tables(ctx context.Context, db *sql.DB, names []string) ([]wor
 			return nil, err
 		}
 		out = append(out, t)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i := range out {
+		if out[i].Columns, err = clickhouseColumns(ctx, db, out[i].Schema, out[i].Name); err != nil {
+			return nil, err
+		}
+		if out[i].Indexes, err = clickhouseSkipIndexes(ctx, db, out[i].Schema, out[i].Name); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// clickhouseColumns are a table's columns and types, for the rules that need
+// to know a filtered column holds dates.
+func clickhouseColumns(ctx context.Context, db *sql.DB, schema, table string) ([]workload.Column, error) {
+	rows, err := db.QueryContext(ctx, `SELECT name, type FROM system.columns
+		WHERE database = ? AND table = ? ORDER BY position`, schema, table)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []workload.Column
+	for rows.Next() {
+		var c workload.Column
+		if err := rows.Scan(&c.Name, &c.Type); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+// clickhouseSkipIndexes are a table's data-skipping indexes, each with its
+// expression as its one column.
+func clickhouseSkipIndexes(ctx context.Context, db *sql.DB, schema, table string) ([]workload.Index, error) {
+	rows, err := db.QueryContext(ctx, `SELECT name, expr FROM system.data_skipping_indices
+		WHERE database = ? AND table = ? ORDER BY name`, schema, table)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []workload.Index
+	for rows.Next() {
+		var name, expr string
+		if err := rows.Scan(&name, &expr); err != nil {
+			return nil, err
+		}
+		out = append(out, workload.Index{Name: name, Columns: []string{expr}})
 	}
 	return out, rows.Err()
 }

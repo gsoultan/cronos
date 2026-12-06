@@ -104,3 +104,16 @@ func TestSQLServerArgumentsBecomeQuotedLiterals(t *testing.T) {
 		t.Fatal("a value with no literal form should be refused")
 	}
 }
+
+func TestParseClickHouseReadThroughAProjection(t *testing.T) {
+	raw := []byte(`[{"Plan": {"Node Type": "ReadFromMergeTree", "Description": "p_sku", "Indexes": [
+		{"Type": "PrimaryKey", "Keys": ["sku"], "Condition": "(sku in ['S-42', 'S-42'])",
+		 "Initial Parts": 2, "Selected Parts": 2, "Initial Granules": 184, "Selected Granules": 2}]}}]`)
+	nodes, _, err := parseClickHouse(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := nodes[0]; n.Table != "" || n.Index != "projection p_sku" || n.Full || n.GranulesRead != 2 {
+		t.Fatalf("%+v", n)
+	}
+}

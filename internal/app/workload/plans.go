@@ -21,6 +21,9 @@ type PlanStore interface {
 	// Plans reads the inspections of one fingerprint in an organization.
 	// Projects narrows it; nil means every project in the organization.
 	Plans(ctx context.Context, org string, projects []string, fingerprint string) ([]workload.Inspection, error)
+	// OrgPlans reads every inspection in an organization, for an audit.
+	// Projects narrows it as Plans does.
+	OrgPlans(ctx context.Context, org string, projects []string) ([]workload.Inspection, error)
 	// PrunePlans removes inspections read before a time.
 	PrunePlans(ctx context.Context, before time.Time) (int64, error)
 }

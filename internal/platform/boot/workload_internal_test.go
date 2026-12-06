@@ -26,6 +26,9 @@ func TestOnlyExecutorsOverAReadableDatabaseReadPlans(t *testing.T) {
 	if _, ok := planReading(ex, "duckdb").(appwl.Inspector); ok {
 		t.Fatal("a federated executor has no plan reader")
 	}
+	if r := adviser(nil); r != nil {
+		t.Fatalf("a nil store gave an adviser %#v", r)
+	}
 	if r := planReader(nil); r != nil {
 		t.Fatalf("a nil store gave a plan reader %#v", r)
 	}
