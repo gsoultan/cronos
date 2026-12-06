@@ -24,9 +24,9 @@ export interface NavEntry {
  * that ends in a refusal. The server decides every request regardless — this
  * is what to offer, not what to allow.
  *
- * Settings is still one page holding the project's secrets and the
- * organisation's people side by side, which an editor reads; it splits in two
- * when the organisation's pages get their own section.
+ * Project settings holds the project's people, sign-in policy and delivery
+ * channels; the organisation's own settings are in its section, so the two are
+ * not one page that made a project secret look like it reached every project.
  */
 export function projectNav(access: Access | null): NavEntry[] {
   const reports: NavEntry = { to: '/', label: 'Reports', icon: 'reports', also: ['/reports'] }
@@ -36,7 +36,7 @@ export function projectNav(access: Access | null): NavEntry[] {
     { to: '/data', label: 'Data', icon: 'data' },
     { to: '/schedules', label: 'Schedules', icon: 'schedules', also: ['/activity'] },
   ]
-  out.push({ to: '/settings', label: 'Settings', icon: 'settings' })
+  out.push({ to: '/settings', label: 'Project settings', icon: 'settings' })
   return out
 }
 
@@ -48,7 +48,10 @@ export function projectNav(access: Access | null): NavEntry[] {
  */
 export function orgNav(orgRole: string): NavEntry[] {
   if (orgRole !== 'owner' && orgRole !== 'admin') return []
-  return [{ to: '/org/projects', label: 'Projects', icon: 'projects' }]
+  return [
+    { to: '/org/projects', label: 'Projects', icon: 'projects' },
+    { to: '/org/settings', label: 'Settings', icon: 'settings' },
+  ]
 }
 
 /** Whether `path` is inside an entry, so the entry is lit. */

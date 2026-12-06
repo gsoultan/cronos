@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Button } from '@mantine/core'
 import { PageHeader } from '../components/PageHeader'
+import { ProjectForm } from '../forms/ProjectForm'
 import { EmptyState } from '../components/EmptyState'
 import { roleLabel } from '../components/ProjectSwitcher'
 import { connected, enterableProjects, enterProject } from '../lib/api'
@@ -30,6 +32,7 @@ export function OrgProjectsPage() {
   const navigate = useNavigate()
   const [failed, setFailed] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
 
   const answer = useQuery({
     queryKey: ['enterable-projects', orgId],
@@ -67,12 +70,30 @@ export function OrgProjectsPage() {
     void navigate({ to: '/' })
   }
 
+  /* Creating a project is the sample directory's form. The server has no
+     route that makes one (a project starts when `cronos-user -project` adds
+     somebody to it), so a connected portal does not offer a button whose
+     submit would do nothing. */
+  const canCreate = !live && (org.role === 'owner' || org.role === 'admin')
+  if (creating) {
+    const close = () => setCreating(false)
+    return (
+      <>
+        <PageHeader eyebrow={org.name} title="New project" />
+        <ProjectForm onDone={close} onCancel={close} />
+      </>
+    )
+  }
+
   return (
     <>
       <PageHeader eyebrow={org.name} title="Projects"
         description={org.id === here.id
           ? `Every project in ${org.name} you can open.`
-          : `Choose a project to open in ${org.name}.`} />
+          : `Choose a project to open in ${org.name}.`}
+        actions={canCreate
+          ? <Button data-testid="new-project" onClick={() => setCreating(true)}>New project</Button>
+          : undefined} />
 
       {failed && <p className="mb-4 text-small text-bad" data-testid="org-projects-error">{failed}</p>}
       {live && answer.isPending && <p className="text-small text-ink-muted">Reading…</p>}
