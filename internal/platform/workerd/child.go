@@ -93,6 +93,9 @@ func childEnv(o *org, c *child, self string) []string {
 		"CRONOS_SIGNING_KEY="+o.keys.Signing,
 		"CRONOS_EMBED_KEY="+o.keys.Embed,
 		"CRONOS_VIEW_ONLY=1",
+		// Schedules run on the platform, once, reading a worker's sources
+		// through it. A worker running them too would deliver twice.
+		"CRONOS_SCHEDULER=0",
 		// Which sources are this worker's to open and to answer for.
 		"CRONOS_WORKER_NAME="+self,
 		"CRONOS_RELAY_ADDR="+c.relay,

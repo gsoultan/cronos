@@ -75,6 +75,7 @@ CRONOS_STORE_DRIVER=sqlite CRONOS_STORE_DSN="$store" \
 	CRONOS_EMBED_KEY=platform-embed-key-0123456789abcdef01 \
 	CRONOS_SECRETS_KEY=platform-secrets-key-0123456789abcdef \
 	CRONOS_PROJECTS=impack/main,mulford/main CRONOS_DEFINITIONS="$work/defs" \
+	CRONOS_SCHEDULER=1 CRONOS_DELIVERIES="$work/out" \
 	CRONOS_ADDR="127.0.0.1:$PORT" "$work/cronosd" >"$work/platform.log" 2>&1 &
 server=$!
 for _ in $(seq 50); do curl -sf "$API/v1/health" >/dev/null && break; sleep 0.2; done
@@ -247,6 +248,47 @@ ok "Test on the platform asks the worker: $got"
 curl -s -H "Authorization: Bearer $madmin" "$API/v1/reports/visits" | grep -q "OFFICE ONLY" ||
 	die "the platform could not read the office database through the worker"
 ok "the platform renders the report through the worker, with no way to open the database itself"
+
+say "Schedules run once, on the platform"
+cat >"$work/statement.yaml" <<'YAML'
+apiVersion: cronos.dev/v1
+kind: Report
+metadata: {name: office-statement, title: Office statement}
+spec:
+  dataset: visits
+  outputs:
+    - name: pdf
+      renderer: paginated
+      page: {size: A4, orientation: portrait, margins: 18mm}
+      layout: [{kind: table, title: Visits, columns: [branch, n]}]
+YAML
+cat >"$work/schedule.yaml" <<'YAML'
+apiVersion: cronos.dev/v1
+kind: Schedule
+metadata: {name: office-monthly, title: Office monthly}
+spec:
+  report: office-statement
+  output: pdf
+  cron: "0 6 1 1 *"
+  timezone: Asia/Jakarta
+  deliver:
+    - via: file
+      to: office
+      attach: {filename: "office.pdf"}
+YAML
+publish "$madmin" "$work/statement.yaml"; publish "$madmin" "$work/schedule.yaml"
+got=$(curl -s -X POST -H "Authorization: Bearer $madmin" "$API/v1/schedules/office-monthly/run")
+echo "$got" | grep -q '"ran"' || die "running the schedule: $got"
+pdf=$(find "$work/out" -name '*.pdf' -size +1k | head -1)
+[ -n "$pdf" ] || die "no statement was delivered: $(ls -R "$work/out" 2>&1)"
+python3 - "$pdf" <<'PY' || die "the statement is not a document"
+import sys; sys.exit(0 if open(sys.argv[1], 'rb').read(5) == b'%PDF-' else 1)
+PY
+grep -q '"answering relayed queries"\|answering relayed queries' "$work/worker.log" || die "the worker never answered"
+ok "the platform's scheduler delivered a statement read through the worker"
+[ -z "$(find "$work/worker" -path '*deliver*' -type f 2>/dev/null)" ] || die "a worker delivered something itself"
+grep -q 'scheduler=true' "$work/worker.log" && die "a worker's process armed a scheduler"
+ok "no worker process arms a scheduler, so nothing is delivered twice"
 
 say "Taking Mulford off the worker"
 curl -sf -X PUT -H "Authorization: Bearer $ops" "$API/v1/platform/workers/$id" \
