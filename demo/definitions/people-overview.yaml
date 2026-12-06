@@ -52,6 +52,16 @@ spec:
           target: {field: planned, aggregate: sum, label: Plan}
           bands: [0.9, 1.0]
 
+        # Who sits where: each department under its division, each with the
+        # people in it today and each division with its branch's.
+        - kind: chart
+          chart: tree
+          dataset: org
+          title: How the company is organised
+          x: {field: unit}
+          series: {field: reports_to}
+          y: {field: person, aggregate: count}
+
         - kind: chart
           chart: sunburst
           title: Departments and levels
@@ -135,6 +145,13 @@ spec:
           y: {field: employed, aggregate: sum}
           target: {field: planned, aggregate: sum, label: Plan}
           bands: [0.9, 1.0]
+        - kind: chart
+          chart: tree
+          dataset: org
+          title: How the company is organised
+          x: {field: unit}
+          series: {field: reports_to}
+          y: {field: person, aggregate: count}
         - kind: chart
           chart: sunburst
           title: Departments and levels

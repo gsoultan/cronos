@@ -33,6 +33,7 @@ export const PALETTE: PaletteEntry[] = [
   { kind: 'area', label: 'Area chart', hint: 'A total, over time', use: 'A total growing over time, and what it is made of.', needs: ['1 measure', '1 date'], also: 'trend over time stacked' },
   { kind: 'control', label: 'Control chart', hint: 'Noise or a signal', use: 'Whether a week stands out: a line with its average, limits either side, and the points beyond them in red.', needs: ['1 measure', '1 date'], also: 'spc process control limits sigma shewhart outlier anomaly' },
   { kind: 'cohort', label: 'Cohort chart', hint: 'Who is still here', use: 'How many of each intake stay: a row per month customers joined, a column per month since.', needs: ['1 measure', '1 date', '1 period'], also: 'retention churn triangle cohort analysis customers kept' },
+  { kind: 'tree', label: 'Tree', hint: 'Who reports to whom', use: 'An org chart or any hierarchy: each item joined to its parent, with its branch total.', needs: ['1 measure', '1 category', 'its parent'], also: 'org chart organisation hierarchy reports to tree parent child cost centre' },
   { kind: 'waffle', label: 'Waffle', hint: 'A hundred squares to count', use: 'Parts of a whole as squares out of a hundred: easier to count than a pie.', needs: ['1 measure', '1 category'], also: 'share percent grid squares part of whole pictogram' },
   { kind: 'marimekko', label: 'Marimekko', hint: 'Who holds how much of what', use: 'A market map: each segment as wide as its size, split by who holds it.', needs: ['1 measure', '2 categories'], also: 'mekko market map mosaic variable width stacked share' },
   { kind: 'bump', label: 'Bump chart', hint: 'Who led when', use: 'How a ranking changes over time: who led each month, and who overtook whom.', needs: ['1 measure', '1 date', '1 category'], also: 'rank ranking league leaderboard position over time' },
@@ -67,7 +68,7 @@ export const GROUPS: { name: string; kinds: TileKind[] }[] = [
   { name: 'Over time', kinds: ['line', 'area', 'control', 'cohort', 'bump', 'waterfall', 'calendar', 'timeline'] },
   { name: 'Part of a whole', kinds: ['pie', 'donut', 'waffle', 'treemap', 'sunburst', 'marimekko', 'funnel'] },
   { name: 'Spread and relation', kinds: ['scatter', 'bubble', 'histogram', 'boxplot', 'heatmap'] },
-  { name: 'Maps and flows', kinds: ['map', 'sankey'] },
+  { name: 'Maps and flows', kinds: ['map', 'sankey', 'tree'] },
   { name: 'Tables', kinds: ['table', 'pivot'] },
 ]
 

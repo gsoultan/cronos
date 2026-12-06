@@ -256,6 +256,12 @@ td.shaded { border-bottom-color: var(--cr-surface, #fff); font-weight: 550 }
 .forecast-trend { fill: none; stroke-width: 1.5; stroke-dasharray: 5 4; opacity: 0.8 }
 .forecast-point { fill: var(--cr-surface); stroke-width: 2 }
 .square.none { fill: none; stroke: var(--cr-line, #e5e3de); stroke-width: 1 }
+.tree-link { fill: none; stroke: var(--cr-line); stroke-width: 1.5 }
+.tree-box { fill: color-mix(in srgb, var(--cr-series-1) 12%, var(--cr-surface)); stroke: color-mix(in srgb, var(--cr-series-1) 35%, transparent) }
+.tree-box.root { fill: var(--cr-series-1); stroke: none }
+.tree-name { fill: var(--cr-ink); font-size: 12px; font-weight: 550; pointer-events: none }
+.tree-figure { fill: var(--cr-ink-muted); font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none }
+.tree-name.root, .tree-figure.root { fill: #fff }
 .limits { fill: var(--cr-neutral); opacity: 0.12 }
 .point.signal { fill: var(--cr-serious); stroke: var(--cr-surface); stroke-width: 1.5 }
 .quadrant-line { stroke: var(--cr-ink-muted); stroke-width: 1.25; stroke-dasharray: 5 4 }

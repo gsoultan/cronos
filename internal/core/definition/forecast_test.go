@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
 // SPDX-License-Identifier: BUSL-1.1
 //
-// Tests for forecast.go, and for the marimekko's and the waffle's series.
+// Tests for forecast.go, and for the series of the marimekko, the waffle and the tree.
 
 package definition
 
@@ -62,5 +62,17 @@ func TestAWaffleTakesNoSeries(t *testing.T) {
 	b.Series = DimensionRef{Field: "region"}
 	if err := b.validateChart("interactive", 0); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "cannot draw") {
 		t.Errorf("a waffle split by series: %v", err)
+	}
+}
+
+func TestATreeNeedsItsParents(t *testing.T) {
+	b := Block{Kind: ChartBlock, Chart: TreeChart, X: DimensionRef{Field: "team"},
+		Series: DimensionRef{Field: "reports_to"}, Y: MeasureRef{Field: "headcount"}}
+	if err := b.validateChart("interactive", 0); err != nil {
+		t.Fatalf("a plain tree was refused: %v", err)
+	}
+	b.Series = DimensionRef{}
+	if err := b.validateChart("interactive", 0); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "needs series") {
+		t.Errorf("a tree with no parents: %v", err)
 	}
 }

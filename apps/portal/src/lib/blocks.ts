@@ -42,7 +42,7 @@ function pivotAxes(visible: Field[]): Partial<Tile> {
 export function spanFor(kind: TileKind): number {
   if (kind === 'stat' || kind === 'gauge') return 3
   if (kind === 'pie' || kind === 'donut') return 4
-  if (kind === 'table' || kind === 'pivot' || kind === 'map' || kind === 'treemap' || kind === 'heatmap' || kind === 'cohort') return 12
+  if (kind === 'table' || kind === 'pivot' || kind === 'map' || kind === 'treemap' || kind === 'heatmap' || kind === 'cohort' || kind === 'tree') return 12
   return 6
 }
 
@@ -113,7 +113,7 @@ const FAMILIES: TileKind[][] = [
   ['stat', 'gauge'],
   ['scatter', 'bubble'],
   ['histogram', 'boxplot'],
-  ['heatmap', 'pivot', 'sankey', 'sunburst', 'diverging', 'bump', 'cohort', 'marimekko'],
+  ['heatmap', 'pivot', 'sankey', 'sunburst', 'diverging', 'bump', 'cohort', 'marimekko', 'tree'],
   ['combo', 'funnel', 'dumbbell', 'variance'],
 ]
 

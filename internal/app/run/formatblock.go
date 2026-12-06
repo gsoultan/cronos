@@ -56,6 +56,9 @@ func (b *Block) writeChart(blk definition.Block, ds definition.Dataset) {
 	case blk.Chart == definition.VarianceChart:
 		b.writeVariances(blk, ds)
 		return
+	case blk.Chart == definition.TreeChart:
+		b.Tree.writeAs(y)
+		return
 	case blk.Chart == definition.WaffleChart:
 		writeBars(b.Series, y)
 		for i := range b.Squares {

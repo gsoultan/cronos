@@ -561,6 +561,7 @@ The type is a closed set, checked when the report is stored:
 | `cohort` | `x` + `series` dimensions, `y` | A retention triangle: each cohort's measure by period, as a share of its first |
 | `marimekko` | `x` + `series` dimensions, `y` | Each category a column as wide as its share, split by its series' shares |
 | `waffle` | `x` dimension, `y` | A hundred squares, each category filling its share of them |
+| `tree` | `x` + `series` (its parent) dimensions, `y` | A hierarchy, each box joined to its parent, with its branch's total |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -815,6 +816,27 @@ names each category with its share, and a square's tooltip gives its value.
   title: Revenue by category, out of a hundred
   x: {field: category}
   y: {field: revenue, aggregate: sum}
+```
+
+A `tree` chart draws each value of `x` as a box joined to its parent, which
+`series` names: who a person reports to, or which unit a department sits in.
+Levels run left to right from the root. Each leaf takes its own row, and each
+parent is placed midway between its first and last child. Every box shows its
+branch total (its own measure plus everything under it), and the tooltip gives
+both its own figure and the total. A node whose parent is blank, or isn't on
+the chart (for example because a filter dropped it), becomes a root. If a loop
+is found, it is broken at a node that becomes a root. Children are shown in
+the order the rows come, which follows the block's `sort:`. The chart draws at
+most 200 boxes.
+
+```yaml
+- kind: chart
+  chart: tree
+  dataset: org
+  title: How the company is organised
+  x: {field: unit}
+  series: {field: reports_to}
+  y: {field: person, aggregate: count}
 ```
 
 A `scatter` or a `bubble` chart takes `quadrants:`, which splits it into four

@@ -70,6 +70,8 @@ func drawOn(c *document.Chart, b Block) {
 		printDumbbell(c, b)
 	case b.Variances != nil:
 		printVariance(c, b)
+	case b.Tree != nil:
+		printHierarchy(c, b)
 	case b.Squares != nil:
 		printWaffle(c, b)
 	case b.Segments != nil:

@@ -631,3 +631,18 @@ SELECT i,
   date('2025-11-01', '+' || (cohort + k) || ' months'),
   k
 FROM a;
+
+-- How the company is organised: each department in a division, and each
+-- division under the company.
+CREATE TABLE org_units (unit TEXT PRIMARY KEY, reports_to TEXT);
+INSERT INTO org_units VALUES
+  ('Trailhead Outfitters', NULL),
+  ('Product', 'Trailhead Outfitters'),
+  ('Revenue', 'Trailhead Outfitters'),
+  ('Operations & finance', 'Trailhead Outfitters'),
+  ('Engineering', 'Product'),
+  ('Marketing', 'Product'),
+  ('Sales', 'Revenue'),
+  ('Customer support', 'Revenue'),
+  ('Operations', 'Operations & finance'),
+  ('Finance & HR', 'Operations & finance');

@@ -57,6 +57,8 @@ type Block struct {
 	Points []Point `json:"points,omitempty"`
 	XAxis  *Axis   `json:"xAxis,omitempty"`
 	YAxis  *Axis   `json:"yAxis,omitempty"`
+	// Tree is a tree chart's boxes and where each sits.
+	Tree *Tree `json:"tree,omitempty"`
 	// Squares are a waffle's categories, each with its count of a hundred.
 	Squares []Square `json:"squares,omitempty"`
 	// Segments are a marimekko's columns, each as wide as its share of the whole.

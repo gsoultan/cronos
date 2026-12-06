@@ -500,6 +500,7 @@ function seriesHelp(kind: Tile['kind']): string {
   if (kind === 'sunburst') return 'The inner ring: one segment per value, its parts around it.'
   if (kind === 'treemap') return 'Groups the rectangles, drawing one box per value.'
   if (kind === 'bump') return 'The series ranked against each other in each period: one line each.'
+  if (kind === 'tree') return 'The parent each item is joined to: a manager, a parent unit. Blank, or not on the chart, makes it a root.'
   if (kind === 'marimekko') return 'Splits each column top to bottom: one part per value, sized by its share of the column.'
   if (kind === 'cohort') return 'How long since each cohort started, as a number: months in, 0 first. One column each.'
   if (kind === 'diverging') return 'The levels each row is split into: the first half left of the middle, the rest right.'
@@ -644,6 +645,7 @@ function pairedLabel(kind: Tile['kind']): string | undefined {
   if (kind === 'bump') return 'Ranked'
   if (kind === 'cohort') return 'Periods since'
   if (kind === 'marimekko') return 'Split by'
+  if (kind === 'tree') return 'Reports to'
   return undefined
 }
 
