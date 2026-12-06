@@ -123,6 +123,31 @@ Picking another organization does not pick a project for them. The portal shows
 that organization's projects and they choose one, because the active context is
 never inferred (below).
 
+### Where each level lives in the portal
+
+The header names both levels at the top right: the organization, then the
+project, each a menu of the others this account may enter. With one
+organization the first is a label rather than a menu. The menus search once
+they are longer than seven entries, and recency only orders them; nothing is
+opened on the account's behalf, and the query cache is emptied on every switch.
+
+The menu beside the page has two groups, by scope:
+
+| Group | Entries | Shown to |
+| :--- | :--- | :--- |
+| The project | Reports; Data, Schedules and Project settings | everyone; editors and admins |
+| The organization | Projects, Settings | its owners and admins |
+
+Project settings holds the project's people, sign-in policy and delivery
+channels. Organization settings holds the name and logo every project's
+documents carry. The platform console (`/platform`) is neither: it is about the
+deployment, opens in a frame of its own with no organization or project in it,
+and is offered from the account menu to platform administrators only. Nothing
+in it opens a tenant's reports or data.
+
+On a phone the header keeps the organization's badge and the project's name,
+the menus open full width under it, and the two groups are in the drawer.
+
 ## The active context is explicit, never inferred
 
 A user with access to nine projects still acts in exactly one per request. The

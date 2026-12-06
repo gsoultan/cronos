@@ -572,6 +572,68 @@ CREATE TABLE IF NOT EXISTS cronos_worker_serves (
 );
 CREATE INDEX IF NOT EXISTS cronos_worker_serves_host ON cronos_worker_serves (host);`,
 	},
+	{
+		ID:   17,
+		Name: "query workload",
+		/*
+		   What the queries behind reports cost, by the hour.
+
+		   One row per statement shape, source, report, block and caller per
+		   hour, summed: never one per execution. b0…b13 are the latency
+		   histogram, one column per bucket in workload.Bounds and one above,
+		   so a week's percentile is a sum of columns rather than a scan of
+		   runs. The statement text is stored once, normalized, and holds no
+		   value any report was asked about.
+		*/
+		SQL: `
+CREATE TABLE IF NOT EXISTS cronos_query_rollups (
+  org         TEXT NOT NULL,
+  project     TEXT NOT NULL,
+  source      TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  report      TEXT NOT NULL DEFAULT '',
+  block       TEXT NOT NULL DEFAULT '',
+  origin      TEXT NOT NULL,
+  hour        TEXT NOT NULL,
+  runs        BIGINT NOT NULL DEFAULT 0,
+  failures    BIGINT NOT NULL DEFAULT 0,
+  timeouts    BIGINT NOT NULL DEFAULT 0,
+  capped      BIGINT NOT NULL DEFAULT 0,
+  row_count   BIGINT NOT NULL DEFAULT 0,
+  total_ms    DOUBLE PRECISION NOT NULL DEFAULT 0,
+  max_ms      DOUBLE PRECISION NOT NULL DEFAULT 0,
+  b0          BIGINT NOT NULL DEFAULT 0,
+  b1          BIGINT NOT NULL DEFAULT 0,
+  b2          BIGINT NOT NULL DEFAULT 0,
+  b3          BIGINT NOT NULL DEFAULT 0,
+  b4          BIGINT NOT NULL DEFAULT 0,
+  b5          BIGINT NOT NULL DEFAULT 0,
+  b6          BIGINT NOT NULL DEFAULT 0,
+  b7          BIGINT NOT NULL DEFAULT 0,
+  b8          BIGINT NOT NULL DEFAULT 0,
+  b9          BIGINT NOT NULL DEFAULT 0,
+  b10         BIGINT NOT NULL DEFAULT 0,
+  b11         BIGINT NOT NULL DEFAULT 0,
+  b12         BIGINT NOT NULL DEFAULT 0,
+  b13         BIGINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (org, project, source, fingerprint, report, block, origin, hour)
+);
+-- Reading an organization's window, and pruning by age.
+CREATE INDEX IF NOT EXISTS cronos_query_rollups_by_hour ON cronos_query_rollups (org, hour);
+CREATE INDEX IF NOT EXISTS cronos_query_rollups_by_age ON cronos_query_rollups (hour);
+
+CREATE TABLE IF NOT EXISTS cronos_query_statements (
+  org         TEXT NOT NULL,
+  project     TEXT NOT NULL,
+  source      TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  driver      TEXT NOT NULL DEFAULT '',
+  statement   TEXT NOT NULL,
+  first_seen  TEXT NOT NULL,
+  last_seen   TEXT NOT NULL,
+  PRIMARY KEY (org, project, source, fingerprint)
+);`,
+	},
 }
 
 // migrationTable records what has run. Created outside the ordered list,

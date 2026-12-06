@@ -38,6 +38,13 @@ type federation struct {
 	fed    *duckdb.Federation
 	limits definition.Limits
 	err    error
+
+	// name is the dataset that first opened it, for the log.
+	name string
+	// ready is set once fed is open, for the sweep, which must not wait on
+	// once for a federation still mounting.
+	ready atomic.Bool
+	lastUsed
 }
 
 /*
@@ -62,7 +69,7 @@ func (r *Registry) federate(ctx context.Context, ds definition.Dataset) (run.Eng
 	}
 	f, ok := r.federations[key]
 	if !ok {
-		f = &federation{limits: limits}
+		f = &federation{limits: limits, name: ds.Name}
 		r.federations[key] = f
 	}
 	r.fedMu.Unlock()
@@ -70,6 +77,10 @@ func (r *Registry) federate(ctx context.Context, ds definition.Dataset) (run.Eng
 	f.once.Do(func() {
 		if f.fed, f.err = r.open(ctx, mounts); f.err == nil {
 			mounted.Add(1)
+			f.ready.Store(true)
+			if f.fed.Sheets() {
+				r.startSweep()
+			}
 		}
 	})
 
@@ -97,6 +108,7 @@ func (r *Registry) federate(ctx context.Context, ds definition.Dataset) (run.Eng
 		return run.Engine{}, fmt.Errorf("federating dataset %q: %w", ds.Name, f.err)
 	}
 
+	f.touch()
 	r.fresh(ctx, ds, f.fed)
 
 	return run.Engine{
@@ -214,6 +226,9 @@ func (r *Registry) closeFederations() error {
 	r.fedMu.Lock()
 	defer r.fedMu.Unlock()
 
+	if !r.closed {
+		close(r.stop)
+	}
 	r.closed = true
 	var first error
 	for _, f := range r.federations {

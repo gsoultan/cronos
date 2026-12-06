@@ -7,9 +7,11 @@ package boot
 
 import (
 	"context"
+	"strings"
 
 	"github.com/gsoultan/cronos/internal/adapter/driver/registry"
 	"github.com/gsoultan/cronos/internal/app/run"
+	appwl "github.com/gsoultan/cronos/internal/app/workload"
 	"github.com/gsoultan/cronos/internal/core/definition"
 )
 
@@ -34,6 +36,18 @@ type sources struct {
 	// deployment that defined sources at startup never opened this pool, and
 	// falling back to one it did not open is a connection nobody configured.
 	configured run.Engines
+
+	// sink is where every query this project runs is timed into, and where
+	// says whose it is. Nil sink leaves executors as they are.
+	sink   appwl.Sink
+	where  appwl.Where
+	driver string
+}
+
+// timeInto times every query this project runs into sink. driver names what
+// the configured database speaks, for the development path.
+func (s *sources) timeInto(sink appwl.Sink, where appwl.Where, driver string) {
+	s.sink, s.where, s.driver = sink, where, driver
 }
 
 /*
@@ -44,10 +58,37 @@ not remembered, because the whole point is that the answer changes the moment
 somebody connects their first source.
 */
 func (s *sources) Engine(ctx context.Context, ds definition.Dataset) (run.Engine, error) {
-	if s.configured != nil && s.registry.Empty() {
-		return s.configured.Engine(ctx, ds)
+	configured := s.configured != nil && s.registry.Empty()
+	var e run.Engine
+	var err error
+	if configured {
+		e, err = s.configured.Engine(ctx, ds)
+	} else {
+		e, err = s.registry.Engine(ctx, ds)
 	}
-	return s.registry.Engine(ctx, ds)
+	if err != nil || s.sink == nil {
+		return e, err
+	}
+	source, driver := s.describe(ds, configured)
+	e.Executor = appwl.Wrap(e.Executor, s.sink, s.where, source, driver)
+	return e, nil
+}
+
+// describe names what answered a dataset: its one source and that source's
+// driver, the sources it federates joined with "+", or the configured
+// database on the development path.
+func (s *sources) describe(ds definition.Dataset, configured bool) (string, string) {
+	if configured {
+		return "default", s.driver
+	}
+	if len(ds.Sources) == 1 {
+		return ds.Sources[0].Ref, s.registry.Driver(ds.Sources[0].Ref)
+	}
+	refs := make([]string, 0, len(ds.Sources))
+	for _, r := range ds.Sources {
+		refs = append(refs, r.Ref)
+	}
+	return strings.Join(refs, "+"), "duckdb"
 }
 
 /*

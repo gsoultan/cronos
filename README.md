@@ -358,7 +358,7 @@ an interactive-only report produced a refusal after somebody had typed eight
 addresses. More than fifty recipients is a schedule, which is recorded and
 resumable; this is not.
 
-Who has access is managed from Settings → People, by a project administrator
+Who has access is managed from Project settings → People, by a project administrator
 and nobody else — the list included, because who works here and when each of
 them last signed in is a description of your organisation. Adding somebody
 means handing them a first password they then change themselves; an emailed

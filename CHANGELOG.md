@@ -42,6 +42,18 @@ reads `2026-10-07`, and a timestamp keeps its time without the zone name. A
 `DECIMAL` read through DuckDB rendered as an em dash on a stat tile and as zero
 in a chart; it is now a number.
 
+**Cronos times every query its reports run.** Each query is recorded once,
+when its rows are closed: which datasource answered, the statement with every
+literal and parameter removed, which report and block it was for, what asked
+for it (portal, embed, schedule or editor), how long it took and how many rows
+came back. Results are rolled up by the hour, flushed every minute, and kept
+for 32 days in two new tables, `cronos_query_rollups` and
+`cronos_query_statements` (migration 17). Organization owners and admins read
+every project's queries at `GET /v1/org/performance/queries?days=7`, and a
+project admin reads their own project's. Everyone else gets a 404, including
+a platform administrator who isn't a member. Recording needs a database store.
+A deployment reading definitions from a directory records nothing.
+
 **React: let the component fetch and renew the token.** `@cronos/react`'s
 `CronosReport` takes `tokenProvider`, a function that asks your backend for
 `{ token, expiresAt }`. The component opens the report with the token and

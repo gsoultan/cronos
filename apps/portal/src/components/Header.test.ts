@@ -17,7 +17,9 @@ describe('the trail to a page', () => {
     expect(crumbs('/schedules')).toEqual(['Schedules'])
     // Run history is a tab of Schedules, and the trail says so.
     expect(crumbs('/activity')).toEqual(['Schedules', 'History'])
-    expect(crumbs('/settings')).toEqual(['Settings'])
+    expect(crumbs('/settings')).toEqual(['Project settings'])
+    expect(crumbs('/org/settings')).toEqual(['Organization settings'])
+    expect(crumbs('/org/projects')).toEqual(['Projects'])
     expect(crumbs('/account')).toEqual(['Your account'])
   })
 
