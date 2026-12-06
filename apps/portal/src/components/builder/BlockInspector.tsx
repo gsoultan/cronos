@@ -21,6 +21,8 @@ interface Props {
   /** The report's default, shown as the fallback option. */
   defaultDataset: string
   onChange: (patch: Partial<Tile>) => void
+  /** Which half of the settings to show: what the block reads, or how it looks. */
+  part?: 'data' | 'look'
 }
 
 const AGGREGATES = [
@@ -105,19 +107,17 @@ function rebind(
 }
 
 export function BlockInspector({
-  block, fields, datasets, defaultDataset, onChange,
+  block, fields, datasets, defaultDataset, onChange, part = 'data',
 }: Props) {
   const visible = fields.filter((f) => !f.hidden)
   const measures = visible.filter((f) => f.role === 'measure')
   const dimensions = visible.filter((f) => f.role === 'dimension')
   const dates = visible.filter((f) => f.type === 'date')
 
+  if (part === 'look') return <BlockLook block={block} measures={measures} onChange={onChange} />
+
   return (
     <div className="grid gap-4">
-      <Field label="Title">
-        <TextInput value={block.title} onChange={(e) => onChange({ title: e.currentTarget.value })} />
-      </Field>
-
       {/* Per-block, so one report can combine invoices and shipments. Changing
           it clears the field choices, which belonged to the old dataset — a
           silently invalid reference is worse than an obvious reset. */}
@@ -131,27 +131,6 @@ export function BlockInspector({
             label: d.name === defaultDataset ? `${d.label} (report default)` : d.label,
           }))}
           onChange={(v) => onChange(rebind(block, v, defaultDataset, datasets))} />
-      </Field>
-
-      {/* A picture of the width, not a number of columns. Nobody thinks
-          "span 9"; they think "three quarters of the row". */}
-      <Field label="Width">
-        <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Width">
-          {WIDTHS.map((w) => (
-            <button key={w.span} type="button" role="radio" aria-checked={block.span === w.span}
-              title={w.label} onClick={() => onChange({ span: w.span })}
-              className={`grid cursor-pointer gap-1 rounded-md border p-2 hover:border-accent
-                ${block.span === w.span ? 'border-accent bg-accent-wash' : 'border-line'}`}>
-              <span aria-hidden className="flex h-3 gap-px">
-                {[0, 1, 2, 3].map((i) => (
-                  <span key={i} className={`flex-1 rounded-[1px] ${
-                    i < w.bars ? 'bg-accent' : 'bg-grid'}`} />
-                ))}
-              </span>
-              <span className="text-micro leading-tight text-ink-secondary">{w.label}</span>
-            </button>
-          ))}
-        </div>
       </Field>
 
       {/* A histogram counts its rows: what it bins is chosen below. */}
@@ -317,23 +296,6 @@ export function BlockInspector({
         </Field>
       )}
 
-      {is(STACKABLE, block.kind) && block.series && (
-        <Field label="Series drawn">
-          {/* Stacked to its whole is a bar's and a column's: the server
-              refuses it on an area, which stacks its values. */}
-          <Select data={block.kind === 'area' ? STACKS.slice(0, 2) : STACKS} allowDeselect={false}
-            value={block.stacked === 'percent' ? 'percent' : block.stacked ? 'stacked' : 'beside'}
-            onChange={(v) => onChange({ stacked: v === 'percent' ? 'percent' : v === 'stacked' ? true : undefined })} />
-        </Field>
-      )}
-
-      {(block.kind === 'line' || block.kind === 'area' || block.kind === 'column') && block.series
-        && !block.stacked && (
-        <Checkbox label="A small chart for each series" data-testid="chart-facet"
-          checked={block.facet ?? false}
-          onChange={(e) => onChange({ facet: e.currentTarget.checked || undefined })} />
-      )}
-
       {block.kind === 'map' && (
         <MapFields block={block} dimensions={dimensions} onChange={onChange} />
       )}
@@ -344,28 +306,6 @@ export function BlockInspector({
             placeholder="Choose columns"
             onChange={(v) => onChange({ columns: v })} />
         </Field>
-      )}
-
-      {block.kind === 'table' && (block.columns ?? []).some((c) => measures.some((m) => m.name === c)) && (
-        <Field label="Data bars" required={false}
-          help="Draws each figure as a bar behind it, as long as its share of the column's largest.">
-          <MultiSelect data-testid="table-bars" clearable placeholder="No bars"
-            data={opts(measures.filter((m) => block.columns?.includes(m.name)))}
-            value={(block.bars ?? []).filter((f) => block.columns?.includes(f))}
-            onChange={(v) => onChange({ bars: v.length ? v : undefined })} />
-        </Field>
-      )}
-
-      {block.kind === 'pivot' && (
-        <Checkbox label="Shade the cells by their figures" data-testid="pivot-shade"
-          checked={block.shade ?? false}
-          onChange={(e) => onChange({ shade: e.currentTarget.checked || undefined })} />
-      )}
-
-      {block.kind === 'pivot' && block.grain && (
-        <Checkbox label="Draw each row's trend beside its name" data-testid="pivot-sparkline"
-          checked={block.sparkline ?? false}
-          onChange={(e) => onChange({ sparkline: e.currentTarget.checked || undefined })} />
       )}
 
       {block.kind === 'table' && (
@@ -418,6 +358,84 @@ export function BlockInspector({
       </p>
     </div>
   )
+}
+
+/**
+ * How a block looks rather than what it reads: its title, its width, and the
+ * drawing choices — stacked, split into small charts, bars behind figures.
+ * Kept apart so the Data side answers one question, "what does this show",
+ * without a dozen settings about something else between its fields.
+ */
+function BlockLook({ block, measures, onChange }: {
+  block: Tile; measures: FieldDef[]; onChange: (patch: Partial<Tile>) => void
+}) {
+    return (
+      <div className="grid gap-4">
+        <Field label="Title">
+          <TextInput value={block.title} onChange={(e) => onChange({ title: e.currentTarget.value })} />
+        </Field>
+
+        {/* A picture of the width, not a number of columns. Nobody thinks
+            "span 9"; they think "three quarters of the row". */}
+        <Field label="Width">
+          <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Width">
+            {WIDTHS.map((w) => (
+              <button key={w.span} type="button" role="radio" aria-checked={block.span === w.span}
+                title={w.label} onClick={() => onChange({ span: w.span })}
+                className={`grid cursor-pointer gap-1 rounded-md border p-2 hover:border-accent
+                  ${block.span === w.span ? 'border-accent bg-accent-wash' : 'border-line'}`}>
+                <span aria-hidden className="flex h-3 gap-px">
+                  {[0, 1, 2, 3].map((i) => (
+                    <span key={i} className={`flex-1 rounded-[1px] ${
+                      i < w.bars ? 'bg-accent' : 'bg-grid'}`} />
+                  ))}
+                </span>
+                <span className="text-micro leading-tight text-ink-secondary">{w.label}</span>
+              </button>
+            ))}
+          </div>
+        </Field>
+
+        {is(STACKABLE, block.kind) && block.series && (
+          <Field label="Series drawn">
+            {/* Stacked to its whole is a bar's and a column's: the server
+                refuses it on an area, which stacks its values. */}
+            <Select data={block.kind === 'area' ? STACKS.slice(0, 2) : STACKS} allowDeselect={false}
+              value={block.stacked === 'percent' ? 'percent' : block.stacked ? 'stacked' : 'beside'}
+              onChange={(v) => onChange({ stacked: v === 'percent' ? 'percent' : v === 'stacked' ? true : undefined })} />
+          </Field>
+        )}
+
+        {(block.kind === 'line' || block.kind === 'area' || block.kind === 'column') && block.series
+          && !block.stacked && (
+          <Checkbox label="A small chart for each series" data-testid="chart-facet"
+            checked={block.facet ?? false}
+            onChange={(e) => onChange({ facet: e.currentTarget.checked || undefined })} />
+        )}
+
+        {block.kind === 'table' && (block.columns ?? []).some((c) => measures.some((m) => m.name === c)) && (
+          <Field label="Data bars" required={false}
+            help="Draws each figure as a bar behind it, as long as its share of the column's largest.">
+            <MultiSelect data-testid="table-bars" clearable placeholder="No bars"
+              data={opts(measures.filter((m) => block.columns?.includes(m.name)))}
+              value={(block.bars ?? []).filter((f) => block.columns?.includes(f))}
+              onChange={(v) => onChange({ bars: v.length ? v : undefined })} />
+          </Field>
+        )}
+
+        {block.kind === 'pivot' && (
+          <Checkbox label="Shade the cells by their figures" data-testid="pivot-shade"
+            checked={block.shade ?? false}
+            onChange={(e) => onChange({ shade: e.currentTarget.checked || undefined })} />
+        )}
+
+        {block.kind === 'pivot' && block.grain && (
+          <Checkbox label="Draw each row's trend beside its name" data-testid="pivot-sparkline"
+            checked={block.sparkline ?? false}
+            onChange={(e) => onChange({ sparkline: e.currentTarget.checked || undefined })} />
+        )}
+      </div>
+    )
 }
 
 function seriesHelp(kind: Tile['kind']): string {

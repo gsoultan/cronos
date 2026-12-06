@@ -22,6 +22,25 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+### Reports can be explained
+
+A reader can ask what a report means and get a plain-language answer from a
+language model. Off unless `CRONOS_AI_API_KEY` is set; nothing changes for a
+deployment that does not set it. `POST /v1/reports/{name}/explain` renders the
+report as the person asking and sends the model only what they were shown,
+bounded to 50 points a series and 20 table rows. `/v1/catalog` gains
+`explain`, true where the route is mounted. Recorded as `report.explain`. See
+[docs/explaining.md](docs/explaining.md).
+
+### Conversations about a report
+
+The explain panel is now a chat: a reader can ask follow-up questions about a
+chart and ask for advice on what to do about a figure. The endpoint takes an
+optional `history` of earlier questions and answers, at most twelve, and keeps
+none itself. Explanations are organised by 5W1H and advice is a MECE list of
+options, each tied to a figure and labelled as ideas to test. Changing the
+filters starts a new conversation.
+
 **Show the rows behind a chart's mark.** The same click menu offers "Show
 rows". It replaces the chart with the first 100 rows behind that bar, slice or
 cell, sorted by the chart's measure from largest down, with "Back to chart" to
