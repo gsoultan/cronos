@@ -41,6 +41,11 @@ Change `-scope customer_id=c-2` and the same report returns a different
 customer's invoices. Drop `-scope` and it returns none — see
 [docs/tenancy.md](docs/tenancy.md).
 
+For people who each read a different slice — by location, organization,
+department, or their place in the org chart — `make rls-sample` signs in seven
+of them over the same dashboard, on any of the six databases cronos reads. See
+[demo/row-level-security](demo/row-level-security/README.md).
+
 ## Embedding a report in your application
 
 A report goes into another application as one element, `<cronos-report>`, and

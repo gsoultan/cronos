@@ -18,13 +18,17 @@ const subqueryAlias = "cronos_rows"
 
 // noRows is what a predicate becomes when the scope it needs was not supplied.
 //
-// Literal FALSE, not a NULL comparison. `customer_id = NULL` is UNKNOWN and so
-// happens to return nothing — but that is a property of the comparison the
-// author chose, and the author chooses. Wrap the same hole in COALESCE, or
-// write NOT IN, and the NULL stops being safe. FALSE is not a value in the
-// predicate; it replaces the predicate, so nothing the author can write
-// changes what it means.
-const noRows = "FALSE"
+// A condition that is always false, not a NULL comparison. `customer_id =
+// NULL` is UNKNOWN and so happens to return nothing — but that is a property
+// of the comparison the author chose, and the author chooses. Wrap the same
+// hole in COALESCE, or write NOT IN, and the NULL stops being safe. This is not
+// a value in the predicate; it replaces the predicate, so nothing the author
+// can write changes what it means.
+//
+// `1 = 0` rather than the literal FALSE, which it used to be: SQL Server has no
+// boolean literal, so there the fail-closed path failed the statement instead
+// of returning nothing. Every dialect parses a comparison of two integers.
+const noRows = "1 = 0"
 
 // scopePredicates renders the dataset's row scope, one predicate per entry.
 //
@@ -77,7 +81,7 @@ func (b *binder) wrap(inner string, preds []string) string {
 		"\nWHERE " + strings.Join(wrapped, " AND ")
 }
 
-// predicate renders one row-scope predicate, or FALSE if the scope it reads
+// predicate renders one row-scope predicate, or noRows if the scope it reads
 // was not supplied.
 //
 // docs/tenancy.md: an absent scope value means the predicate matches nothing.

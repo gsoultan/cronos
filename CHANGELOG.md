@@ -22,6 +22,26 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**A row-level security sample.** `make rls-sample` starts a company of 81
+people with seven sign-ins, each reading a different part of the same
+dashboard: one location, organization and department; a whole organization; a
+whole location; a position and everyone under it; or nothing. The rules are a
+table in the source database, so the sample installs into SQLite, Postgres,
+MySQL, SQL Server, ClickHouse and DuckDB, and the same report reads the same
+rows embedded in a web page or an app. See `demo/row-level-security/README.md`.
+
+**Row scope on SQL Server no longer fails the report.** A reader whose scope
+lacked a value a dataset's `rowLevelSecurity` reads, such as an embed token
+without the claim, got an error from SQL Server instead of an empty report:
+the predicate cronos substitutes was the literal `FALSE`, which SQL Server does
+not parse. It is now `1 = 0`. No rows were ever returned; nothing to do.
+
+**Dates and DuckDB decimals read correctly in tables.** A `DATE` column from
+Postgres or DuckDB showed in tables as `2026-10-07 00:00:00 +0000 UTC`; it now
+reads `2026-10-07`, and a timestamp keeps its time without the zone name. A
+`DECIMAL` read through DuckDB rendered as an em dash on a stat tile and as zero
+in a chart; it is now a number.
+
 **Cronos times every query its reports run.** Each query is recorded once,
 when its rows are closed: which datasource answered, the statement with every
 literal and parameter removed, which report and block it was for, what asked

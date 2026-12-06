@@ -1,0 +1,16 @@
+apiVersion: cronos.dev/v1
+kind: DataSource
+metadata:
+  name: rls
+  title: Row-level security sample
+  description: The sample's company, seeded from demo/row-level-security/seed. SQLite by default; scripts/rls-sample.sh points it at any of the others.
+spec:
+  driver: sqlite
+  # Shared cache: database/sql pools connections, and each connection to a
+  # plain in-memory SQLite gets its own empty database.
+  dsn: "file:cronos-rls?mode=memory&cache=shared"
+  pool:
+    maxOpen: 8
+  limits:
+    statementTimeout: 30s
+    maxRows: 100000

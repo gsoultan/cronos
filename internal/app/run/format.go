@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Formatting lives here so a number reads the same in a browser, a PDF and a
@@ -100,12 +101,43 @@ func cell(v any) string {
 		return group(t, decimalsFor(t))
 	case float32:
 		return group(float64(t), decimalsFor(float64(t)))
+	case time.Time:
+		return moment(t)
+	case floater:
+		f := t.Float64()
+		return group(f, decimalsFor(f))
 	}
 	if n, ok := integer(v); ok {
 		return group(n, 0)
 	}
 	return fmt.Sprint(v)
 }
+
+/*
+moment renders a date or a timestamp the way the database would print it.
+
+Postgres and DuckDB hand a DATE column back as a time.Time at midnight, and
+fmt.Sprint of one is "2026-10-07 00:00:00 +0000 UTC" — which is what every
+table showed for a date column on either of them, unnoticed because the demo
+runs on SQLite and its dates are text. A date is its day; anything with a time
+of day keeps it, without the zone name nobody asked for.
+*/
+func moment(t time.Time) string {
+	if t.Hour() == 0 && t.Minute() == 0 && t.Second() == 0 && t.Nanosecond() == 0 {
+		return t.Format("2006-01-02")
+	}
+	return t.Format("2006-01-02 15:04:05")
+}
+
+/*
+floater is a driver's own decimal type: DuckDB's Decimal, for one.
+
+Declared by what it can do rather than imported, because naming the type would
+pull a cgo driver into every build. Without it a DECIMAL column read through
+DuckDB was neither a number nor text here, so a SUM rendered as an em dash and
+a chart drew it as zero.
+*/
+type floater interface{ Float64() float64 }
 
 // number coerces whatever a driver returned into a float.
 //
@@ -127,6 +159,8 @@ func number(v any) (float64, bool) {
 	case string:
 		f, err := strconv.ParseFloat(t, 64)
 		return f, err == nil
+	case floater:
+		return t.Float64(), true
 	}
 	return integer(v)
 }
