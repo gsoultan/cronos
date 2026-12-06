@@ -305,7 +305,7 @@ looked up when a connection is opened or a map is drawn — first in what the
 project stored, then in a file named `name` in `CRONOS_SECRETS_DIR`, then in
 `CRONOS_SECRET_NAME` (upper-cased, dots and dashes as underscores).
 
-**Stored in the project** is what the portal does: Settings → Secrets, the
+**Stored in the project** is what the portal does: Project settings → Security, the
 password field of the datasource wizard, and a map's "Set key". An editor sets a
 value and nobody reads it back — there is no request, for anybody, that returns
 one. Settings lists every name the project's definitions use, and says for each
@@ -1763,7 +1763,7 @@ reached across tenants, and when" is a question the log answers directly.
 
 ## Requiring a second factor of everyone
 
-**Settings → Security**, per project, by a project administrator.
+**Project settings → Security**, per project, by a project administrator.
 
 The flag was never the hard part. What made this wait is that somebody with no
 second factor cannot enrol without signing in and cannot sign in without

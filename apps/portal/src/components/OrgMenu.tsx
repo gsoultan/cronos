@@ -29,7 +29,7 @@ export function OrgMenu({ current, listed, onKeyDown, onDone }: Props) {
 
   return (
     <div role="menu" aria-label="Your organizations" data-testid="org-menu" onKeyDown={onKeyDown}
-      className="absolute top-11 right-0 z-60 grid w-80 max-w-[calc(100vw-1.5rem)] gap-0.5
+      className="absolute top-11 right-0 z-60 grid w-80 gap-0.5 max-md:fixed max-md:inset-x-3 max-md:top-14 max-md:w-auto
                  rounded-lg border border-line bg-surface p-2 shadow-pop">
       <p className="mx-2 mt-1 mb-1 text-micro font-semibold tracking-[0.06em] text-ink-muted uppercase">
         Your organizations
