@@ -16,10 +16,10 @@ import {
   canReadPerformance, effectiveRole, type Organization, type Project,
 } from '../lib/workspace'
 import type { Group } from '../lib/types'
+import { datasets, reports } from '../lib/mock'
 import {
-  billedByMonth, collectionsTrend, datasets, invoiceRows, outstandingTrend,
-  overdueCountTrend, reports, STATUSES,
-} from '../lib/mock'
+  billedByMonth, collectionsTrend, invoiceRows, outstandingTrend, overdueCountTrend, STATUSES,
+} from '../lib/sampleResult'
 import { currency, monthLabel } from '../lib/format'
 import { useRowWorker } from '../lib/useRowWorker'
 import { useReport } from '../lib/useReport'
@@ -206,7 +206,11 @@ function ServerReport({ name, filters, onFilter, query }: {
   if (query.isPending) {
     return <p data-testid="report-loading" className="p-8 text-center text-ink-muted">Loading…</p>
   }
-  if (query.error) {
+  /* Only when there is nothing to show. A screen that has drawn the report and
+     fails to update it — the network blinked, a source restarted — keeps what
+     it has and tries again on the next interval, rather than replacing a wall
+     dashboard with an error page. */
+  if (query.error && !query.data) {
     /* The server's own sentence. It is the only party that knows whether this
        was an expired token or a report that does not exist. */
     return (

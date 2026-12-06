@@ -20,8 +20,15 @@ export class Client {
     private readonly token: string,
   ) {}
 
-  async report(name: string, filters: FilterValues, signal: AbortSignal): Promise<ReportPayload> {
-    return this.#post<ReportPayload>(`/v1/embed/reports/${encodeURIComponent(name)}`, { filters }, signal)
+  /**
+   * The report, or null when `tag` — what the screen already shows — is still
+   * current, which the server says in a header rather than sending it again.
+   */
+  async report(name: string, filters: FilterValues, signal: AbortSignal,
+    tag?: string): Promise<{ payload: ReportPayload | null; tag: string | null }> {
+    const res = await this.#fetch(`/v1/embed/reports/${encodeURIComponent(name)}`, { filters }, signal, tag)
+    if (res.status === 304) return { payload: null, tag: tag ?? null }
+    return { payload: (await res.json()) as ReportPayload, tag: res.headers.get('etag') }
   }
 
   /**
@@ -40,18 +47,24 @@ export class Client {
   }
 
   async #post<T>(path: string, body: unknown, signal: AbortSignal): Promise<T> {
+    return (await (await this.#fetch(path, body, signal)).json()) as T
+  }
+
+  async #fetch(path: string, body: unknown, signal: AbortSignal, tag?: string): Promise<Response> {
+    const headers: Record<string, string> = {
+      'authorization': `Bearer ${this.token}`,
+      'content-type': 'application/json',
+    }
+    if (tag) headers['if-none-match'] = tag
     const res = await fetch(`${this.endpoint.replace(/\/$/, '')}${path}`, {
       method: 'POST',
       signal,
-      headers: {
-        'authorization': `Bearer ${this.token}`,
-        'content-type': 'application/json',
-      },
+      headers,
       body: JSON.stringify(body),
     })
 
-    if (!res.ok) throw new Error(await message(res))
-    return (await res.json()) as T
+    if (!res.ok && res.status !== 304) throw new Error(await message(res))
+    return res
   }
 }
 

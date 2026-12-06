@@ -271,6 +271,17 @@ export class ApiError extends Error {
  * lazy page, so a page only some people open does not grow the first load.
  */
 export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(path, init)
+  if (res.status === 204) return undefined as T
+  return (await res.json()) as T
+}
+
+/**
+ * The request itself, with the session's handling of a refusal: what every
+ * call shares. A 304 is not a refusal — it is a screen being told that what it
+ * already shows is current — and is handed back for the caller to read.
+ */
+export async function send(path: string, init: RequestInit = {}): Promise<Response> {
   const cfg = apiConfig()
   if (!cfg) throw new ApiError(0, 'Not connected to a cronos server.')
 
@@ -301,9 +312,8 @@ export async function call<T>(path: string, init: RequestInit = {}): Promise<T> 
     if (!provesACode(path)) signOut()
     throw new ApiError(401, await serverMessage(res))
   }
-  if (!res.ok) throw new ApiError(res.status, await serverMessage(res))
-  if (res.status === 204) return undefined as T
-  return (await res.json()) as T
+  if (!res.ok && res.status !== 304) throw new ApiError(res.status, await serverMessage(res))
+  return res
 }
 
 /**
@@ -514,6 +524,8 @@ export interface ReportView {
   description?: string
   filters?: ReportFilter[]
   blocks: ReportBlock[]
+  /** Seconds a view left open waits before asking again. */
+  live?: number
 }
 
 /**
@@ -548,12 +560,6 @@ export interface RunFilters {
   [name: string]: { op: string; values: unknown[] }
 }
 
-export function runReport(name: string, body: { filters?: RunFilters; params?: Record<string, unknown> }) {
-  return call<ReportView>(`/v1/reports/${encodeURIComponent(name)}`, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
-}
 
 /** A plain-language reading of a report, or of one of its blocks. */
 export interface Explanation {
@@ -810,43 +816,71 @@ export interface EnterableProject {
 }
 
 /**
- * Where this session may go, and where it is.
+ * Where this session may go in one organisation, and where it is.
  *
  * Their memberships, plus every project in the organisation when they
  * administer it — the same two ways in that entering admits, answered before
  * somebody picks rather than after. A switcher that offers what the endpoint
  * then refuses is worse than no switcher.
+ *
+ * Without `org` it is the session's own. `current` is empty for any other,
+ * because the session is not in any of its projects.
  */
-export function enterableProjects() {
-  return call<{ projects: EnterableProject[]; current: string }>('/v1/auth/project')
+export function enterableProjects(org?: string) {
+  const q = org ? `?org=${encodeURIComponent(org)}` : ''
+  return call<{ projects: EnterableProject[]; current: string; org?: string; orgRole?: string }>(
+    `/v1/auth/project${q}`)
+}
+
+/** One organisation this account may enter, as the switcher lists it. */
+export interface MyOrganization {
+  org: string
+  /** owner, admin or member — what the account is *there*. */
+  role: string
+  projects: number
 }
 
 /**
- * Moves this session into another project in the same organisation.
+ * Every organisation this account belongs to, and the one it is in.
  *
- * A new token, because the project is in the token and every request is
- * decided by it — not a header the browser sets, which would be a client
- * asking to be trusted about which tenant it is in.
+ * Read from the account, not the session: the session names one organisation
+ * and the switcher's question is about all of them.
+ */
+export function myOrganizations() {
+  return call<{ orgs: MyOrganization[]; current: string }>('/v1/auth/orgs')
+}
+
+/**
+ * Moves this session into another project, in this organisation or another.
+ *
+ * A new token, because the organisation and project are in the token and every
+ * request is decided by it — not a header the browser sets, which would be a
+ * client asking to be trusted about which tenant it is in.
  *
  * The cached user is rewritten from the answer rather than patched from what
- * was clicked: the role in the new project is the server's to state, and it is
- * routinely different from the one in the last project. And the sign-in event
- * is announced, which is what empties the query cache — every key in it
- * belongs to the project being left, and `['catalog']` is the key for
- * everybody. Serving one project's catalogue under another's name is the leak
- * this whole path has to avoid.
+ * was clicked: the roles are the server's to state, and they are routinely
+ * different from the last project's — an owner at home is a member elsewhere.
+ * And the sign-in event is announced, which is what empties the query cache:
+ * every key in it belongs to the project being left, and `['catalog']` is the
+ * key for everybody. Serving one tenant's catalogue under another's name is the
+ * leak this whole path has to avoid.
  */
-export async function enterProject(project: string): Promise<void> {
-  const answer = await call<{ token: string; project: string; role?: string }>(
-    '/v1/auth/project',
-    { method: 'POST', body: JSON.stringify({ project }) },
-  )
+export async function enterProject(project: string, org?: string): Promise<void> {
+  const answer = await call<{
+    token: string; project: string; org?: string; role?: string; orgRole?: string
+  }>('/v1/auth/project', {
+    method: 'POST', body: JSON.stringify(org ? { org, project } : { project }),
+  })
   globalThis.localStorage?.setItem('cronos.token', answer.token)
 
   const me = currentUser()
   if (me) {
     globalThis.localStorage?.setItem('cronos.user', JSON.stringify({
-      ...me, project: answer.project, role: answer.role ?? '',
+      ...me,
+      org: answer.org ?? me.org,
+      project: answer.project,
+      role: answer.role ?? '',
+      orgRole: answer.orgRole ?? (answer.org && answer.org !== me.org ? '' : me.orgRole),
     }))
   }
   announceSignIn()
