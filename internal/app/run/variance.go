@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Variance is a variance chart's row, read from a plan and an actual, and formatted.
+
 package run
 
 import (
