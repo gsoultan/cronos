@@ -103,6 +103,9 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return funnelBlock(b)
     case 'waterfall':
       return waterfallBlock(b)
+    // A cohort chart is a heatmap the engine worked out: a row per cohort,
+    // its size first and then the share of it left in each period.
+    case 'cohort':
     case 'heatmap':
       return heatmapBlock(b)
     case 'gauge':

@@ -79,6 +79,14 @@ red: noise or a signal. In the portal, the embed, the PDF and the builder,
 under Over time ("Limits at"). The demo's customer service report watches its
 hours to resolve month by month.
 
+**Cohort charts.** `chart: cohort` takes an `x`, a `series` and a `y`. It draws
+a retention triangle with a row for each cohort (the month a customer joined),
+a column for each period since (months in), each cohort's size first, and then
+the share of it still there. In the portal, the embed, the PDF and the builder,
+under Over time. The demo gains a Trailhead Club dataset, and the sales
+performance report shows which club members kept buying, by the month they
+joined.
+
 **Click a chart to filter the report.** In a browser, a click (or Enter) on
 a bar, slice, point, cell or band opens a small menu: "Filter to Mar 2026",
 "Filter to Europe". Picking one sets the report filter bound to that field, so

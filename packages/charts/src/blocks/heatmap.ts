@@ -31,20 +31,23 @@ export function heatmapBlock(b: ChartBlock): HTMLElement {
   const tips = withTips(panel)
   const at = host(panel)
   const byKey = new Map(cells.map((c) => [`${c.row}\u0000${c.column}`, c]))
+  // A cohort's rows are its x, and its first column is each row's size
+  // rather than a share, so it stays out of the key of shares.
+  const cohort = b.chart === 'cohort'
   let entered = false
   sized(at, (width) => {
-    const root = grid(width, rows, columns, byKey, measure(at), tips)
+    const root = grid(width, rows, columns, byKey, measure(at), tips, cohort)
     if (!entered) root.classList.add('enter')
     entered = true
     at.replaceChildren(root)
   })
-  const key = rampLegend(stops(cells))
+  const key = rampLegend(stops(cohort ? cells.filter((c) => c.column !== columns[0]) : cells))
   if (key) panel.append(key)
   return panel
 }
 
 function grid(width: number, rows: string[], columns: string[], byKey: Map<string, Cell>,
-  m: Measure, tips: Tips): SVGSVGElement {
+  m: Measure, tips: Tips, cohort = false): SVGSVGElement {
   const rowW = Math.min(Math.ceil(Math.max(0, ...rows.map((r) => m(r, PX)))) + 10, width * 0.3)
   const cw = Math.max(4, (width - rowW) / Math.max(columns.length, 1))
   const ch = Math.max(22, Math.min(40, cw * 0.62))
@@ -63,6 +66,9 @@ function grid(width: number, rows: string[], columns: string[], byKey: Map<strin
     columns.forEach((c, j) => {
       const cell = byKey.get(`${r}\u0000${c}`)
       const x = rowW + j * cw
+      // A period a cohort has not lived yet is not a gap in it: left blank,
+      // which is what draws the triangle.
+      if (cohort && (!cell || cell.empty)) return
       const step = Math.min(cell?.step ?? 0, RAMP_STEPS - 1) + 1
       const box = svg('rect', {
         class: cell && !cell.empty ? `cell s${step}` : 'cell none', part: 'cell',
@@ -70,7 +76,8 @@ function grid(width: number, rows: string[], columns: string[], byKey: Map<strin
       })
       if (cell && !cell.empty) box.style.fill = `var(--cr-ramp-${step})`
       tips.bind(box, `${r} · ${c}`, !cell || cell.empty ? 'No rows' : cell.formatted)
-      stands(box, c, r)
+      if (cohort) stands(box, r, c)
+      else stands(box, c, r)
       root.append(box)
       if (cell && !cell.empty && m(cell.formatted, PX) <= cw - 8) {
         root.append(label(x + cw / 2, y + ch / 2 + 4, cell.formatted, `cell-value s${step}`))

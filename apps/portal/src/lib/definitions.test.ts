@@ -1498,3 +1498,15 @@ test('a control chart writes how far out its limits sit and reads it back', () =
   expect(back.drops).toEqual([])
   expect(back.input.blocks[0]).toMatchObject({ kind: 'control', sigma: 2, grain: 'week' })
 })
+
+test('a cohort chart writes its periods and reads them back', () => {
+  const input = {
+    name: 'Retention', slug: 'retention', dataset: 'members',
+    blocks: [{ kind: 'cohort', title: 'Who stayed', groupBy: 'joined', grain: 'month', series: 'months_in', field: 'member', aggregate: 'count' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: cohort')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'cohort', series: 'months_in', grain: 'month' })
+})

@@ -545,6 +545,7 @@ The type is a closed set, checked when the report is stored:
 | `diverging` | `x` + `series` dimensions, `y`; `levels:` | Each category's shares either side of a middle line |
 | `bump` | `x` + `series` dimensions, `y` | Each series' rank in each bucket, first at the top |
 | `control` | `x` dimension, `y`; `sigma:` | A line with its average, limits either side, and the points beyond them |
+| `cohort` | `x` + `series` dimensions, `y` | A retention triangle: each cohort's measure by period, as a share of its first |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -742,6 +743,29 @@ and the band rather than from nothing. `series` and `references:` are refused;
   x: {field: opened_at, grain: month}
   y: {field: resolution_h, aggregate: avg}
   sigma: 2
+```
+
+A `cohort` chart draws a row for each cohort of `x`, such as the month a
+customer joined, and a column for each period of `series` since, such as
+months in, numbered from 0. The first column holds each cohort's size in the
+measure's format. Every later cell holds the cohort's measure in that period as
+a share of its first period. The data carries the periods: the dataset works
+out how long after joining each row falls. Shares are shaded in equal steps
+from nothing to all, so a darker cell means a cohort that kept more, whichever
+row it sits in. Periods a cohort has not reached yet are left blank, which is
+what gives the chart its triangle. Number-like periods are put in numeric order
+(0, 1, 2 … 10), and the rows follow the report's `sort:`. `series` is required.
+
+```yaml
+- kind: chart
+  chart: cohort
+  dataset: club
+  title: Club members still buying, by the month they joined
+  x: {field: joined, grain: month}
+  series: {field: months_in}
+  y: {field: member, aggregate: count}
+  sort:
+    - {field: joined, dir: desc}
 ```
 
 A `scatter` or a `bubble` chart takes `quadrants:`, which splits it into four
