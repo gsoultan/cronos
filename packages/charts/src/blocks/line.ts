@@ -48,7 +48,7 @@ export function lineBlock(b: ChartBlock, area: boolean, height = PLOT_HEIGHT): H
       const base = [...floors]
       const top = g.bars.map((bar, i) => (b.stacked ? (floors[i] = (floors[i] ?? 0) + bar.value) : bar.value))
       series(c, g, top.map((v, i) => [xs[i] ?? 0, c.y(v)]), area, b.stacked ? base : null, buckets.length,
-        c.y(Math.max(y.min, 0)), !!b.groups)
+        c.y(Math.max(y.min, 0)), !!b.groups, !!b.step)
       return top
     })
     signals(c, b, xs, buckets)
@@ -68,20 +68,23 @@ export function lineBlock(b: ChartBlock, area: boolean, height = PLOT_HEIGHT): H
 
 /** One series: its band or fade, its line, and its dots while they count. */
 function series(c: Cartesian, g: Group, pts: [number, number][], area: boolean,
-  floors: number[] | null, count: number, zero: number, split: boolean) {
+  floors: number[] | null, count: number, zero: number, split: boolean, step = false) {
   const colour = hue(g.slot)
+  // A stepped line holds each value to the next point, then rises or falls.
+  const drawn = step ? stepped(pts) : pts
   if (area) {
     // Down to the stack below, or to nothing — which is the axis' floor
     // unless the data runs below it.
-    const floor = floors
-      ? floors.map((v, i) => `L${n(pts[i]?.[0] ?? 0)} ${n(c.y(v))}`).reverse().join('')
+    const below = floors?.map((v, i): [number, number] => [pts[i]?.[0] ?? 0, c.y(v)])
+    const floor = below
+      ? (step ? stepped(below) : below).map(([x, y]) => `L${n(x)} ${n(y)}`).reverse().join('')
       : `L${n(pts[pts.length - 1]?.[0] ?? 0)} ${n(zero)}L${n(pts[0]?.[0] ?? 0)} ${n(zero)}`
-    const shade = svg('path', { class: floors ? 'area stacked' : 'area', part: 'area', d: `${trace(pts)}${floor}Z` })
+    const shade = svg('path', { class: floors ? 'area stacked' : 'area', part: 'area', d: `${trace(drawn)}${floor}Z` })
     if (floors) shade.style.fill = colour
     else shade.style.fill = `url(#${fade(c, colour)})`
     c.marks.append(shade)
   }
-  const line = svg('path', { class: 'line', part: 'line', d: trace(pts), pathLength: 1 })
+  const line = svg('path', { class: 'line', part: 'line', d: trace(drawn), pathLength: 1 })
   line.style.stroke = colour
   c.marks.append(line)
   if (count > MARKED) return
@@ -155,6 +158,14 @@ function fade(c: Cartesian, colour: string): string {
   }
   c.svg.prepend(svg('defs', {}, svg('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, stop(0, 0.28), stop(1, 0.02))))
   return id
+}
+
+/** Points held level to each next one's x before rising or falling to it. */
+function stepped(pts: [number, number][]): [number, number][] {
+  return pts.flatMap((p, i): [number, number][] => {
+    const before = pts[i - 1]
+    return before ? [[p[0], before[1]], p] : [p]
+  })
 }
 
 function trace(points: [number, number][]): string {

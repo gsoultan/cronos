@@ -99,6 +99,9 @@ func (b Block) chartJSON(out map[string]any) {
 	if b.Limits != nil {
 		out["limits"], out["outside"] = b.Limits, b.Outside
 	}
+	if b.Step {
+		out["step"] = true
+	}
 	if b.Forecast != nil {
 		out["forecast"] = b.Forecast
 	}

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
 // SPDX-License-Identifier: BUSL-1.1
 //
-// Tests for forecast.go, and for the series of the marimekko, the waffle and the tree.
+// Tests for forecast.go, steps, and the marimekko's, waffle's and tree's series.
 
 package definition
 
@@ -74,5 +74,17 @@ func TestATreeNeedsItsParents(t *testing.T) {
 	b.Series = DimensionRef{}
 	if err := b.validateChart("interactive", 0); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "needs series") {
 		t.Errorf("a tree with no parents: %v", err)
+	}
+}
+
+func TestStepsAreALineOrAnAreasAlone(t *testing.T) {
+	b := Block{Kind: ChartBlock, Chart: AreaChart, X: DimensionRef{Field: "day", Grain: "month"},
+		Y: MeasureRef{Field: "price"}, Step: true}
+	if err := b.validateChart("interactive", 0); err != nil {
+		t.Fatalf("a stepped area was refused: %v", err)
+	}
+	b.Chart = ColumnChart
+	if err := b.validateChart("interactive", 0); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "only a line or an area") {
+		t.Errorf("a stepped column: %v", err)
 	}
 }

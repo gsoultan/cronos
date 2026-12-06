@@ -174,6 +174,8 @@ export interface Tile {
   /** Which way a variance chart's gap is good news: over plan, the default,
    *  or under it, for a cost. */
   better?: 'lower'
+  /** A line or an area drawn as steps. */
+  step?: boolean
   /** How many periods past its data a line runs its trend. */
   forecast?: number
   /** How many standard deviations out a control chart draws its limits:

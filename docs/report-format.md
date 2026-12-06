@@ -846,6 +846,21 @@ corners. `quadrants: {}` draws the lines alone. Refused on any other chart.
     labels: [Big tickets, Stars, Catching up, Volume]
 ```
 
+A `line` or an `area` chart takes `step: true` to draw as steps. Each point's
+value holds level until the next point's x, then the line goes straight up or
+down to it. This suits a value that holds between changes, such as a price, a
+rate, a promised SLA or a headcount, where a slope would suggest it drifted.
+Points, tooltips and stacking work as they do on any line or area.
+
+```yaml
+- kind: chart
+  chart: line
+  title: The SLA we promised, month by month (h)
+  step: true
+  x: {field: opened_at, grain: month}
+  y: {field: sla_h, aggregate: avg}
+```
+
 A `line` chart takes `forecast:`, a number of periods from 1 to 24. It fits
 a straight line through its points by least squares and draws that trend
 dashed along the data, then on for that many periods past the last one. Each

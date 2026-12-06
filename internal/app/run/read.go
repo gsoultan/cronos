@@ -123,6 +123,7 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 	if err == nil && blk.Chart == definition.ControlChart {
 		out.control(blk.Spread())
 	}
+	out.Step = blk.Step
 	if err == nil && blk.Chart == definition.WaffleChart {
 		out.waffle()
 	}

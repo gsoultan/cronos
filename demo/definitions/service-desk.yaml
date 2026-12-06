@@ -60,6 +60,15 @@ spec:
           x: {field: opened_at}
           y: {field: id, aggregate: count}
 
+        # What was promised holds for the whole month, so it is drawn as steps
+        # rather than as a slope from one month to the next.
+        - kind: chart
+          chart: line
+          title: The SLA we promised, month by month (h)
+          step: true
+          x: {field: opened_at, grain: month}
+          y: {field: sla_h, aggregate: avg}
+
         - kind: chart
           chart: line
           title: Hours to resolve, by priority

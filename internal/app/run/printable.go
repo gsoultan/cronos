@@ -231,6 +231,10 @@ func line(c *document.Chart, b Block) {
 		if len(pts) < 2 {
 			continue
 		}
+		dotted := pts
+		if b.Step {
+			pts = stepped(pts)
+		}
 		if b.Chart == "area" {
 			// Closed back along nothing, which is what makes it an area rather
 			// than a line with a stray edge.
@@ -239,7 +243,7 @@ func line(c *document.Chart, b Block) {
 			c.Marks = append(c.Marks, document.Mark{Kind: document.PolyMark, Points: poly, Tone: tone(g.Slot) + "-wash"})
 		}
 		c.Marks = append(c.Marks, document.Mark{Kind: document.LineMark, Points: pts, Tone: tone(g.Slot), Stroke: 1.4})
-		dots(c, pts, tone(g.Slot))
+		dots(c, dotted, tone(g.Slot))
 	}
 	c.Ticks = ticksOf(b.YAxis)
 	if len(groups) > 0 {
