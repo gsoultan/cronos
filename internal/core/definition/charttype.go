@@ -83,6 +83,11 @@ const (
 	// top, as a line from bucket to bucket: who led when, and who overtook
 	// whom, which the values themselves bury under their scale.
 	BumpChart ChartType = "bump"
+	// ControlChart draws a measure over time as a line, with its average and
+	// limits a few standard deviations either side, and marks the points
+	// beyond them: a process chart's one question, whether this month is
+	// noise or a signal worth asking about.
+	ControlChart ChartType = "control"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -92,7 +97,7 @@ var chartTypes = []ChartType{
 	ComboChart, FunnelChart, WaterfallChart, HeatmapChart, GaugeChart, TreemapChart,
 	RadarChart, BulletChart, HistogramChart, BoxplotChart, SankeyChart, SunburstChart,
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
-	DivergingChart, BumpChart,
+	DivergingChart, BumpChart, ControlChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -111,7 +116,7 @@ func (c ChartType) Categorical() bool {
 	switch c {
 	case BarChart, ColumnChart, LineChart, AreaChart, PieChart, DonutChart,
 		WaterfallChart, TreemapChart, HeatmapChart, RadarChart, SankeyChart, SunburstChart,
-		CalendarChart, ParetoChart, DivergingChart, BumpChart:
+		CalendarChart, ParetoChart, DivergingChart, BumpChart, ControlChart:
 		return true
 	}
 	return false

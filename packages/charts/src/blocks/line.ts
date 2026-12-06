@@ -37,6 +37,7 @@ export function lineBlock(b: ChartBlock, area: boolean, height = PLOT_HEIGHT): H
     const c = cartesian({ width, height, m: measure(at), y, categories: buckets.map((x) => x.label), references: b.references })
     const xs = buckets.map((_, i) => c.band(i).x + c.band(i).w / 2)
     const floors = buckets.map(() => 0)
+    band(c, b)
     const tops = groups.map((g, k) => {
       if (!shown[k]) return []
       const base = [...floors]
@@ -45,6 +46,7 @@ export function lineBlock(b: ChartBlock, area: boolean, height = PLOT_HEIGHT): H
         c.y(Math.max(y.min, 0)), !!b.groups)
       return top
     })
+    signals(c, b, xs, buckets)
     // A small multiple is one series' chart, so its crosshair stands for that
     // series as well as the category under it.
     crosshair(c, xs, groups, tops, buckets, tips, b.groups && groups.length === 1 ? groups[0]?.label : undefined)
@@ -83,6 +85,28 @@ function series(c: Cartesian, g: Group, pts: [number, number][], area: boolean,
     dot.style.fill = colour
     c.marks.append(stands(dot, g.bars[i]?.label, split ? g.label : undefined))
   })
+}
+
+/** A control chart's band, behind everything: where the process is expected
+ *  to stay, from its lower limit, or the floor where it has none, to its upper. */
+function band(c: Cartesian, b: ChartBlock) {
+  const l = b.limits
+  if (!l || !b.yAxis) return
+  const top = c.y(l.upper)
+  const bottom = c.y(l.lower ?? b.yAxis.min)
+  c.marks.append(svg('rect', { class: 'limits', part: 'limits', x: c.plot.x, y: n(top),
+    width: n(c.plot.w), height: n(Math.max(bottom - top, 0)) }))
+}
+
+/** A control chart's points beyond its limits, ringed in red over the line:
+ *  the ones worth a question, drawn however many points there are. */
+function signals(c: Cartesian, b: ChartBlock, xs: number[], buckets: Bar[]) {
+  for (const i of b.outside ?? []) {
+    const bar = buckets[i]
+    if (!bar) continue
+    const dot = svg('circle', { class: 'point signal', cx: n(xs[i] ?? 0), cy: n(c.y(bar.value)), r: 5 })
+    c.marks.append(stands(dot, bar.label))
+  }
 }
 
 /** A vertical fade in a series' colour, from the line down to nothing. */

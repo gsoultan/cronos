@@ -114,6 +114,9 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 	if err == nil {
 		out.scaleFor(blk.Chart)
 	}
+	if err == nil && blk.Chart == definition.ControlChart {
+		out.control(blk.Spread())
+	}
 	return err
 }
 
@@ -204,7 +207,7 @@ func sumOf(parts []Bar) Bar {
 func (b *Block) scaleFor(chart definition.ChartType) {
 	var y Axis
 	switch chart {
-	case definition.LineChart, definition.AreaChart:
+	case definition.LineChart, definition.AreaChart, definition.ControlChart:
 		y = axis(b.heights())
 	case definition.ColumnChart, definition.RadarChart:
 		if b.Percent {

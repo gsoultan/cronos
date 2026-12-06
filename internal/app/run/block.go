@@ -57,6 +57,10 @@ type Block struct {
 	Points []Point `json:"points,omitempty"`
 	XAxis  *Axis   `json:"xAxis,omitempty"`
 	YAxis  *Axis   `json:"yAxis,omitempty"`
+	// Limits are a control chart's average and band, read against YAxis, and
+	// Outside the indexes of its points beyond them.
+	Limits  *Limits `json:"limits,omitempty"`
+	Outside []int   `json:"outside,omitempty"`
 	// Quadrants split a plot into four boxes, read against XAxis and YAxis.
 	Quadrants *Quadrants `json:"quadrants,omitempty"`
 	// Picks are the report filters a click on this chart sets, in a browser.

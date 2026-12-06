@@ -96,6 +96,9 @@ func drawOn(c *document.Chart, b Block) {
 		combo(c, b)
 	case b.Chart == "line" || b.Chart == "area":
 		line(c, b)
+	case b.Chart == "control":
+		line(c, b)
+		printControl(c, b)
 	case b.Chart == "column":
 		columns(c, b)
 	case b.Chart == "sunburst":

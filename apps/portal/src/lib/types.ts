@@ -81,12 +81,12 @@ export type TileKind =
   | 'scatter' | 'bubble' | 'map'
   | 'combo' | 'funnel' | 'waterfall' | 'heatmap' | 'gauge' | 'treemap'
   | 'radar' | 'bullet' | 'histogram' | 'boxplot' | 'sankey' | 'sunburst' | 'calendar' | 'pareto' | 'timeline'
-  | 'dumbbell' | 'variance' | 'diverging' | 'bump'
+  | 'dumbbell' | 'variance' | 'diverging' | 'bump' | 'control'
 
 /** The tiles that bucket a dimension and fold a measure. */
 export const CATEGORICAL: TileKind[] = [
   'bar', 'column', 'line', 'area', 'pie', 'donut', 'waterfall', 'heatmap', 'treemap', 'radar',
-  'sankey', 'sunburst', 'calendar', 'pareto', 'pivot', 'diverging', 'bump',
+  'sankey', 'sunburst', 'calendar', 'pareto', 'pivot', 'diverging', 'bump', 'control',
 ]
 
 /** The tiles that read a list of measures rather than one. */
@@ -174,6 +174,9 @@ export interface Tile {
   /** Which way a variance chart's gap is good news: over plan, the default,
    *  or under it, for a cost. */
   better?: 'lower'
+  /** How many standard deviations out a control chart draws its limits:
+   *  three where unset. */
+  sigma?: number
   /** A diverging chart's levels, most negative first. */
   levels?: string[]
   /** A scatter's or bubble chart's two-by-two: where each line falls —

@@ -225,6 +225,15 @@ export interface Quadrants {
   labels?: string[]
 }
 
+/** A control chart's average and band, on its `yAxis`. `lower` is absent
+ *  where it would fall below nothing and nothing drawn does. */
+export interface Limits {
+  sigma: number
+  mean: number
+  upper: number
+  lower?: number
+}
+
 export interface Bullet {
   label: string
   value: number
@@ -659,6 +668,9 @@ export interface ChartBlock {
   variances?: Variance[]
   /** A scatter's or a bubble chart's two-by-two, read against its axes. */
   quadrants?: Quadrants
+  /** A control chart's band, and the indexes of its points beyond it. */
+  limits?: Limits
+  outside?: number[]
   /** A diverging chart's rows, placed along `xAxis`, a share scale through
    *  nothing; its levels in order, most negative first. */
   divergences?: Divergence[]

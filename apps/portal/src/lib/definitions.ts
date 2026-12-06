@@ -389,6 +389,8 @@ export interface ReportBlockInput {
   bins?: number
   /** A variance chart whose gap under plan is the good news. */
   better?: string
+  /** How far out a control chart's limits sit, in deviations. */
+  sigma?: number
   /** A diverging chart's levels, most negative first. */
   levels?: string[]
   /** A plot's two-by-two. */
@@ -449,7 +451,7 @@ export function tileOf(b: ReportBlockInput): Omit<Tile, 'id' | 'span'> {
     startField: b.startField, endField: b.endField,
     metrics: b.metrics as Tile['metrics'], target: b.target as Tile['target'],
     bands: b.bands, bins: b.bins, trend: b.trend as Tile['trend'],
-    better: b.better === 'lower' ? 'lower' : undefined, levels: b.levels, quadrants: b.quadrants,
+    better: b.better === 'lower' ? 'lower' : undefined, sigma: b.sigma, levels: b.levels, quadrants: b.quadrants,
     references: b.references as Tile['references'],
     columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter,
     sort: b.sort?.map((k) => ({ field: k.field, dir: k.dir as 'asc' | 'desc' | undefined })),
@@ -466,7 +468,7 @@ export function blockInput(b: Tile): ReportBlockInput {
     series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked, facet: b.facet, today: b.today,
     xField: b.xField, sizeField: b.sizeField, map: b.map,
     startField: b.startField, endField: b.endField,
-    metrics: b.metrics, target: b.target, bands: b.bands, bins: b.bins, trend: b.trend, better: b.better, levels: b.levels, quadrants: b.quadrants,
+    metrics: b.metrics, target: b.target, bands: b.bands, bins: b.bins, trend: b.trend, better: b.better, sigma: b.sigma, levels: b.levels, quadrants: b.quadrants,
     references: b.references,
     columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter, sort: b.sort,
   }
@@ -526,7 +528,7 @@ const CHARTS: Record<string, string> = {
   heatmap: 'heatmap', gauge: 'gauge', treemap: 'treemap',
   radar: 'radar', bullet: 'bullet', histogram: 'histogram', boxplot: 'boxplot',
   sankey: 'sankey', sunburst: 'sunburst', calendar: 'calendar', pareto: 'pareto', timeline: 'timeline',
-  dumbbell: 'dumbbell', variance: 'variance', diverging: 'diverging', bump: 'bump',
+  dumbbell: 'dumbbell', variance: 'variance', diverging: 'diverging', bump: 'bump', control: 'control',
 }
 
 /** The chart types whose horizontal axis is a measure rather than a bucket. */
@@ -633,6 +635,7 @@ function block(b: ReportBlockInput): Yaml {
       bands: chart === 'bullet' && b.bands?.length ? b.bands : undefined,
       bins: chart === 'histogram' && b.bins ? b.bins : undefined,
       better: chart === 'variance' && b.better ? b.better : undefined,
+      sigma: chart === 'control' && b.sigma ? b.sigma : undefined,
       levels: chart === 'diverging' && b.levels?.length ? b.levels : undefined,
       quadrants: PLOTTED.has(chart) && b.quadrants
         ? { x: b.quadrants.x, y: b.quadrants.y, labels: b.quadrants.labels?.length === 4 ? b.quadrants.labels : undefined }
@@ -1212,6 +1215,7 @@ function readBlock(v: Yaml): ReportBlockInput {
       xField: (chart === 'histogram' ? str(x.field) : str(asMap(b.xValue).field)) || undefined,
       bins: chart === 'histogram' ? num(b.bins) : undefined,
       better: chart === 'variance' ? str(b.better) || undefined : undefined,
+      sigma: chart === 'control' ? num(b.sigma) : undefined,
       levels: chart === 'diverging' && asList(b.levels).length ? asList(b.levels).map(str) : undefined,
       quadrants: PLOTTED.has(chart) && b.quadrants ? readQuadrants(asMap(b.quadrants)) : undefined,
       references: REFERENCED.has(chart) && asList(b.references).length

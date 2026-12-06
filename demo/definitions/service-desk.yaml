@@ -67,6 +67,17 @@ spec:
           series: {field: priority}
           y: {field: resolution_h, aggregate: avg}
 
+        # Month by month against its own average: a month outside the band is
+        # one worth asking about, and a month inside it is the usual noise.
+        # Two deviations rather than three: a year is twelve points, and a
+        # service desk would rather hear early.
+        - kind: chart
+          chart: control
+          title: Hours to resolve, month by month
+          x: {field: opened_at, grain: month}
+          y: {field: resolution_h, aggregate: avg}
+          sigma: 2
+
         - kind: chart
           chart: column
           title: Tickets by month and priority
@@ -167,6 +178,12 @@ spec:
           title: Closed within SLA
           y: {field: within_sla, aggregate: avg}
           target: {value: 0.85, label: Goal}
+        - kind: chart
+          chart: control
+          title: Hours to resolve, month by month
+          x: {field: opened_at, grain: month}
+          y: {field: resolution_h, aggregate: avg}
+          sigma: 2
         - kind: chart
           chart: column
           title: Tickets by month and priority
