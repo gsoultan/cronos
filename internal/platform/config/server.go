@@ -126,6 +126,12 @@ type Server struct {
 	*/
 	Scheduler bool
 	/*
+	   ViewOnly makes this process a worker's: viewers sign in and read reports,
+	   and everything the platform manages is refused, because the worker's copy
+	   of it is replaced by the next sync. Set by cronos-worker, not by hand.
+	*/
+	ViewOnly bool
+	/*
 	   SchedulerTick is how often armed schedules are checked. Zero is a minute.
 
 	   Cron resolves to the minute, so a tick of a minute means a schedule due
@@ -238,6 +244,7 @@ func Load() (Server, error) {
 		StoreDriver:   env("CRONOS_STORE_DRIVER", "postgres"),
 		Deliveries:    env("CRONOS_DELIVERIES", "deliveries"),
 		Scheduler:     os.Getenv("CRONOS_SCHEDULER") == "1",
+		ViewOnly:      os.Getenv("CRONOS_VIEW_ONLY") == "1",
 		SchedulerTick: duration("CRONOS_SCHEDULER_TICK"),
 		ExplainSlow:   explainSlow(os.Getenv("CRONOS_EXPLAIN_SLOW")),
 		MetricsAddr:   os.Getenv("CRONOS_METRICS_ADDR"),

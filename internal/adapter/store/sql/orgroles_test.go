@@ -158,3 +158,33 @@ func TestProjectsInOrgStopsAtTheOrganization(t *testing.T) {
 		}
 	}
 }
+
+/*
+TestAnOrgRoleIsHeldInOneOrganization is what lets a session cross into another
+organization without carrying its role there.
+
+Ada owns acme. Asked about globex, where she holds nothing, the answer is none
+— and the list of everything she holds names acme alone.
+*/
+func TestAnOrgRoleIsHeldInOneOrganization(t *testing.T) {
+	ctx := context.Background()
+	s := open(t)
+	orgPerson(t, s, "usr_ada", "acme", "finance")
+	if err := s.GrantOrgRole(ctx, "usr_ada", principal.OrgOwner, "test"); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, err := s.OrgRoleIn(ctx, "usr_ada", "acme"); err != nil || got != principal.OrgOwner {
+		t.Fatalf("in acme: %q (%v), want owner", got, err)
+	}
+	if got, err := s.OrgRoleIn(ctx, "usr_ada", "globex"); err != nil || got != principal.None {
+		t.Fatalf("in globex: %q (%v), want none — a role at home is not a role elsewhere", got, err)
+	}
+	all, err := s.OrgRolesOf(ctx, "usr_ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 1 || all["acme"] != principal.OrgOwner {
+		t.Fatalf("holds %v, want acme as owner and nothing else", all)
+	}
+}

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { CronosReport as ReportElement, FilterValues } from '@cronos/embed'
 import { load } from './load'
+import type { TokenProvider } from './token'
+import { useEmbedToken } from './useEmbedToken'
 
 /**
  * Teaches JSX about the custom element.
@@ -28,15 +30,32 @@ declare module 'react' {
   }
 }
 
-export interface CronosReportProps {
+/**
+ * Where the token comes from: a function that asks your backend, which the
+ * component calls and renews for you, or a token you manage yourself.
+ */
+export type TokenSource =
+  | {
+    /** Asks your backend for `{ token, expiresAt }`; renewed before expiry. */
+    tokenProvider: TokenProvider
+    token?: never
+  }
+  | {
+    /** Signed embed token, minted by your server. Opaque to the browser. You
+     *  replace it before it expires. */
+    token: string
+    tokenProvider?: never
+  }
+
+export type CronosReportProps = TokenSource & ReportProps
+
+interface ReportProps {
   /**
    * cronos base URL. The element is loaded from here too, so this decides what
    * code runs on your page: a constant in your code, never something a visitor
    * can set.
    */
   endpoint: string
-  /** Signed embed token, minted by your server. Opaque to the browser. */
-  token: string
   /** Report name. */
   report: string
   /** Narrow the report. Safe to pass an inline object — see below. */
@@ -78,9 +97,11 @@ export interface CronosReportProps {
  * case nobody has would only make this harder to read.
  */
 export function CronosReport({
-  endpoint, token, report, filters, onLoad, onError, onFilter, className, style,
+  endpoint, token: given, tokenProvider, report, filters, onLoad, onError, onFilter, className, style,
 }: CronosReportProps) {
   const ref = useRef<ReportElement | null>(null)
+  const provided = useEmbedToken(tokenProvider, `${endpoint} ${report}`)
+  const token = given ?? provided.token
   const [ready, setReady] = useState(() =>
     typeof customElements !== 'undefined' && !!customElements.get('cronos-report'))
 
@@ -104,6 +125,14 @@ export function CronosReport({
     )
     return () => { live = false }
   }, [endpoint])
+
+  /* A provider that failed before any token arrived is a report that cannot
+     open: said once per failure, through the same callback as the rest. A
+     failure behind a report already on screen is retried quietly; the token
+     in hand still works until it expires. */
+  useEffect(() => {
+    if (provided.error && !provided.token) failed.current?.({ message: provided.error })
+  }, [provided.error, provided.token])
 
   /* Serialised, because a caller writing `filters={{ status: … }}` creates a
      new object on every render. Keyed on identity this would refetch forever;
@@ -131,7 +160,7 @@ export function CronosReport({
     }
   }, [onLoad, onError, onFilter, ready])
 
-  if (!ready) return null
+  if (!ready || !token) return null
   return (
     <cronos-report
       ref={ref}
