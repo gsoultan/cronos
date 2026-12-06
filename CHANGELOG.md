@@ -69,6 +69,13 @@ days. The same people who read the query list read it at
 `CRONOS_EXPLAIN_SLOW=off` to stop Cronos sending these statements. Federated
 (DuckDB) datasets are not inspected.
 
+**React: let the component fetch and renew the token.** `@cronos/react`'s
+`CronosReport` takes `tokenProvider`, a function that asks your backend for
+`{ token, expiresAt }`. The component opens the report with the token and
+asks again a minute before it expires, so you no longer write a renewal hook.
+`token` still works as before. `useEmbedToken` is exported for anything else
+that needs the same.
+
 **Cronos reports in Flutter apps.** `packages/flutter` is a Dart package,
 `cronos_flutter`, with one widget, `CronosReport`. It shows a report through
 `/v1/embed/frame` in a WebView. The app's backend signs embed tokens as it

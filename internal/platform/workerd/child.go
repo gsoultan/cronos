@@ -77,6 +77,7 @@ func childEnv(o *org, addr string) []string {
 		"CRONOS_SECRETS_KEY="+o.keys.Secrets,
 		"CRONOS_SIGNING_KEY="+o.keys.Signing,
 		"CRONOS_EMBED_KEY="+o.keys.Embed,
+		"CRONOS_VIEW_ONLY=1",
 	)
 }
 
