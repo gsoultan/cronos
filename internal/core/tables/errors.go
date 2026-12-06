@@ -9,3 +9,6 @@ import "errors"
 
 // ErrUnsupported marks a target a table cannot be copied into.
 var ErrUnsupported = errors.New("tables: unsupported")
+
+// ErrNoTable is a table a database has no such name for.
+var ErrNoTable = errors.New("tables: no such table")

@@ -177,6 +177,7 @@ func finish(ctx context.Context, cfg config.Server, rt *runtime,
 	// is the document those would deliver.
 	rt.project.Documents = documents(rt.project.Runner, rt.repo)
 	rt.publish = publishing(defs, rt.repo, records, engines, rt.vault, channelNames(cfg, log), log)
+	rt.project.Moves = moving(rt, defs, records, engines)
 	rt.close = closeEngines
 	// After the registry exists: a secret that changes reopens what read it.
 	rt.vault.OnChange(reopen(rt, log))
