@@ -1,27 +1,62 @@
 # @cronos/react
 
-A cronos report in a React application. **0.9 KB gzipped** — React is not
+A cronos report in a React application. **1.4 KB gzipped** — React is not
 included, and neither is the report element: it is loaded at run time from the
 cronos server you pass as `endpoint`, so it is always the build that matches
 that server's API.
 
+## Quick start
+
+**1. Install.**
+
+```bash
+bun add @cronos/react     # or npm install @cronos/react
+```
+
+**2. Add a token route to your backend.** Your server knows who is signed in,
+decides which rows they may read, and signs a short-lived token with
+`CRONOS_EMBED_KEY`. That key never goes to the browser.
+[`integrations/token.ts`](../../integrations/token.ts) is the whole signing
+function, about thirty lines, and you can port it to any language.
+
+```
+POST /api/report-token   →   { "token": "v1.…", "expiresAt": 1765012345 }
+```
+
+**3. Show the report.** The component asks your route for a token, and asks
+again before each one expires.
+
 ```tsx
 import { CronosReport } from '@cronos/react'
 
-export function Billing({ token }: { token: string }) {
-  const [status, setStatus] = useState<string | null>(null)
-
+export function Billing() {
   return (
     <CronosReport
       endpoint="https://reports.acme.com"
-      token={token}
-      report="monthly-invoice-statement"
-      filters={status ? { status: { op: 'eq', values: [status] } } : {}}
-      onError={(e) => toast(e.message)}
+      report="billing-summary"
+      tokenProvider={() => fetch('/api/report-token', { method: 'POST' }).then((r) => r.json())}
     />
   )
 }
 ```
+
+**4. Allow your site's origin** in `CRONOS_ORIGINS` on the cronos server.
+
+You're done. Everything else is optional:
+
+| You want to | Use |
+| :--- | :--- |
+| Filter the report from your own controls | `filters={{ status: { op: 'in', values: ['overdue'] } }}` (an inline object is fine) |
+| Hear when a reader clicks a chart to filter | `onFilter={(e) => …}`, where `e.filters` is everything set now |
+| Show your own message on failure | `onError={(e) => toast(e.message)}` |
+| Switch users | `key={user.id}`, so the next user's token never meets the last one's report |
+| Manage the token yourself | `token={token}` in place of `tokenProvider`, and replace it before it expires |
+| Use the token logic elsewhere | `useEmbedToken(provider, key)` returns `{ token, error }` |
+
+`expiresAt` may be in seconds or milliseconds since 1970, or ISO 8601. If the
+token route fails before the first token arrives, `onError` hears why. If it
+fails later, the component retries quietly every 30 seconds while the current
+token still works.
 
 ```bash
 bun run size     # build and check the budget
@@ -49,32 +84,12 @@ where its data comes from:
 - Your application's origin must be in `CRONOS_ORIGINS`: the element is a
   module script, fetched in CORS mode.
 
-## Where `token` comes from
+## Where the token comes from
 
 From your own backend, over a route your application already authenticates.
 Never from the browser, and never from a signing key in a bundle.
-
-```tsx
-// Your API route — this is the part cronos cannot do for you.
-//   POST /api/reports/token  →  { token, expiresAt }
-// It authenticates the user, decides their scope, and signs a token pinned to
-// it with CRONOS_EMBED_KEY, which stays on your server. integrations/server.ts
-// is that route, runnable, and integrations/react is this component using it.
-
-function Billing() {
-  const { data } = useQuery({
-    queryKey: ['cronos-token'],
-    queryFn: () => fetch('/api/reports/token', { method: 'POST' }).then((r) => r.json()),
-    // Tokens last an hour by default. Refetch before they do rather than
-    // after, so a long-lived tab does not show an error it could have avoided.
-    refetchInterval: 45 * 60 * 1000,
-  })
-
-  if (!data) return null
-  return <CronosReport endpoint="https://reports.acme.com"
-    token={data.token} report="monthly-invoice-statement" />
-}
-```
+`integrations/server.ts` is that route, runnable, and `integrations/react` is
+this component using it through `tokenProvider`.
 
 The scope is decided **on your server, per user**. Passing a scope from the
 browser would mean the browser choosing whose rows it sees, which is the whole

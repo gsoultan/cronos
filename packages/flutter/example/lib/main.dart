@@ -52,11 +52,22 @@ class ReportScreen extends StatefulWidget {
 
 class _ReportScreenState extends State<ReportScreen> {
   final controller = CronosController();
+  var renderer = CronosRenderer.auto;
+  var drawnBy = '';
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Billing'), actions: [
+      appBar: AppBar(title: Text('Billing $drawnBy'), actions: [
+        PopupMenuButton<CronosRenderer>(
+          tooltip: 'Renderer',
+          icon: const Icon(Icons.tune),
+          initialValue: renderer,
+          onSelected: (r) => setState(() => renderer = r),
+          itemBuilder: (_) => [
+            for (final r in CronosRenderer.values) PopupMenuItem(value: r, child: Text(r.name)),
+          ],
+        ),
         IconButton(
           tooltip: 'Reload',
           icon: const Icon(Icons.refresh),
@@ -68,6 +79,8 @@ class _ReportScreenState extends State<ReportScreen> {
         report: 'billing-summary',
         tokenProvider: fetchToken,
         controller: controller,
+        renderer: renderer,
+        onRenderer: (r) => setState(() => drawnBy = '· ${r.name}'),
         onFilter: (e) => ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Filtered by ${e.name}'))),
       ),
