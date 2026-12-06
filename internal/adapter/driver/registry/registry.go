@@ -60,6 +60,11 @@ type Registry struct {
 	federations map[string]*federation
 	closed      bool
 
+	// The sweep that keeps spreadsheets current between reports; see sweep.
+	stop           chan struct{}
+	sweepEvery     time.Duration
+	sweepOnceStart sync.Once
+
 	// google is how Google's API is reached, the same for every source. See
 	// UseGoogle.
 	google google.Options
@@ -131,6 +136,8 @@ func New(defs []definition.DataSource, secrets secret.Resolver, log *slog.Logger
 		log:         log,
 		secrets:     secrets,
 		unopened:    map[string]error{},
+		stop:        make(chan struct{}),
+		sweepEvery:  sweepEvery,
 	}
 
 	for _, def := range defs {

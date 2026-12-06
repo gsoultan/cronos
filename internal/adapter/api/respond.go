@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/gsoultan/cronos/internal/app/run"
 	"github.com/gsoultan/cronos/internal/core/query"
 )
 
@@ -31,6 +32,32 @@ func send(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
+}
+
+/*
+sendView writes a rendered report, or 304 when the caller already has it.
+
+A screen left open asks again every interval and, most of the time, nothing
+has changed. It sends the tag of what it holds in If-None-Match; the same tag
+means the same figures, to the byte, so the answer is a header and the screen
+does not redraw. Not an HTTP cache: Cache-Control stays no-store, and the tag
+only ever travels between this caller and this server.
+*/
+func sendView(w http.ResponseWriter, r *http.Request, view run.View) {
+	body, tag := view.Encoded()
+	if body == nil {
+		send(w, http.StatusOK, view)
+		return
+	}
+	w.Header().Set("ETag", tag)
+	w.Header().Set("Cache-Control", "no-store")
+	if r.Header.Get("If-None-Match") == tag {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(body)
 }
 
 func fail(w http.ResponseWriter, status int, msg string) {

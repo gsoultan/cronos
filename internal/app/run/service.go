@@ -46,6 +46,9 @@ type Service struct {
 	// now is the clock a timeline's today is read from: the wall clock,
 	// unless a test needs a day that stays put.
 	now func() time.Time
+	// shared, when set, lets callers asking the same thing share one run;
+	// see WithSharing.
+	shared *shared
 }
 
 // New wires a Service.
@@ -84,11 +87,22 @@ type Request struct {
 	Filters map[string]query.FilterValue
 }
 
-// Render runs every block of r and returns what a viewer draws.
+// Render runs every block of r and returns what a viewer draws. With sharing
+// on, each block's query is answered by the same query another screen already
+// ran within the report's live interval; see shared.
 func (s *Service) Render(ctx context.Context, r definition.Report, req Request,
 	pr principal.Principal) (View, error) {
 
 	ctx = workload.WithReport(ctx, r.Name)
+	if s.shared != nil {
+		ctx = withLive(ctx, r.LiveEvery())
+	}
+	return s.render(ctx, r, req, pr)
+}
+
+func (s *Service) render(ctx context.Context, r definition.Report, req Request,
+	pr principal.Principal) (View, error) {
+
 	out, err := pick(r, req.Output)
 	if err != nil {
 		return View{}, err
@@ -100,7 +114,8 @@ func (s *Service) Render(ctx context.Context, r definition.Report, req Request,
 	}
 	filters := query.Filters{Defs: r.Filters, Values: req.Filters}
 
-	view := View{Title: r.Heading(), Description: r.Description, Filters: filterViews(r)}
+	view := View{Title: r.Heading(), Description: r.Description, Filters: filterViews(r),
+		Live: int(r.LiveEvery() / time.Second)}
 	for i, blk := range out.Layout {
 		own := s.control(ctx, r, out, blk, filters)
 		b, err := s.block(ctx, r, blk, params, own, pr)

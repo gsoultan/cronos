@@ -128,3 +128,42 @@ test('a refused switch leaves the session where it was', async () => {
   expect(user().project).toBe('finance')
   expect(user().role).toBe('editor')
 })
+
+/*
+ * Crossing into another organisation.
+ *
+ * The organisation is the server's to state as well, and so is the role held
+ * there: the owner of acme is a member of globex at most. A cached user that
+ * kept acme's owner role would draw the organisation's whole menu over a
+ * tenant where every one of those pages answers 404.
+ */
+test('another organisation is named in the request, and its roles replace the old ones', async () => {
+  store.set('cronos.user', JSON.stringify({
+    id: 'u1', email: 'ada@acme.example', org: 'acme', project: 'finance',
+    role: 'editor', orgRole: 'owner',
+  }))
+  const sent = answers({ token: 't', org: 'globex', project: 'retail', role: 'viewer', orgRole: '' })
+
+  await enterProject('retail', 'globex')
+
+  expect(JSON.parse(String(sent[0]!.init.body))).toEqual({ org: 'globex', project: 'retail' })
+  expect(user().org).toBe('globex')
+  expect(user().project).toBe('retail')
+  expect(user().role).toBe('viewer')
+  expect(user().orgRole).toBe('')
+})
+
+// And an older server that answers without them still moves the project, and
+// never carries a role across organisations it did not name.
+test('within the organisation, an answer without an org role keeps the one in hand', async () => {
+  store.set('cronos.user', JSON.stringify({
+    id: 'u1', email: 'ada@acme.example', org: 'acme', project: 'finance',
+    role: 'editor', orgRole: 'admin',
+  }))
+  answers({ token: 't', project: 'ops', role: '' })
+
+  await enterProject('ops')
+
+  expect(user().org).toBe('acme')
+  expect(user().orgRole).toBe('admin')
+})

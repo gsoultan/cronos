@@ -38,3 +38,6 @@ func (*Federation) MountSheet(context.Context, string, SheetReader, time.Duratio
 
 // Fresh has nothing to refresh.
 func (*Federation) Fresh(context.Context) error { return nil }
+
+// Sheets is false: nothing was mounted.
+func (*Federation) Sheets() bool { return false }
