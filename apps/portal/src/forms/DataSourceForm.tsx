@@ -606,7 +606,7 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
                   validators={{ onBlur: ({ value }) => (value ? url(value) : stored ? undefined : required('An address')(value)) }}>
                   {(f) => (
                     <Field label="Spreadsheet API" error={fieldError(f.state.meta)}
-                      help="Where the synology/spreadsheet-api container listens, on your NAS. DSM 7.2 or later, with Synology Office 3.7 or later.">
+                      help="Where the synology/spreadsheet-api image listens, on your NAS. DSM 7.2 or later, with Synology Office 3.7 or later.">
                       <TextInput value={f.state.value} onBlur={f.handleBlur}
                         data-testid="source-synology-api"
                         placeholder={stored ? 'Unchanged' : 'http://nas.acme.lan:8791'}
