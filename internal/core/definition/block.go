@@ -71,6 +71,9 @@ type Block struct {
 	// list leaves out follow it in the order they sort. Empty takes them in
 	// the order they sort.
 	Levels []string `json:"levels,omitempty" yaml:"levels,omitempty"`
+	// Sigma is how many standard deviations either side of its average a
+	// control chart draws its limits: from one to six, and three when empty.
+	Sigma float64 `json:"sigma,omitempty" yaml:"sigma,omitempty"`
 	// Quadrants split a scatter or a bubble chart into four named boxes by a
 	// line across each axis. See quadrants.go.
 	Quadrants *Quadrants `json:"quadrants,omitempty" yaml:"quadrants,omitempty"`

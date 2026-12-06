@@ -237,6 +237,18 @@ export function shape(kind: TileKind) {
         </>
       )
 
+    case 'control':
+      // A band behind a line, its average dashed through it, and one point
+      // above the band in red.
+      return (
+        <>
+          <rect x="6" y="18" width="108" height="30" fill={s(1)} opacity="0.12" />
+          <line x1="6" x2="114" y1="33" y2="33" stroke={s(1)} strokeWidth="1.5" strokeDasharray="4 3" />
+          <polyline points="12,36 30,30 48,38 66,28 84,34 102,8" fill="none" stroke={s(1)} strokeWidth="3" strokeLinejoin="round" />
+          <circle cx="102" cy="8" r="5" fill="var(--cr-serious, #d03b3b)" />
+        </>
+      )
+
     case 'bump':
       // Three lines changing places from column to column, a dot at each.
       return ([[1, 2, 3, 1], [2, 1, 1, 3], [3, 3, 2, 2]] as const).map((ranks, i) => (

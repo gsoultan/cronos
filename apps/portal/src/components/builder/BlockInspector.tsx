@@ -191,6 +191,14 @@ export function BlockInspector({
         </Field>
       )}
 
+      {/* Three deviations is the textbook band; two flags more, and sooner. */}
+      {block.kind === 'control' && (
+        <Field label="Limits at" help="How far either side of the average a point has to land to be marked.">
+          <Select data={SIGMAS} value={String(block.sigma ?? 3)} allowDeselect={false} data-testid="control-sigma"
+            onChange={(v) => onChange({ sigma: v && v !== '3' ? Number(v) : undefined })} />
+        </Field>
+      )}
+
       {/* A stat's target is optional, so it is switched on first: a stat
           without one is still a stat, where a gauge without one is not. */}
       {block.kind === 'stat' && (
@@ -905,6 +913,12 @@ function TrendField({ trend, dates, onChange }: {
     </>
   )
 }
+
+const SIGMAS = [
+  { value: '3', label: 'Three deviations, the usual' },
+  { value: '2', label: 'Two deviations, flags more' },
+  { value: '1', label: 'One deviation, flags most' },
+]
 
 const BETTER = [
   { value: 'higher', label: 'Good news' },

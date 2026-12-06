@@ -94,6 +94,11 @@ func (b Block) chartJSON(out map[string]any) {
 	if len(b.References) > 0 {
 		out["references"] = b.References
 	}
+	// A control chart's band, and the points beyond it — none is a finding,
+	// so it is sent empty rather than left out.
+	if b.Limits != nil {
+		out["limits"], out["outside"] = b.Limits, b.Outside
+	}
 }
 
 // measuredJSON adds the shapes read along a measured scale of their own — a

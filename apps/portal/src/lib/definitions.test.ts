@@ -1485,3 +1485,16 @@ test('a scatter keeps its quadrants, fixed lines and names, through a save', () 
   expect(back.drops).toEqual([])
   expect(back.input.blocks[0]?.quadrants).toEqual({ x: 500, y: undefined, labels: ['Niche', 'Stars', 'Problems', 'Volume'] })
 })
+
+test('a control chart writes how far out its limits sit and reads it back', () => {
+  const input = {
+    name: 'Waits', slug: 'waits', dataset: 'tickets',
+    blocks: [{ kind: 'control', title: 'Hours to resolve', groupBy: 'opened', grain: 'week', field: 'hours', aggregate: 'avg', sigma: 2 }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: control')
+  expect(emitted).toContain('sigma: 2')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'control', sigma: 2, grain: 'week' })
+})

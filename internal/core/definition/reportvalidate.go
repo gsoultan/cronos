@@ -194,6 +194,9 @@ func (b Block) validateChart(output string, i int) error {
 	if err := b.validateQuadrants(output, i); err != nil {
 		return err
 	}
+	if err := b.validateSigma(output, i); err != nil {
+		return err
+	}
 	switch {
 	case b.Chart.Geographic():
 		return b.validateMap(output, i)

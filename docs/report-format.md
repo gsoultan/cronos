@@ -544,6 +544,7 @@ The type is a closed set, checked when the report is stored:
 | `variance` | `x` dimension, two `metrics`; `better:` | Each category's gap from its plan, as a bar from nothing |
 | `diverging` | `x` + `series` dimensions, `y`; `levels:` | Each category's shares either side of a middle line |
 | `bump` | `x` + `series` dimensions, `y` | Each series' rank in each bucket, first at the top |
+| `control` | `x` dimension, `y`; `sigma:` | A line with its average, limits either side, and the points beyond them |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -720,6 +721,27 @@ as nothing there. The value is in the tooltip; `series` is required.
   x: {field: ordered_at, grain: month}
   series: {field: rep}
   y: {field: revenue, aggregate: sum}
+```
+
+A `control` chart draws `y` over `x` as a line with its average and an upper
+and a lower limit `sigma:` standard deviations either side — three when unset,
+anything from 1 to 6 — over a shaded band, and marks each point beyond a limit
+in red: whether this month is the usual noise or a signal worth asking about.
+The average and the deviation are the points on show, so they move with the
+filters; the deviation is the population's, and fewer than two points draw a
+plain line. A lower limit below nothing is left off when nothing drawn is below
+it either, as for a count or a duration. The limits are named on the chart as
+reference lines, in the measure's format, and the scale runs over the points
+and the band rather than from nothing. `series` and `references:` are refused;
+`sigma:` is refused on any other chart.
+
+```yaml
+- kind: chart
+  chart: control
+  title: Hours to resolve, month by month
+  x: {field: opened_at, grain: month}
+  y: {field: resolution_h, aggregate: avg}
+  sigma: 2
 ```
 
 A `scatter` or a `bubble` chart takes `quadrants:`, which splits it into four

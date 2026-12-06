@@ -79,6 +79,9 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
     case 'column':
       return columnBlock(b)
     case 'line':
+    // A control chart is a line with its band behind it and the points
+    // beyond the band in red, both drawn by the line when it has them.
+    case 'control':
       return lineBlock(b, false)
     case 'area':
       return lineBlock(b, true)
