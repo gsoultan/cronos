@@ -886,12 +886,20 @@ one project's address, which is how that project stays up when one is down.
 
 **A shared worker keeps organizations apart by process.** Each organization it
 serves runs in a `cronosd` of its own, with its own store file, its own secrets
-key and its own signing key under `CRONOS_WORKER_DIR/orgs/<org>`. The worker's
+key and that organization's signing keys under `CRONOS_WORKER_DIR/orgs/<org>`. The worker's
 front door reads the request's host and passes it to that organization's
 process and no other; a session signed by Mulford's process opens nothing in
 Impack's, and an address the worker does not serve answers 404. What a worker
 is sent is one organization's served projects and the people in them, never
 another's (`TestAnOrganizationsSnapshotHoldsNothingOfAnother`).
+
+**Two workers can answer one address.** Impack can run one worker beside the
+platform and another in AWS behind a tunnel, both serving `dashboard.impack-pratama.com`,
+with whatever balances between them in front. A session signed at either
+opens the other, because the platform sends each organization's session and
+embed keys to every worker serving it. Those keys are derived per
+organization from the platform's signing key, so Mulford's workers cannot
+accept Impack's sessions and no worker session opens the platform.
 
 Secrets travel opened inside the sync, over TLS, and are sealed again on the
 worker under that organization's own key; they are never written down in the

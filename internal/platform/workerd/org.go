@@ -70,13 +70,17 @@ func (o *org) apply(ctx context.Context, snap worker.Snapshot) (bool, error) {
 	if err := o.secrets(ctx, snap); err != nil {
 		return false, err
 	}
+	rekeyed, err := o.rekey(snap.Keys)
+	if err != nil {
+		return false, err
+	}
 	for _, p := range snap.Projects {
 		if err := os.MkdirAll(filepath.Join(o.dir, "definitions", o.name, p), 0o700); err != nil {
 			return false, err
 		}
 	}
 	defs := digestOf(snap.Tables[worker.DefinitionsTable])
-	changed := defs != o.definitions || !same(o.projects, snap.Projects)
+	changed := rekeyed || defs != o.definitions || !same(o.projects, snap.Projects)
 	o.digest, o.definitions, o.projects = snap.Digest, defs, snap.Projects
 	return changed, nil
 }
