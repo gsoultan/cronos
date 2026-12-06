@@ -304,6 +304,7 @@ func Serve(log *slog.Logger) error {
 
 		Factors:     factors(records),
 		Platform:    platform(records),
+		Fleet:       fleetOf(records),
 		OrgProjects: orgProjects(records),
 		Memberships: memberships(records),
 		Policies:    policies(records),
