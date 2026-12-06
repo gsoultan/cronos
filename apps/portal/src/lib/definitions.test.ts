@@ -1501,3 +1501,16 @@ test('a bump chart writes its ranking series and reads it back', () => {
   expect(back.drops).toEqual([])
   expect(back.input.blocks[0]).toMatchObject({ kind: 'bump', series: 'rep', grain: 'month' })
 })
+
+test('a scatter keeps its quadrants, fixed lines and names, through a save', () => {
+  const input = {
+    name: 'Portfolio', slug: 'portfolio', dataset: 'sales',
+    blocks: [{ kind: 'scatter', title: 'Growth against margin', groupBy: 'category', xField: 'units', field: 'margin',
+      aggregate: 'sum', quadrants: { x: 500, labels: ['Niche', 'Stars', 'Problems', 'Volume'] } }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('quadrants:')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]?.quadrants).toEqual({ x: 500, y: undefined, labels: ['Niche', 'Stars', 'Problems', 'Volume'] })
+})

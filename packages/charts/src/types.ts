@@ -215,6 +215,16 @@ export interface Level {
   tone: string
 }
 
+/** A plot split into four boxes: where each line crosses its scale, and
+ *  the boxes' names, top left to bottom right. */
+export interface Quadrants {
+  x: number
+  y: number
+  xSaid: string
+  ySaid: string
+  labels?: string[]
+}
+
 export interface Bullet {
   label: string
   value: number
@@ -647,6 +657,8 @@ export interface ChartBlock {
   /** A variance chart's rows, each gap read along `xAxis` from nothing; its
    *  `ends` are the plan's name and the actual's. */
   variances?: Variance[]
+  /** A scatter's or a bubble chart's two-by-two, read against its axes. */
+  quadrants?: Quadrants
   /** A diverging chart's rows, placed along `xAxis`, a share scale through
    *  nothing; its levels in order, most negative first. */
   divergences?: Divergence[]

@@ -1,7 +1,8 @@
-import type { ChartBlock, Point } from '../types'
+import type { ChartBlock, Point, Quadrants } from '../types'
 import { svg, n } from '../svg'
 import { cartesian } from '../axes'
-import { measure, sized } from '../frame'
+import { label, measure, sized } from '../frame'
+import type { Cartesian } from '../axes'
 import { chartPanel, host, hue, nothing, PLOT_HEIGHT } from '../chart'
 import { stands } from '../drill'
 import { withTips } from '../tip'
@@ -35,6 +36,7 @@ export function scatterBlock(b: ChartBlock): HTMLElement {
   let entered = false
   sized(at, (width) => {
     const c = cartesian({ width, height: PLOT_HEIGHT, m: measure(at), y, x, references: b.references })
+    if (b.quadrants) quadrants(c, b.quadrants)
     const most = Math.max(10, Math.min(28, c.plot.h / 7))
     for (const p of order) {
       const dot = svg('circle', {
@@ -65,4 +67,25 @@ function radius(p: Point, most: number): number {
 
 function detail(p: Point): string {
   return p.size ? `${p.fx} · ${p.fy} · ${p.size}` : `${p.fx} · ${p.fy}`
+}
+
+/**
+ * A two-by-two: a dashed line across each scale where the block put it, or
+ * at the dots' average, under the dots, and each box named in its outer
+ * corner, where the dots are least likely to be.
+ */
+function quadrants(c: Cartesian, q: Quadrants) {
+  const { x: left, y: top, w, h } = c.plot
+  const at = c.x?.(q.x) ?? left
+  const across = c.y(q.y)
+  c.marks.append(
+    svg('line', { class: 'quadrant-line', x1: n(at), x2: n(at), y1: n(top), y2: n(top + h) }),
+    svg('line', { class: 'quadrant-line', x1: n(left), x2: n(left + w), y1: n(across), y2: n(across) }))
+  const [tl, tr, bl, br] = q.labels ?? []
+  if (!tl || !tr || !bl || !br) return
+  c.marks.append(
+    label(left + 6, top + 14, tl, 'quadrant-name', 'start'),
+    label(left + w - 6, top + 14, tr, 'quadrant-name', 'end'),
+    label(left + 6, top + h - 8, bl, 'quadrant-name', 'start'),
+    label(left + w - 6, top + h - 8, br, 'quadrant-name', 'end'))
 }

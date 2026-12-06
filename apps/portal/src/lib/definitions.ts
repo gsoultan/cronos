@@ -391,6 +391,8 @@ export interface ReportBlockInput {
   better?: string
   /** A diverging chart's levels, most negative first. */
   levels?: string[]
+  /** A plot's two-by-two. */
+  quadrants?: { x?: number; y?: number; labels?: string[] }
   /** Lines across a chart's value scale. */
   references?: { value?: number; stat?: string; label?: string }[]
   /** A stat's number over time. */
@@ -447,7 +449,7 @@ export function tileOf(b: ReportBlockInput): Omit<Tile, 'id' | 'span'> {
     startField: b.startField, endField: b.endField,
     metrics: b.metrics as Tile['metrics'], target: b.target as Tile['target'],
     bands: b.bands, bins: b.bins, trend: b.trend as Tile['trend'],
-    better: b.better === 'lower' ? 'lower' : undefined, levels: b.levels,
+    better: b.better === 'lower' ? 'lower' : undefined, levels: b.levels, quadrants: b.quadrants,
     references: b.references as Tile['references'],
     columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter,
     sort: b.sort?.map((k) => ({ field: k.field, dir: k.dir as 'asc' | 'desc' | undefined })),
@@ -464,7 +466,7 @@ export function blockInput(b: Tile): ReportBlockInput {
     series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked, facet: b.facet, today: b.today,
     xField: b.xField, sizeField: b.sizeField, map: b.map,
     startField: b.startField, endField: b.endField,
-    metrics: b.metrics, target: b.target, bands: b.bands, bins: b.bins, trend: b.trend, better: b.better, levels: b.levels,
+    metrics: b.metrics, target: b.target, bands: b.bands, bins: b.bins, trend: b.trend, better: b.better, levels: b.levels, quadrants: b.quadrants,
     references: b.references,
     columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter, sort: b.sort,
   }
@@ -632,6 +634,9 @@ function block(b: ReportBlockInput): Yaml {
       bins: chart === 'histogram' && b.bins ? b.bins : undefined,
       better: chart === 'variance' && b.better ? b.better : undefined,
       levels: chart === 'diverging' && b.levels?.length ? b.levels : undefined,
+      quadrants: PLOTTED.has(chart) && b.quadrants
+        ? { x: b.quadrants.x, y: b.quadrants.y, labels: b.quadrants.labels?.length === 4 ? b.quadrants.labels : undefined }
+        : undefined,
       references: REFERENCED.has(chart) && b.references?.length ? b.references : undefined,
       series: b.series ? { field: b.series } : undefined,
       stacked: b.stacked || undefined,
@@ -1208,6 +1213,7 @@ function readBlock(v: Yaml): ReportBlockInput {
       bins: chart === 'histogram' ? num(b.bins) : undefined,
       better: chart === 'variance' ? str(b.better) || undefined : undefined,
       levels: chart === 'diverging' && asList(b.levels).length ? asList(b.levels).map(str) : undefined,
+      quadrants: PLOTTED.has(chart) && b.quadrants ? readQuadrants(asMap(b.quadrants)) : undefined,
       references: REFERENCED.has(chart) && asList(b.references).length
         ? asList(b.references).map((raw) => {
           const r = asMap(raw)
@@ -1236,6 +1242,15 @@ function readBlock(v: Yaml): ReportBlockInput {
     }
   }
   return { ...narrowing, kind, title: str(b.title) || str(b.text), dataset: str(b.dataset) || undefined }
+}
+
+/** A plot's two-by-two, back from the file: its lines where it fixed them,
+ *  and its four names. */
+function readQuadrants(q: Doc): ReportBlockInput['quadrants'] {
+  return {
+    x: num(q.x), y: num(q.y),
+    labels: asList(q.labels).length ? asList(q.labels).map(str) : undefined,
+  }
 }
 
 /**

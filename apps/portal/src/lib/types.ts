@@ -176,6 +176,10 @@ export interface Tile {
   better?: 'lower'
   /** A diverging chart's levels, most negative first. */
   levels?: string[]
+  /** A scatter's or bubble chart's two-by-two: where each line falls —
+   *  the dots' average where unset — and the boxes' names, top left to
+   *  bottom right. The lines are kept as read; the inspector names boxes. */
+  quadrants?: { x?: number; y?: number; labels?: string[] }
   /** Lines across a chart's value scale: a target, an average. Kept as
    *  read; the inspector does not edit them yet. */
   references?: TileReference[]

@@ -1,6 +1,6 @@
 # @cronos/embed
 
-A report in someone else's application. One script tag, one element, **38.8 KB
+A report in someone else's application. One script tag, one element, **39.0 KB
 gzipped** against a 45 KB budget.
 
 ```html

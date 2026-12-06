@@ -71,6 +71,9 @@ type Block struct {
 	// list leaves out follow it in the order they sort. Empty takes them in
 	// the order they sort.
 	Levels []string `json:"levels,omitempty" yaml:"levels,omitempty"`
+	// Quadrants split a scatter or a bubble chart into four named boxes by a
+	// line across each axis. See quadrants.go.
+	Quadrants *Quadrants `json:"quadrants,omitempty" yaml:"quadrants,omitempty"`
 	// Bins is about how many bins a histogram cuts its range into. They fall
 	// on round numbers, so the count is near this rather than exactly it;
 	// empty takes twelve.

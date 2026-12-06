@@ -44,6 +44,9 @@ func (b *Block) writeChart(blk definition.Block, ds definition.Dataset) {
 			p.FX, p.FY = writeOne(x, p.X, p.FX), writeOne(y, p.Y, p.FY)
 		}
 		writeAxis(b.XAxis, x)
+		if q := b.Quadrants; q != nil {
+			q.XSaid, q.YSaid = writeOne(x, q.X, q.XSaid), writeOne(y, q.Y, q.YSaid)
+		}
 	case blk.Chart.Mixes():
 		b.writeTracks(blk, ds)
 		return

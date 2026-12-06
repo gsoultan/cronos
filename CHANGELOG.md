@@ -78,7 +78,7 @@ portal, the embed, the PDF and the builder. The demo's tickets dataset gains a
 `rating` field, and the customer service report how customers rated each team.
 
 **The embed bundle's budget is 45 KB gzip**, up from 40, to carry the new
-chart types; it is 39.5 KB today. A host that budgeted its page around 40 KB
+chart types; it is 39.6 KB today. A host that budgeted its page around 40 KB
 should allow for the rest.
 
 **Bump charts.** `chart: bump` with an `x`, a `series` and a `y` ranks the
@@ -86,6 +86,12 @@ series against each other in each bucket and draws each one's place over time,
 first at the top: a league table that shows who overtook whom. In the portal,
 the embed, the PDF and the builder, under Over time. The demo's sales
 performance report ranks its account managers month by month.
+
+**Quadrants on scatter and bubble charts.** `quadrants:` splits a plot into a
+two-by-two by a dashed line across each scale, at a figure the report gives or
+the dots' average, with the four boxes named in their corners. In the portal,
+the embed, the PDF and the builder ("Split into quadrants"). The demo's sales
+performance report plots its account managers' units against revenue.
 
 **Click a chart to filter the report.** In a browser, a click (or Enter) on
 a bar, slice, point, cell or band opens a small menu: "Filter to Mar 2026",

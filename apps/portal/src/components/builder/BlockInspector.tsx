@@ -305,6 +305,24 @@ export function BlockInspector({
         </Field>
       )}
 
+      {/* A two-by-two: the lines fall at the dots' average unless the file
+          fixed them, which is kept as read. */}
+      {is(PLOTS, block.kind) && (
+        <>
+          <Checkbox label="Split into quadrants" data-testid="quadrants"
+            checked={block.quadrants !== undefined}
+            onChange={(e) => onChange({ quadrants: e.currentTarget.checked ? {} : undefined })} />
+          {block.quadrants && (
+            <Field label="Quadrant names" required={false}
+              help="Four, top left, top right, bottom left, bottom right. The lines fall at the dots' average.">
+              <TagsInput value={block.quadrants.labels ?? []} maxTags={4} data-testid="quadrant-names"
+                placeholder="Niche, Stars, Problems, Volume" splitChars={[',']}
+                onChange={(v) => onChange({ quadrants: { ...block.quadrants, labels: v.length ? v : undefined } })} />
+            </Field>
+          )}
+        </>
+      )}
+
       {/* The order is the chart: which levels fall left of the middle and
           which right. Left empty, they come in the order they sort. */}
       {block.kind === 'diverging' && (

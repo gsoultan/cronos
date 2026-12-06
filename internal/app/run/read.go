@@ -62,6 +62,7 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 		var x, y Axis
 		out.Points, x, y, err = readPoints(rows, blk.Series.Field != "", blk.Size.Field != "")
 		out.XAxis, out.YAxis = &x, &y
+		out.quadrantsOf(blk.Quadrants)
 	case blk.Chart.Folded():
 		out.Gauge, err = readGauge(blk, rows)
 	case blk.Chart == definition.BulletChart:

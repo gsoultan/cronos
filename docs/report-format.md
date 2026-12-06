@@ -735,6 +735,26 @@ as nothing there. The value is in the tooltip; `series` is required.
   y: {field: revenue, aggregate: sum}
 ```
 
+A `scatter` or a `bubble` chart takes `quadrants:`, which splits it into four
+boxes by a dashed line across each scale: value against effort, growth against
+margin, the two-by-two of a portfolio review. Each line falls where `x:` or
+`y:` puts it, in its measure's units, or at the average of the dots where it is
+not given, so it moves with the filters; a scale widens to reach a line placed
+beyond its dots. `labels:` names the boxes, four of them in reading order — top
+left, top right, bottom left, bottom right — written muted in their outer
+corners. `quadrants: {}` draws the lines alone. Refused on any other chart.
+
+```yaml
+- kind: chart
+  chart: scatter
+  title: Account managers — units against revenue
+  x: {field: rep}
+  xValue: {field: units, aggregate: sum}
+  y: {field: revenue, aggregate: sum}
+  quadrants:
+    labels: [Big tickets, Stars, Catching up, Volume]
+```
+
 A `stat` takes a `trend:` — a date and a period — and draws its number over
 those periods under the figure, with the last against the one before as the
 change it reports: "▼ 12.4% vs Jun 2026". Whether a fall is good news is the

@@ -120,6 +120,17 @@ spec:
 
         # The league table month by month: who sold most, and who overtook
         # whom, which eight lines of revenue tangle together.
+        # A two-by-two of the account managers: many units or few, much
+        # revenue or little, split at the team's average.
+        - kind: chart
+          chart: scatter
+          title: Account managers — units against revenue
+          x: {field: rep}
+          xValue: {field: units, aggregate: sum}
+          y: {field: revenue, aggregate: sum}
+          quadrants:
+            labels: [Big tickets, Stars, Catching up, Volume]
+
         - kind: chart
           chart: bump
           title: Account managers ranked by revenue
@@ -193,6 +204,15 @@ spec:
           x: {field: ordered_at, grain: month}
           series: {field: channel}
           y: {field: revenue, aggregate: sum}
+        - kind: chart
+          chart: scatter
+          title: Account managers — units against revenue
+          x: {field: rep}
+          xValue: {field: units, aggregate: sum}
+          y: {field: revenue, aggregate: sum}
+          quadrants:
+            labels: [Big tickets, Stars, Catching up, Volume]
+
         - kind: chart
           chart: bump
           title: Account managers ranked by revenue
