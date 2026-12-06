@@ -81,12 +81,12 @@ export type TileKind =
   | 'scatter' | 'bubble' | 'map'
   | 'combo' | 'funnel' | 'waterfall' | 'heatmap' | 'gauge' | 'treemap'
   | 'radar' | 'bullet' | 'histogram' | 'boxplot' | 'sankey' | 'sunburst' | 'calendar' | 'pareto' | 'timeline'
-  | 'dumbbell' | 'variance' | 'diverging' | 'bump' | 'control' | 'cohort' | 'marimekko'
+  | 'dumbbell' | 'variance' | 'diverging' | 'bump' | 'control' | 'cohort' | 'marimekko' | 'waffle'
 
 /** The tiles that bucket a dimension and fold a measure. */
 export const CATEGORICAL: TileKind[] = [
   'bar', 'column', 'line', 'area', 'pie', 'donut', 'waterfall', 'heatmap', 'treemap', 'radar',
-  'sankey', 'sunburst', 'calendar', 'pareto', 'pivot', 'diverging', 'bump', 'control', 'cohort', 'marimekko',
+  'sankey', 'sunburst', 'calendar', 'pareto', 'pivot', 'diverging', 'bump', 'control', 'cohort', 'marimekko', 'waffle',
 ]
 
 /** The tiles that read a list of measures rather than one. */

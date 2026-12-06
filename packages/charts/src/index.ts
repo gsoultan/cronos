@@ -20,6 +20,7 @@ import { varianceBlock } from './blocks/variance'
 import { divergingBlock } from './blocks/diverging'
 import { bumpBlock } from './blocks/bump'
 import { mekkoBlock } from './blocks/mekko'
+import { waffleBlock } from './blocks/waffle'
 import { funnelBlock } from './blocks/funnel'
 import { waterfallBlock } from './blocks/waterfall'
 import { heatmapBlock } from './blocks/heatmap'
@@ -135,6 +136,8 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return varianceBlock(b)
     case 'diverging':
       return divergingBlock(b)
+    case 'waffle':
+      return waffleBlock(b)
     case 'marimekko':
       return mekkoBlock(b)
     case 'bump':

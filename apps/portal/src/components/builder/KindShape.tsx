@@ -249,6 +249,14 @@ export function shape(kind: TileKind) {
         </>
       )
 
+    case 'waffle':
+      // Ten by five squares, filled in order by three parts and the rest empty.
+      return Array.from({ length: 40 }, (_, k) => (
+        <rect key={k} x={10 + (k % 10) * 10.4} y={10 + Math.floor(k / 10) * 13} width="8.4" height="11" rx="1.5"
+          fill={k < 18 ? s(1) : k < 29 ? s(2) : k < 35 ? s(3) : 'var(--color-surface)'}
+          stroke={k < 35 ? 'none' : 'var(--color-ink-muted)'} strokeOpacity="0.4" />
+      ))
+
     case 'marimekko':
       // Columns of different widths, each split into shares top to bottom.
       return ([[6, 46, [24, 20]], [54, 34, [12, 32]], [90, 24, [30, 14]]] as const).map(([x, w, [a, b]], i) => (

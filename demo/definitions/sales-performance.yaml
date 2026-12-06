@@ -140,6 +140,14 @@ spec:
           series: {field: channel}
           y: {field: revenue, aggregate: sum}
 
+        # A hundred squares of revenue, a category's share of them each:
+        # easier to count than a pie's slices.
+        - kind: chart
+          chart: waffle
+          title: Revenue by category, out of a hundred
+          x: {field: category}
+          y: {field: revenue, aggregate: sum}
+
         - kind: chart
           chart: bump
           title: Account managers ranked by revenue
@@ -240,6 +248,12 @@ spec:
           title: Revenue by region and channel
           x: {field: region}
           series: {field: channel}
+          y: {field: revenue, aggregate: sum}
+
+        - kind: chart
+          chart: waffle
+          title: Revenue by category, out of a hundred
+          x: {field: category}
           y: {field: revenue, aggregate: sum}
 
         - kind: chart
