@@ -537,6 +537,41 @@ CREATE TABLE IF NOT EXISTS cronos_delivery_digests (
   PRIMARY KEY (run_id, recipient, channel)
 );`,
 	},
+	{
+		ID:   16,
+		Name: "workers",
+		/*
+		   The machines outside the platform that serve projects to their
+		   viewers, and which projects each serves at which address.
+
+		   Credentials as hashes only. The enrollment token is shown once to
+		   the administrator who adds a worker and the key once to the worker
+		   that enrolls; neither can be read back from here. The host is not
+		   unique, because two workers may answer one project's address, and
+		   the rule that an address answers for one project spans rows, so it
+		   is held by fleet rather than by an index.
+		*/
+		SQL: `
+CREATE TABLE IF NOT EXISTS cronos_workers (
+  id             TEXT PRIMARY KEY,
+  name           TEXT NOT NULL UNIQUE,
+  created_at     TEXT NOT NULL,
+  created_by     TEXT NOT NULL,
+  enroll_hash    TEXT UNIQUE,
+  enroll_expires TEXT,
+  key_hash       TEXT UNIQUE,
+  last_seen      TEXT,
+  version        TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS cronos_worker_serves (
+  worker_id TEXT NOT NULL,
+  org       TEXT NOT NULL,
+  project   TEXT NOT NULL,
+  host      TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (worker_id, org, project)
+);
+CREATE INDEX IF NOT EXISTS cronos_worker_serves_host ON cronos_worker_serves (host);`,
+	},
 }
 
 // migrationTable records what has run. Created outside the ordered list,

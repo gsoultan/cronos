@@ -56,6 +56,15 @@ bar as `POST /v1/preview`: an editor or administrator of the project. Nothing
 to configure; a deployment without Typst gets the on-screen preview and a
 sentence saying PDFs are not typeset here.
 
+### How to embed a report, in the portal
+
+Share › **Embed in an app** shows how to put the report you are looking at
+inside your own product, in three steps for each of Flutter, React, a plain web
+page and your backend. The report name, this server's address and your
+organisation and project are already filled in, and each block has a Copy
+button. For Flutter you pick Auto, Native or Web and the snippet follows.
+Nothing to configure; set `CRONOS_EMBED_KEY` and `CRONOS_ORIGINS` as before.
+
 ### Reports can be explained
 
 A reader can ask what a report means and get a plain-language answer from a

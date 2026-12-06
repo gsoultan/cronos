@@ -1,0 +1,106 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// WorkerLink serves /v1/worker: the endpoints a worker calls, authenticated by
+// its own key rather than by anybody's session.
+
+package api
+
+import (
+	"errors"
+	"log/slog"
+	"net/http"
+	"strings"
+
+	"github.com/gsoultan/cronos/internal/core/worker"
+)
+
+/*
+The platform's side of the connection a worker opens.
+
+Always the worker calling out, never the platform calling in: that is what lets
+a worker sit behind a firewall or a Cloudflare Tunnel with no port open. A
+worker is a machine, not a person, so it carries a key of its own and no
+session; a person's session presented here opens nothing, and a worker key
+presented anywhere else is not a session either, because nothing else reads
+this header's cwk_ form.
+
+Enrollment is the one unauthenticated call, and it is limited where it is
+mounted: a token is 24 random bytes, but an endpoint that answers as fast as it
+is asked is still one somebody can lean on.
+*/
+
+// WorkerLink serves /v1/worker.
+type WorkerLink struct {
+	fleet Fleet
+	log   *slog.Logger
+}
+
+// NewWorkerLink wires the handler.
+func NewWorkerLink(f Fleet, log *slog.Logger) *WorkerLink { return &WorkerLink{fleet: f, log: log} }
+
+// ServeHTTP dispatches by path.
+func (h *WorkerLink) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case r.URL.Path == "/v1/worker/enroll" && r.Method == http.MethodPost:
+		h.enroll(w, r)
+	case r.URL.Path == "/v1/worker/hello" && r.Method == http.MethodPost:
+		h.hello(w, r)
+	default:
+		fail(w, http.StatusMethodNotAllowed, "Not a method this endpoint takes.")
+	}
+}
+
+// enroll trades a one-time token for the worker's own key.
+func (h *WorkerLink) enroll(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Token string `json:"token"`
+	}
+	if err := decodeJSON(w, r, &in); err != nil {
+		fail(w, http.StatusBadRequest, "Send the enrollment token.")
+		return
+	}
+	wk, key, err := h.fleet.Enroll(r.Context(), strings.TrimSpace(in.Token))
+	if errors.Is(err, worker.ErrEnrollment) {
+		fail(w, http.StatusUnauthorized, "That enrollment token is not valid. Ask for a new one.")
+		return
+	}
+	if err != nil {
+		h.log.Error("could not enroll a worker", "err", err)
+		fail(w, http.StatusInternalServerError, "Could not enroll.")
+		return
+	}
+	h.log.Info("worker enrolled", "worker", wk.ID, "name", wk.Name)
+	send(w, http.StatusOK, map[string]any{"worker": wk, "key": key})
+}
+
+// hello is a worker checking in: it is told what it serves, and the platform
+// learns it is alive.
+func (h *WorkerLink) hello(w http.ResponseWriter, r *http.Request) {
+	wk, ok := h.Worker(w, r)
+	if !ok {
+		return
+	}
+	send(w, http.StatusOK, map[string]any{"worker": wk})
+}
+
+// Worker recognises the calling worker by its key, or answers 401 and
+// reports false. Exported for the other worker-facing handlers to share.
+func (h *WorkerLink) Worker(w http.ResponseWriter, r *http.Request) (worker.Worker, bool) {
+	key, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok || !worker.IsKey(key) {
+		fail(w, http.StatusUnauthorized, "A worker key is required.")
+		return worker.Worker{}, false
+	}
+	wk, err := h.fleet.Recognise(r.Context(), key, r.Header.Get("Cronos-Worker-Version"))
+	if errors.Is(err, worker.ErrKey) {
+		fail(w, http.StatusUnauthorized, "That worker key is not valid.")
+		return worker.Worker{}, false
+	}
+	if err != nil {
+		h.log.Error("could not recognise a worker", "err", err)
+		fail(w, http.StatusInternalServerError, "Could not check the worker key.")
+		return worker.Worker{}, false
+	}
+	return wk, true
+}

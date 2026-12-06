@@ -37,7 +37,7 @@ func (r *Registry) sheetReader(def definition.DataSource) (duckdb.SheetReader, e
 	case definition.DriverGoogleSheets:
 		return google.New(def, r.googleOptions())
 	case definition.DriverSynologyOffice:
-		return synology.New(def, nil)
+		return synology.Open(def, nil)
 	}
 	return nil, fmt.Errorf("no spreadsheet reader for driver %q", def.Driver)
 }

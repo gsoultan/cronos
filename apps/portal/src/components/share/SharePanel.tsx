@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Button, MultiSelect, Select, Textarea, TextInput } from '@mantine/core'
 import { Field } from '../form/Field'
-import { ApiError, createShare, sendReport, type SendResult } from '../../lib/api'
+import { ApiError, apiBase, createShare, sendReport, type SendResult } from '../../lib/api'
 import { useChannels } from '../../lib/useChannels'
+import { useWorkspace } from '../../lib/WorkspaceContext'
 import { Tag } from '../StatusPill'
+import { EmbedPanel } from './EmbedPanel'
 import {
   EXPIRIES, LINK_AUDIENCES, TOKEN_HOURS, channel, invalidEmails, splitRecipients,
   telegramConnection, type Channel, type LinkAudience,
@@ -25,7 +27,7 @@ interface Props {
   access?: ReactNode
 }
 
-type Tab = 'send' | 'link' | 'access'
+type Tab = 'send' | 'link' | 'embed' | 'access'
 
 const FORMATS: Record<string, string> = {
   pdf: 'PDF — print-ready pages',
@@ -44,6 +46,7 @@ const FORMATS: Record<string, string> = {
  */
 export function SharePanel({ reportName, reportLabel, projectName, outputs, onClose, access }: Props) {
   const [tab, setTab] = useState<Tab>('send')
+  const workspace = useWorkspace()
   /* Not 'email' regardless. This defaulted to email whatever the deployment
      had, so one with a file drop and no mail relay opened on a channel it
      could not use, showing email's copy and email's size limit. */
@@ -174,6 +177,7 @@ export function SharePanel({ reportName, reportLabel, projectName, outputs, onCl
 
       <div className="flex gap-1 overflow-x-auto border-b border-line px-3" role="tablist">
         {([['send', 'Send now'], ['link', 'Get a link'],
+          ...(reportName ? [['embed', 'Embed in an app']] as const : []),
           ...(access ? [['access', 'People with access']] as const : [])] as const).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id}
             data-testid={`share-tab-${id}`}
@@ -396,6 +400,16 @@ export function SharePanel({ reportName, reportLabel, projectName, outputs, onCl
             )}
           </p>
         </div>
+      )}
+      {tab === 'embed' && reportName && (
+        <EmbedPanel context={{
+          /* Where the app will reach cronos: the API this portal talks to,
+             or this origin when they are served together. */
+          endpoint: apiBase() ?? globalThis.location?.origin ?? '',
+          report: reportName,
+          org: workspace.org.slug,
+          project: workspace.project.slug,
+        }} />
       )}
       {tab === 'access' && <div className="p-4">{access}</div>}
     </section>
