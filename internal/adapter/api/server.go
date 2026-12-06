@@ -67,9 +67,15 @@ type Deps struct {
 	// Advice is what to change, worked out from both. Nil like Workload.
 	Advice Advisor
 	// Fixes makes a recommended fix and measures it after. Nil like Workload.
-	Fixes  Fixes
-	Users  Users
-	Shares Sharing
+	Fixes Fixes
+	// Speeds is how long one report takes to open. Nil like Workload.
+	Speeds Speeds
+	// Recommends finds one recommendation, and Advises writes its paragraph
+	// with the deployment's model. The route needs both.
+	Recommends Recommending
+	Advises    Advising
+	Users      Users
+	Shares     Sharing
 	// Channels are the ways this deployment can deliver something, so an
 	// interface offers what exists rather than what the format supports.
 	Channels []string
@@ -615,6 +621,15 @@ func Routes(d Deps) http.Handler {
 		}
 		if d.Advice != nil {
 			mux.Handle("/v1/org/performance/recommendations", NewPerformanceAdvice(d.Advice, author, d.Log))
+		}
+		if d.Recommends != nil && d.Advises != nil {
+			mux.Handle("/v1/org/performance/recommendations/{id}/explain",
+				NewLimited(NewPerformanceExplain(d.Recommends, d.Advises, author, d.Log),
+					NewLimit(explainRate, explainBurst), "Too many questions. Try again in a minute.").
+					BehindProxy(d.BehindProxy).By(ByBearer))
+		}
+		if d.Speeds != nil {
+			mux.Handle("/v1/org/performance/reports/{name}/speed", NewPerformanceSpeed(d.Speeds, author, d.Log))
 		}
 		if d.Fixes != nil {
 			fixes := NewPerformanceFixes(d.Fixes, author, d.Log)

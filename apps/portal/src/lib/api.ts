@@ -1498,6 +1498,19 @@ export interface ScheduleMove {
   byMinutes: number
 }
 
+/** How long one report takes to open, block by block, and what would help. */
+export interface ReportSpeed {
+  report: string
+  project: string
+  days: number
+  opens: number
+  /** Each block's p95 added up: blocks run one after another. */
+  p95Ms: number
+  predictedMs: number
+  blocks: { block: string; runs: number; p95Ms: number; predictedMs: number; fixes?: string[] }[]
+  fixes: { id: string; kind: Recommendation['kind']; severity: Recommendation['severity']; title: string; savingMs: number }[]
+}
+
 /** A fix that was made, and how its queries ran before and since. */
 export interface AppliedFix {
   id: string

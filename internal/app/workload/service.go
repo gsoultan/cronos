@@ -196,3 +196,22 @@ func (s *Service) where(org string) func(project, source string) string {
 		return s.locate.Locate(org, project, source)
 	}
 }
+
+// Recommendation is the one recommendation id, as the caller may see it, or
+// ErrNoSuchFix.
+func (s *Service) Recommendation(ctx context.Context, pr principal.Principal, id string) (advice.Recommendation, error) {
+	projects, err := Scope(pr, "")
+	if err != nil {
+		return advice.Recommendation{}, err
+	}
+	all, err := s.audit(ctx, pr.OrgID, 7)
+	if err != nil {
+		return advice.Recommendation{}, err
+	}
+	for _, r := range advice.Within(all, projects) {
+		if r.ID == id {
+			return r, nil
+		}
+	}
+	return advice.Recommendation{}, ErrNoSuchFix
+}

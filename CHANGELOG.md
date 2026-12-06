@@ -51,6 +51,17 @@ and stands as a database of its own. Members, editors, viewers and platform
 administrators who are not organization administrators are not offered the
 page, and the server refuses them as before.
 
+**A report shows how long it takes to open, and why.** For a project's
+administrators and the organization's, a report has a Speed panel: each
+block's p95 over the last week, from the opens people waited for and not the
+schedule's, laid end to end because blocks run one after another, with the
+block a recommendation would help marked with it. A report that takes three
+seconds or more shows a hint above it: what its fixes would bring it to, or,
+where none would help much, the block the time goes to. Where a model is
+configured for Ask AI, a recommendation's Evidence tab offers "Explain in
+plain words", written from its checks; the model is never sent the fix's SQL,
+the queries or a project's name. **Upgrading:** nothing to do.
+
 **The Performance page finds schedules that start together on one
 database.** When three or more schedules, or two that run a while, start in
 the same minute on the same physical database, across any of the

@@ -109,3 +109,26 @@ func fixing(svc *appwl.Service) api.Fixes {
 	}
 	return svc
 }
+
+// speeding is adviser as a report's Speed tab reads it, nil as nil.
+func speeding(svc *appwl.Service) api.Speeds {
+	if svc == nil {
+		return nil
+	}
+	return svc
+}
+
+// recommending is adviser as the explain route finds a recommendation.
+func recommending(svc *appwl.Service) api.Recommending {
+	if svc == nil {
+		return nil
+	}
+	return svc
+}
+
+// advises is the model that explains reports, where it also explains
+// recommendations, which this build's always does.
+func advises(e api.Explaining) api.Advising {
+	a, _ := e.(api.Advising)
+	return a
+}

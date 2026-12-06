@@ -1,4 +1,4 @@
-import type { Recommendation, WorkloadQuery } from './api'
+import type { ReportSpeed, Recommendation, WorkloadQuery } from './api'
 import type { Organization } from './workspace'
 
 export { canReadPerformance } from './workspace'
@@ -106,4 +106,26 @@ export function alsoHelps(r: Recommendation): string {
 export function savingLabel(r: Recommendation): string {
   if (r.kind === 'stagger') return `${r.saving.runsPerWeek} runs a week start together`
   return duration(r.saving.msPerWeek)
+}
+
+/** What the hint over a slow report says, or nothing for a quick one. */
+export type SpeedHintText =
+  | { kind: 'fixes'; p95Ms: number; predictedMs: number; fixes: number }
+  | { kind: 'slowest'; p95Ms: number; block: string; blockMs: number }
+
+/**
+ * The hint over a report that takes three seconds or more to open. Where the
+ * fixes would take off at least half a second and a fifth of the time, it
+ * says what they would bring it to; otherwise it names the block the time
+ * goes to, so nobody is sent to a fix that saves twenty milliseconds of
+ * three seconds.
+ */
+export function speedHint(s: ReportSpeed): SpeedHintText | null {
+  if (s.p95Ms < 3_000 || s.blocks.length === 0) return null
+  const saves = s.p95Ms - s.predictedMs
+  if (s.fixes.length > 0 && saves >= 500 && saves >= s.p95Ms / 5) {
+    return { kind: 'fixes', p95Ms: s.p95Ms, predictedMs: s.predictedMs, fixes: s.fixes.length }
+  }
+  const slowest = s.blocks.reduce((a, b) => (b.p95Ms > a.p95Ms ? b : a))
+  return { kind: 'slowest', p95Ms: s.p95Ms, block: slowest.block || 'Report', blockMs: slowest.p95Ms }
 }
