@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Signer mints and verifies tokens with one key, and verifies with any number
+// of keys it no longer mints with.
+
 package token
 
 import (

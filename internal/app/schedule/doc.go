@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for schedule.
+
 // Package schedule fires bursts when they are due.
 //
 // # What it deliberately does not do

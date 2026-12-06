@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Command cronosd-ee is the Enterprise Edition build of the cronos server.
+
 /*
 Command cronosd-ee is the Enterprise Edition build of the cronos server.
 

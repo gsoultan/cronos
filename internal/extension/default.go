@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// The community defaults behind each seam: authentication that fails closed and
+// an audit that discards.
+
 package extension
 
 import (

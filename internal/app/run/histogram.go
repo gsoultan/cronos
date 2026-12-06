@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// histogram draws a histogram: its range surveyed, cut into bins on round
+// numbers, and each bin's rows counted — two statements over the rows the
+// caller may read, neither of which brings a row into Go.
+
 package run
 
 import (

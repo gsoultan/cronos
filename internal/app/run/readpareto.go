@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// readPareto reads (category, value) into the two tracks a Pareto chart is: the
+// values as columns, largest first, and the running share of the whole as a
+// line against a scale of its own from nothing to all of it.
+
 package run
 
 import (

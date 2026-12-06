@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// pivotSheet writes a tab that is a crosstab: the one a pivot block draws, with
+// its cells and totals as numbers a spreadsheet can add up again.
+
 package run
 
 import (

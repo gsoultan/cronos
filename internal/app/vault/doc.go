@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for vault.
+
 /*
 Package vault keeps the secrets a project's people store: a Mapbox token typed
 into the map builder, a warehouse password typed into the datasource wizard.

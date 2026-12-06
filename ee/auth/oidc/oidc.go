@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: LicenseRef-cronos-EE
+//
+// OpenID Connect sign-in: provider discovery, the authorization redirect and
+// the code exchange.
+
 /*
 Package oidc signs somebody in through their own identity provider.
 

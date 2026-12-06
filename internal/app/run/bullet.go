@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Bullet is one row of a bullet chart: a value and the target it is read
+// against, for a category of x or for the whole set.
+
 package run
 
 // Bullet is one row of a bullet chart: a value and the target it is read

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// MapGrid is how a large map's points are gathered for one view.
+
 package query
 
 // MaxCells is the most cells a large map comes back as: a full-screen map at

@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// Portions ported from H3, Copyright 2016-2021 Uber Technologies, Inc.
+// SPDX-License-Identifier: Apache-2.0
+//
+// A cell's boundary: its corners, including where an edge crosses icosahedron
+// faces.
+
 package h3
 
 import "math"

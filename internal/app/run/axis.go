@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Axis is the scale a viewer draws beside a plot.
+
 package run
 
 // Axis is the scale a viewer draws beside a plot.

@@ -48,6 +48,7 @@ check: ## Everything CI runs — build, vet, test, boundary, typecheck, lint, bu
 	$(GO) vet ./...
 	@gofmt -l . | grep . && { echo "gofmt: files above need formatting"; exit 1; } || true
 	CRONOS_XLSX_PYTHON=$(XLSX_PY) $(GO) test ./...
+	@./scripts/check-copyright.sh
 	@./scripts/check-license-boundary.sh
 	@./scripts/check-release-parity.sh
 	@command -v goreleaser >/dev/null && goreleaser check || \

@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Dumbbell is a dumbbell chart's row: a category, the value it ran from and the
+// value it ran to, read along XAxis.
+
 package run
 
 import (

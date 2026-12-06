@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// MeasureRef points a block at a number and says how to fold it.
+
 package definition
 
 // MeasureRef points a block at a number and says how to fold it.

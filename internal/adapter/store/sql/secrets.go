@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Sealed project secrets in the SQL store: reading, writing, deleting and
+// resealing.
+
 package sql
 
 import (

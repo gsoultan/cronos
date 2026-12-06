@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// The binary's version, as printed, logged and labelled on metrics.
+
 // Package build says what this binary is.
 //
 // An operator holding a pod that is misbehaving needs to be able to answer

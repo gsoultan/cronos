@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// h3Cells gathers an h3 layer's cells as a map's rows arrive.
+
 package run
 
 import (

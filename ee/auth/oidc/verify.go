@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: LicenseRef-cronos-EE
+//
+// verify checks the token and returns what it asserts.
+
 package oidc
 
 import (

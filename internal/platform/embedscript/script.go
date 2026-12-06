@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// The compiled embed element, served to host pages.
+
 /*
 Package embedscript carries the embed element's JavaScript inside the binary.
 

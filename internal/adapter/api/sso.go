@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// SSO is the two ends of a browser sign-in through somebody else's directory.
+
 package api
 
 import (

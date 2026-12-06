@@ -1,3 +1,11 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// MapView is one view of a large map: its places in the part of the world the
+// reader has in view, gathered at the grid that view's scale wants — until,
+// zoomed in far enough, every cell is a single place and the view is the places
+// themselves.
+
 package run
 
 import (

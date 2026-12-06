@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Cells are a large map's places gathered into a grid: a dot, a bubble, a splat
+// of heat or a member of a cluster per cell, for the layers that draw points.
+
 package run
 
 import (

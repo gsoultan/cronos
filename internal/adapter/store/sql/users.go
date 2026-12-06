@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Users counts them, so a first-run check can tell an empty deployment from a
+// configured one.
+
 package sql
 
 import (

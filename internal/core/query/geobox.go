@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// GeoBox is part of the world in degrees: what a reader has in view, padded,
+// which a large map's points are narrowed to.
+
 package query
 
 import "math"

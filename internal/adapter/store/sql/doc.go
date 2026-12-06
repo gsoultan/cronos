@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for sql.
+
 // Package sql stores definitions in a database, one row per definition and one
 // per version.
 //

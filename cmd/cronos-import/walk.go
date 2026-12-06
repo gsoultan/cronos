@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Collecting JRXML files from the paths given, and handing out names unique per
+// kind.
+
 package main
 
 import (

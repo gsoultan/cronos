@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Command cronos-user creates the first person who can sign in.
+
 // Command cronos-user creates the first person who can sign in.
 //
 // A command rather than a first-run web form. A deployment that shows a

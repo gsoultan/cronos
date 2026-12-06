@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// JSON encoding of a block, emitting only the fields its kind owns.
+
 package run
 
 import "encoding/json"

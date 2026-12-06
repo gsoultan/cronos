@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Dialect is what differs between databases once a statement is otherwise
+// written.
+
 package query
 
 // Dialect is what differs between databases once a statement is otherwise

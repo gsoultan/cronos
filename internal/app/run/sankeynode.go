@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// SankeyNode is one category on one side of a sankey: where it sits down its
+// side and how tall, as fractions of the box, and what flows through it.
+
 package run
 
 // SankeyNode is one category on one side of a sankey: where it sits down its

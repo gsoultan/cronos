@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Log is an AuditSink that writes events to a slog.Logger.
+
 /*
 Package audit writes the audit trail to the log.
 

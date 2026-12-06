@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Reads a bullet chart's rows into bullets, targets and bands.
+
 package run
 
 import "github.com/gsoultan/cronos/internal/core/definition"

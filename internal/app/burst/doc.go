@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for burst.
+
 // Package burst renders one document per recipient and delivers each.
 //
 // This is the job cronos exists to be in the path of: on the first of the

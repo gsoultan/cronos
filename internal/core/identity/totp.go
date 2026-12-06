@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Time-based one-time passwords (RFC 6238): secrets, codes, checks and URIs.
+
 package identity
 
 import (

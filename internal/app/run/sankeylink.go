@@ -1,3 +1,10 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// SankeyLink is one band from a source to a target: where it leaves the source
+// and where it meets the target, down each side, and how thick — all
+// fractions of the box — and what it carries.
+
 package run
 
 // SankeyLink is one band from a source to a target: where it leaves the

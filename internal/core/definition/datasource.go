@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// DataSource is a connection cronos may read through.
+
 package definition
 
 // DataSource is a connection cronos may read through.

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// FilterValue is what a caller sent for one shared filter.
+
 package query
 
 // FilterValue is what a caller sent for one shared filter.

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// document is the jasperReport root, as the file spells it.
+
 package jrxml
 
 import "encoding/xml"

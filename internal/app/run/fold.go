@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// fold is one measure folded over some set of rows, kept in a form that can be
+// folded again.
+
 package run
 
 // fold is one measure folded over some set of rows, kept in a form that can be

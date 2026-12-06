@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Run history in the SQL store: beginning, recording deliveries, finishing and
+// listing runs.
+
 package sql
 
 import (

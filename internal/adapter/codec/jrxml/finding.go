@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Finding is one thing the import did not carry, or carried differently.
+
 package jrxml
 
 import "fmt"

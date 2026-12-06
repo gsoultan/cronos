@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Mark is one shape on a printed chart, placed in a unit box.
+
 package document
 
 // Mark is one shape on a printed chart, placed in a unit box.

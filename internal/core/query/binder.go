@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// binder walks templates, emitting placeholders and collecting the values they
+// stand for.
+
 package query
 
 import (

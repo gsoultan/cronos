@@ -85,6 +85,8 @@ jobs:
           if [ -n "$unformatted" ]; then
             echo "these files need gofmt:"; echo "$unformatted"; exit 1
           fi
+      - name: copyright headers
+        run: ./scripts/check-copyright.sh
       - name: test
         env:
           CRONOS_XLSX_PYTHON: /tmp/xlsxvenv/bin/python

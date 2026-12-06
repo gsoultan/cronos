@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Pivot is a crosstab: one dimension down the side, one across the top, and a
+// measure folded into every cell where they meet.
+
 package definition
 
 import "fmt"

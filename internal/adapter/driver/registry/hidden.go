@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// hidden is what an error about a resolved connection string must not show: its
+// password, as written and as a URL would carry it.
+
 package registry
 
 import (

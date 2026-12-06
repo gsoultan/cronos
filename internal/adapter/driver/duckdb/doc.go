@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for duckdb.
+
 // Package duckdb federates: one query reading a warehouse, a lake and a
 // spreadsheet as though they were one database.
 //

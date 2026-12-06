@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Status is how a run or a delivery ended.
+
 package history
 
 // Status is how a run or a delivery ended.

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Frames: the marks of a timed map, period by period.
+
 package run
 
 // Frames is a mark in each period of a timed map it had rows in, keyed by the

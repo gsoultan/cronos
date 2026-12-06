@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Reads a calendar chart's days and shades each by quantile.
+
 package run
 
 // readDays reads a calendar's days — a date and a value each, in date order —

@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Lifted is one credential taken out of a datasource's text so it can be kept
+// sealed instead: the name it is to be stored under, and the value.
+
 package definition
 
 // Lifted is one credential taken out of a datasource's text so it can be kept

@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Group is one section of the document — in a burst, one recipient.
+
 package document
 
 // Group is one section of the document — in a burst, one recipient.

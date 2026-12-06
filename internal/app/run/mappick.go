@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// MapPick is the report filter a click on a map sets: the one bound to the
+// field the map labels its regions and places by.
+
 package run
 
 /*

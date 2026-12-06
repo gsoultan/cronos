@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for registry.
+
 // Package registry opens a connection per datasource and routes a dataset to
 // the right one.
 //

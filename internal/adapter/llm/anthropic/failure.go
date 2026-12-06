@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Failure is the provider refusing or failing a request, with what is safe to
+// log.
+
 package anthropic
 
 import (

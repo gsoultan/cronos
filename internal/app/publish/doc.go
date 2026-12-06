@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for publish.
+
 // Package publish stores a definition after proving it will work.
 //
 // Everything expensive to be wrong about happens here rather than at run time.

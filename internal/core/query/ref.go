@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// ref is one {{ .source.name }} hole in a template.
+
 package query
 
 // ref is one {{ .source.name }} hole in a template.

@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Store is where sealed secrets are kept, scoped by organisation and project on
+// every call.
+
 package vault
 
 import "context"

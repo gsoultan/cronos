@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Result is one JasperReports file, translated.
+
 package jrxml
 
 import "github.com/gsoultan/cronos/internal/core/definition"

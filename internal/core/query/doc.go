@@ -1,3 +1,8 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Package documentation for query.
+
 // Package query compiles a dataset, a caller's arguments and a principal into
 // one statement that is safe to execute.
 //

@@ -1,3 +1,9 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Platform-wide people and tenants in the SQL store, and platform
+// administrators.
+
 package sql
 
 import (
