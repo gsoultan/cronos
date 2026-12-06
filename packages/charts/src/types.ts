@@ -173,6 +173,23 @@ export interface Dumbbell {
   change: string
 }
 
+/** A variance chart's row: a category's plan, its actual, and the gap
+ *  between them, read from nothing along `xAxis`. */
+export interface Variance {
+  label: string
+  plan: number
+  actual: number
+  gap: number
+  /** Whether the gap is good news: over plan where higher is better. */
+  good: boolean
+  planSaid: string
+  actualSaid: string
+  /** The gap, signed, in the actual's format. */
+  gapSaid: string
+  /** The gap as a signed share of the plan; absent against a plan of nothing. */
+  share?: string
+}
+
 export interface Bullet {
   label: string
   value: number
@@ -305,6 +322,9 @@ export interface DrawOptions {
    * them; without this a map offers nothing to click.
    */
   filter?: (name: string, value: { op: string; values: unknown[] } | null) => void
+  /** Asks for the rows behind a chart's mark. Without it a chart offers
+   *  only to filter. */
+  rows?: RowsReader
 }
 
 /** A report filter a click on a chart sets — see run.ChartPick — on its
@@ -316,6 +336,36 @@ export interface ChartPick {
   grain?: string
   values?: string[]
 }
+
+/** Says a chart's marks open the rows behind them — see run.Drill — and on
+ *  which of its dimensions a mark's label reads back into rows. */
+export interface Drill {
+  output: string
+  block: number
+  on: ('x' | 'series')[]
+}
+
+/** The rows behind one mark, asked of the server. A label left out is not
+ *  narrowed by. */
+export interface RowsAsk {
+  output: string
+  block: number
+  x?: string
+  series?: string
+}
+
+/** What answers it: the dataset's shown fields under the chart's filters and
+ *  the mark's labels, capped; more says there were more. */
+export interface MarkRows {
+  title: string
+  columns: TableBlock['columns']
+  rows: string[][]
+  more?: boolean
+}
+
+/** What answers a RowsAsk: the host's own route to the server, carrying the
+ *  reader's own credentials. */
+export type RowsReader = (ask: RowsAsk, signal: AbortSignal) => Promise<MarkRows>
 
 /** The report filter a click on a map sets — see run.MapPick — and what it
  *  holds now. */
@@ -550,6 +600,8 @@ export interface ChartBlock {
   map?: GeoMap
   /** The filters a click on this chart sets, in a browser. */
   picks?: ChartPick[]
+  /** Whether, and how, a click on a mark opens the rows behind it. */
+  drill?: Drill
   /** A combo chart's measures, and the second scale when one opted out. */
   tracks?: Track[]
   axis2?: Axis
@@ -567,6 +619,9 @@ export interface ChartBlock {
    *  metrics, the one each row runs from first. */
   dumbbells?: Dumbbell[]
   ends?: string[]
+  /** A variance chart's rows, each gap read along `xAxis` from nothing; its
+   *  `ends` are the plan's name and the actual's. */
+  variances?: Variance[]
   bands?: number[]
   /** A histogram's bins, read along `xAxis`; a box plot's boxes, one a
    *  category, read against `yAxis`. */

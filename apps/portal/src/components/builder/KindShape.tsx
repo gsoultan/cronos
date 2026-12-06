@@ -224,6 +224,19 @@ export function shape(kind: TileKind) {
         </g>
       ))
 
+    case 'variance':
+      // A line at nothing, and each row's gap off it: right over plan, left
+      // under, in the colour that says whether that is good.
+      return (
+        <>
+          <line x1="60" x2="60" y1="6" y2="64" stroke="var(--color-ink-muted)" strokeWidth="1.5" />
+          {([[60, 30], [44, 16], [60, 42], [22, 38]] as const).map(([x, w], i) => (
+            <rect key={i} x={x} y={10 + i * 14} width={w} height="9" rx="2"
+              fill={x < 60 ? 'var(--cr-down, #e34948)' : 'var(--cr-up, #2a78d6)'} />
+          ))}
+        </>
+      )
+
     case 'pareto':
       // Columns falling away, and the running share rising over them to the
       // top: the few that make most of it.

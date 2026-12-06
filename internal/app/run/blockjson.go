@@ -39,6 +39,9 @@ func (b Block) MarshalJSON() ([]byte, error) {
 		if len(b.Picks) > 0 {
 			out["picks"] = b.Picks
 		}
+		if b.Drill != nil {
+			out["drill"] = b.Drill
+		}
 	case "table":
 		out["columns"] = nonNilColumns(b.Columns)
 		out["rows"] = nonNilRows(b.Rows)
@@ -109,6 +112,8 @@ func (b Block) measuredJSON(out map[string]any) bool {
 		out["bins"] = b.Bins
 	case b.Dumbbells != nil:
 		out["dumbbells"], out["ends"] = b.Dumbbells, b.Ends
+	case b.Variances != nil:
+		out["variances"], out["ends"] = b.Variances, b.Ends
 	case b.Spans != nil:
 		out["spans"] = b.Spans
 		if b.Today != nil {

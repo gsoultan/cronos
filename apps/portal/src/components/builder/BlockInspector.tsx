@@ -182,6 +182,15 @@ export function BlockInspector({
           onChange={(metrics) => onChange({ metrics })} />
       )}
 
+      {/* Revenue over plan is good news and a cost over budget is not: the
+          colours say which, so the author says which this is. */}
+      {block.kind === 'variance' && (
+        <Field label="Coming in over plan is" help="Bad news for a cost, whose rise over budget is the wrong way.">
+          <Select data={BETTER} value={block.better ?? 'higher'} allowDeselect={false} data-testid="variance-better"
+            onChange={(v) => onChange({ better: v === 'lower' ? 'lower' : undefined })} />
+        </Field>
+      )}
+
       {/* A stat's target is optional, so it is switched on first: a stat
           without one is still a stat, where a gauge without one is not. */}
       {block.kind === 'stat' && (
@@ -206,7 +215,7 @@ export function BlockInspector({
           Then this only groups them, and saying "Labelled by" would name the
           wrong control. */}
       {(is(CATEGORICAL, block.kind) || is(PLOTS, block.kind) || block.kind === 'map'
-        || block.kind === 'combo' || block.kind === 'dumbbell' || block.kind === 'bullet' || block.kind === 'boxplot'
+        || block.kind === 'combo' || block.kind === 'dumbbell' || block.kind === 'variance' || block.kind === 'bullet' || block.kind === 'boxplot'
         || block.kind === 'timeline' || byRows(block)) && (
         <Field label={block.kind === 'map' && !block.map?.region ? 'Labelled by'
           : block.kind === 'pivot' ? 'Across the top' : 'Grouped by'}
@@ -462,15 +471,19 @@ function Metrics({ kind, metrics, measures, onChange }: {
   onChange: (metrics: TileMetric[]) => void
 }) {
   const combo = kind === 'combo'
-  // A dumbbell is two measures exactly: where each row ran from, and to.
-  const pair = kind === 'dumbbell'
+  // A dumbbell is two measures exactly: where each row ran from, and to. A
+  // variance is too: the plan, and the actual measured against it.
+  const pair = kind === 'dumbbell' || kind === 'variance'
   const at = (i: number, patch: Partial<TileMetric>) =>
     onChange(metrics.map((m, j) => (j === i ? { ...m, ...patch } : m)))
 
   return (
-    <Field label={combo ? 'Measures' : pair ? 'From and to' : 'Stages'} data-testid="metrics"
+    <Field label={combo ? 'Measures' : kind === 'variance' ? 'Plan and actual' : pair ? 'From and to' : 'Stages'}
+      data-testid="metrics"
       help={combo
         ? 'Drawn together against the same buckets.'
+        : kind === 'variance'
+          ? 'Two measures: the plan first, then the actual measured against it.'
         : pair
           ? 'Two measures: an open dot where each row ran from, a filled one where it ran to.'
           : metrics.length
@@ -614,6 +627,7 @@ function groupHelp({ kind, map }: Tile, fields: FieldDef[]): string {
   if (kind === 'sunburst') return 'The outer ring: the parts of each inner segment.'
   if (kind === 'timeline') return 'One bar per value of this field.'
   if (kind === 'waterfall') return 'One step per value, in this order.'
+  if (kind === 'variance') return 'One row per value, each against its plan.'
   if (kind === 'funnel') return 'One stage per value of this field, largest first.'
   if (kind === 'radar') return 'One spoke per value of this field. Three or more.'
   if (kind === 'bullet') return 'One bullet per value, each against its target. Leave empty for one.'

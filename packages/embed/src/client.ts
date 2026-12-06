@@ -1,4 +1,4 @@
-import type { FilterValues, GeoMap, MapViewAsk, ReportPayload } from '@cronos/charts'
+import type { FilterValues, GeoMap, MapViewAsk, MarkRows, ReportPayload, RowsAsk } from '@cronos/charts'
 
 /**
  * Fetches a report.
@@ -31,6 +31,12 @@ export class Client {
    */
   async mapView(name: string, ask: MapViewAsk, filters: FilterValues, signal: AbortSignal): Promise<GeoMap> {
     return this.#post<GeoMap>(`/v1/embed/reports/${encodeURIComponent(name)}/map`, { ...ask, filters }, signal)
+  }
+
+  /** The rows behind a chart's mark, under the filters the report was
+   *  rendered with. */
+  async rows(name: string, ask: RowsAsk, filters: FilterValues, signal: AbortSignal): Promise<MarkRows> {
+    return this.#post<MarkRows>(`/v1/embed/reports/${encodeURIComponent(name)}/rows`, { ...ask, filters }, signal)
   }
 
   async #post<T>(path: string, body: unknown, signal: AbortSignal): Promise<T> {

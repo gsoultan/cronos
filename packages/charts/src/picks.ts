@@ -1,4 +1,4 @@
-import type { ChartPick } from './types'
+import type { ChartPick, Drill, RowsAsk } from './types'
 
 /**
  * What a click on a chart can set, worked out without a document: which
@@ -122,4 +122,19 @@ export function actionsFor(picks: ChartPick[], mark: MarkOf): PickAction[] {
     }
   }
   return out
+}
+
+/**
+ * The rows a mark opens: its labels on the dimensions the chart can read rows
+ * back from. Null where it carries none — a line's crosshair over a chart
+ * that only drills by series, say.
+ */
+export function rowsAsk(drill: Drill | undefined, mark: MarkOf): RowsAsk | null {
+  if (!drill) return null
+  const ask: RowsAsk = { output: drill.output, block: drill.block }
+  for (const on of drill.on) {
+    const label = mark[on]
+    if (label !== undefined && label !== '') ask[on] = label
+  }
+  return ask.x === undefined && ask.series === undefined ? null : ask
 }

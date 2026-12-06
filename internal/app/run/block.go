@@ -59,6 +59,8 @@ type Block struct {
 	YAxis  *Axis   `json:"yAxis,omitempty"`
 	// Picks are the report filters a click on this chart sets, in a browser.
 	Picks []ChartPick `json:"picks,omitempty"`
+	// Drill says a click on a mark can open the rows behind it, in a browser.
+	Drill *Drill `json:"drill,omitempty"`
 	// Map is every layer a map block draws.
 	Map *GeoMap `json:"map,omitempty"`
 	// Tracks is one entry per measure of a combo chart.
@@ -93,6 +95,9 @@ type Block struct {
 	// two metrics' names, the one each row runs from first.
 	Dumbbells []Dumbbell `json:"dumbbells,omitempty"`
 	Ends      []string   `json:"ends,omitempty"`
+	// Variances are a variance chart's rows, each gap read along XAxis from
+	// nothing, and Ends the plan's and the actual's names, in that order.
+	Variances []Variance `json:"variances,omitempty"`
 	// Spans are a timeline's bars, read along XAxis, which is days.
 	Spans []Span `json:"spans,omitempty"`
 	// Today is the present day across a timeline, placed on XAxis in days,

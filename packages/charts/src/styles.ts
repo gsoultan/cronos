@@ -252,6 +252,10 @@ td.barred .databar.neg { background: color-mix(in srgb, var(--cr-serious, #e3494
 td.barred .figure { position: relative }
 /* A shaded pivot's cells sit edge to edge, as a heatmap's do. */
 td.shaded { border-bottom-color: var(--cr-surface, #fff); font-weight: 550 }
+.gap-good { fill: var(--cr-up) }
+.gap-bad { fill: var(--cr-down) }
+.swatch.gap-good { background: var(--cr-up) }
+.swatch.gap-bad { background: var(--cr-down) }
 .dumbbell-link { stroke: var(--cr-line); stroke-width: 3; stroke-linecap: round }
 .dumbbell-from { fill: var(--cr-surface); stroke: var(--cr-ink-muted); stroke-width: 2 }
 .dumbbell-to { stroke: var(--cr-surface); stroke-width: 1.5 }
@@ -807,6 +811,26 @@ button.key[aria-pressed='false'] .swatch { background: transparent !important; b
   font-size: 13px;
 }
 .drill-menu[hidden] { display: none }
+/* The rows behind a mark stand in the chart's place, the chart kept hidden
+   under them for the way back. */
+.showing-rows > :not(h3):not(.drill-rows) { display: none }
+.drill-rows { display: grid; gap: 8px }
+.drill-rows h3 { font-size: 13px }
+/* A hundred rows scroll in the chart's room rather than stretching the panel
+   a hundred rows tall beside the chart next to it. */
+.drill-rows .scroll { max-height: 360px; overflow: auto }
+.drill-rows thead th { position: sticky; top: 0; background: var(--cr-surface) }
+.drill-back {
+  justify-self: start;
+  padding: 4px 10px;
+  border: 1px solid var(--cr-line);
+  border-radius: 6px;
+  background: var(--cr-surface);
+  color: var(--cr-ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
 .drill-menu button {
   padding: 6px 10px;
   border: 0;
