@@ -37,22 +37,23 @@ export function EmbedPanel({ context }: { context: EmbedContext }) {
 
       <ol className="grid gap-5">
         {steps.map((s, i) => (
-          <li key={`${target}-${i}`} className="grid grid-cols-[24px_minmax(0,1fr)] gap-x-3 gap-y-2"
-            data-testid="embed-step">
-            <span aria-hidden className="flex size-6 items-center justify-center rounded-full
+          <li key={`${target}-${i}`} className="flex gap-3" data-testid="embed-step">
+            <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full
               bg-accent-wash text-caption font-semibold text-accent-hover">
               {i + 1}
             </span>
-            <div className="grid gap-0.5">
-              <h3 className="text-body font-semibold text-ink">{s.title}</h3>
-              <p className="text-small text-ink-secondary">{s.text}</p>
+            <div className="grid min-w-0 flex-1 gap-2">
+              <div className="grid gap-0.5">
+                <h3 className="text-body font-semibold text-ink">{s.title}</h3>
+                <p className="text-small text-ink-secondary">{s.text}</p>
+              </div>
+              {s.copy === false ? (
+                <code className="justify-self-start rounded-md bg-sunken px-3 py-1.5 font-mono text-caption text-ink"
+                  data-testid="embed-code">{s.code}</code>
+              ) : (
+                <Snippet code={s.code} language={s.language} />
+              )}
             </div>
-            {s.copy === false ? (
-              <code className="col-start-2 w-fit rounded-md bg-sunken px-3 py-1.5 font-mono text-caption text-ink"
-                data-testid="embed-code">{s.code}</code>
-            ) : (
-              <Snippet code={s.code} language={s.language} className="col-start-2" />
-            )}
           </li>
         ))}
       </ol>
@@ -61,7 +62,7 @@ export function EmbedPanel({ context }: { context: EmbedContext }) {
         text-caption text-ink-muted">
         <span>The embed key is set on this server as CRONOS_EMBED_KEY.</span>
         <a href={GUIDE} target="_blank" rel="noreferrer"
-          className="font-medium text-accent hover:text-accent-hover">
+          className="font-medium text-accent">
           Full guide
         </a>
       </p>
@@ -78,7 +79,7 @@ function Segmented<T extends string>({ label, value, onChange, options, testid }
 }) {
   return (
     <div role="radiogroup" aria-label={label}
-      className="inline-flex w-fit gap-1 rounded-lg bg-sunken p-1">
+      className="inline-flex justify-self-start gap-1 rounded-lg bg-sunken p-1">
       {options.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={value === o.id}
           data-testid={`${testid}-${o.id}`} onClick={() => onChange(o.id)}
@@ -92,12 +93,12 @@ function Segmented<T extends string>({ label, value, onChange, options, testid }
   )
 }
 
-function Snippet({ code, language, className = '' }: { code: string, language: string, className?: string }) {
+function Snippet({ code, language }: { code: string, language: string }) {
   const [copied, setCopied] = useState(false)
   return (
-    <div className={`overflow-hidden rounded-md border border-line bg-sunken ${className}`}>
+    <div className="overflow-hidden rounded-md border border-line bg-sunken">
       <div className="flex items-center justify-between border-b border-line px-3 py-1">
-        <span className="text-micro font-medium uppercase tracking-wide text-ink-muted">{language}</span>
+        <span className="text-micro font-medium uppercase text-ink-muted">{language}</span>
         <button type="button" data-testid="embed-copy"
           aria-label={copied ? `${language} copied` : `Copy ${language}`}
           onClick={() => {
