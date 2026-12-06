@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 #
-# A Synology Office source, read by a built cronosd, against a stand-in for
-# Synology's Spreadsheet API container (synology/spreadsheet-api 3.4.1).
+# A Synology Office source, read by a built cronosd both ways: against a
+# stand-in for Synology's Spreadsheet API container (synology/spreadsheet-api
+# 3.4.1), and against a stand-in for DSM's own web API, through Synology Drive.
 #
 # The stand-in answers in the shapes the container's own OpenAPI document gives,
-# and checks the account and the DSM host it is asked to sign in to. Proved:
+# and as DSM's entry.cgi does for sign-in, Drive's file lookup and Office's
+# export, which it answers with an .xlsx workbook. Proved:
 #
 #   1. the password is sealed on publish, and the store holds none
 #   2. Test reads the sheet, and signs out of DSM afterwards
 #   3. a report joins two tabs, typed
-#   4. a wrong password answers with what to check, and not the password
+#   4. the same, through Synology Drive with no container
+#   5. a wrong password answers with what to check, and not the password
 #
 #   ./scripts/live-synology.sh
 #
@@ -126,6 +129,40 @@ out=$(curl -s -X POST -H "Authorization: Bearer $ADMIN" -H 'content-type: applic
 case "$out" in *'"Bolt"'*'20'*'25'*) ok "Bolt: 20 on hand against a reorder level of 25" ;; *) die "report: $out" ;; esac
 case "$out" in *'2026-12-01'*) ok "and the count date is a date" ;; *) die "no date in: $out" ;; esac
 
+say "The same spreadsheet through Synology Drive, with no container"
+cat >"$work/drive.yaml" <<YAML
+apiVersion: cronos.dev/v1
+kind: DataSource
+metadata:
+  name: drive
+spec:
+  driver: synology-office
+  uri: $(cat "$work/nas-url")/oo/r/$ID#tid=1
+  credentials: "username=reports;password=s3cret;dsm=$(cat "$work/nas-url")"
+YAML
+[ "$(publish "$work/drive.yaml")" = 200 ] || { cat "$work/out"; die "refused"; }
+cat "$work"/cronos.db* | grep -aq "s3cret" && die "the store holds the password"
+ok "published, password sealed"
+# The report above holds its federation, and so its session, open: what
+# matters is that Test adds none.
+before=$(cat "$work/sessions")
+answer=$(curl -s -X POST -H "Authorization: Bearer $ADMIN" "$API/v1/datasources/drive/test")
+case "$answer" in *'"ok":true'*) ok "Test reads the exported workbook: $answer" ;; *) die "Test: $answer" ;; esac
+sleep 0.3
+[ "$(cat "$work/sessions")" = "$before" ] || die "Test left a DSM session open"
+ok "and signed out of DSM afterwards"
+sed -e 's/name: to-reorder/name: to-reorder-drive/' -e 's/ref: stock/ref: drive/' \
+	-e 's/FROM stock.stock s JOIN stock."Reorder at"/FROM drive.stock s JOIN drive."Reorder at"/' \
+	"$work/dataset.yaml" >"$work/dataset-drive.yaml"
+sed -e 's/name: reorder$/name: reorder-drive/' -e 's/dataset: to-reorder/dataset: to-reorder-drive/' \
+	"$work/report.yaml" >"$work/report-drive.yaml"
+[ "$(publish "$work/dataset-drive.yaml")" = 200 ] || { cat "$work/out"; die "dataset refused"; }
+[ "$(publish "$work/report-drive.yaml")" = 200 ] || { cat "$work/out"; die "report refused"; }
+out=$(curl -s -X POST -H "Authorization: Bearer $ADMIN" -H 'content-type: application/json' \
+	-d '{}' "$API/v1/reports/reorder-drive")
+case "$out" in *'"Bolt"'*'20'*'25'*) ok "Bolt: 20 on hand against 25, read from the .xlsx" ;; *) die "report: $out" ;; esac
+case "$out" in *'2026-12-01'*) ok "and the count date is still a date" ;; *) die "no date in: $out" ;; esac
+
 say "A wrong password"
 source_yaml wrong not-the-password >"$work/wrong.yaml"
 [ "$(publish "$work/wrong.yaml")" = 200 ] || { cat "$work/out"; die "refused"; }
@@ -133,5 +170,11 @@ answer=$(curl -s -X POST -H "Authorization: Bearer $ADMIN" "$API/v1/datasources/
 case "$answer" in *'two-factor'*) ok "Test says what to check" ;; *) die "Test: $answer" ;; esac
 case "$answer$(cat "$work/log")" in *not-the-password*|*s3cret*) die "a password reached the answer or the log" ;; esac
 ok "and neither the answer nor the log holds a password"
+sed -e 's/name: drive/name: drive-wrong/' -e 's/password=s3cret/password=not-the-password/' \
+	"$work/drive.yaml" >"$work/drive-wrong.yaml"
+[ "$(publish "$work/drive-wrong.yaml")" = 200 ] || { cat "$work/out"; die "refused"; }
+answer=$(curl -s -X POST -H "Authorization: Bearer $ADMIN" "$API/v1/datasources/drive-wrong/test")
+case "$answer" in *'password is current'*) ok "through Drive too: $answer" ;; *) die "Test: $answer" ;; esac
+case "$answer$(cat "$work/log")" in *not-the-password*|*s3cret*) die "a password reached the answer or the log" ;; esac
 echo
-echo "ok  a Synology Office source works end to end on a built cronosd"
+echo "ok  a Synology Office source works both ways, end to end, on a built cronosd"

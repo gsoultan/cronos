@@ -84,6 +84,9 @@ type Deps struct {
 	// Platform administers the deployment across tenants. Absent for a
 	// file-backed deployment, which has no accounts to administer.
 	Platform Platform
+	// Fleet is the platform's workers. Absent for a file-backed deployment,
+	// which has nowhere to keep them.
+	Fleet Fleet
 	// OrgProjects answers which projects an organization has, for an
 	// administrator entering one they are not a member of.
 	OrgProjects OrgProjects
@@ -479,6 +482,19 @@ func Routes(d Deps) http.Handler {
 			} {
 				mux.Handle(path, platform)
 			}
+		}
+		if d.Fleet != nil {
+			workers := NewWorkersAPI(d.Fleet, author, d.Log)
+			for _, path := range []string{
+				"/v1/platform/workers", "/v1/platform/workers/{id}",
+				"/v1/platform/workers/{id}/enrollment",
+			} {
+				mux.Handle(path, workers)
+			}
+			link := NewWorkerLink(d.Fleet, d.Log)
+			mux.Handle("/v1/worker/enroll", limited(link, NewLimit(signInRate, signInBurst),
+				"Too many attempts. Try again in a minute."))
+			mux.Handle("/v1/worker/hello", link)
 		}
 		mux.Handle("/v1/auth/sessions/end", NewSessions(d.Roster, author, d.Signer, d.Log))
 
