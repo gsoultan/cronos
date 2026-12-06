@@ -87,7 +87,7 @@ func (s *Service) planTable(ctx context.Context, p Plan, name string, uses []tab
 // names.
 func (s *Service) planDataset(ctx context.Context, pr principal.Principal, p Plan, ds definition.Dataset,
 	finals []string) DatasetPlan {
-	dp := DatasetPlan{Name: ds.Name, Title: ds.Title, Reports: readersOf(s.catalog.Reports(), ds.Name)}
+	dp := DatasetPlan{Name: ds.Name, Title: ds.Title, Original: ds.Query, Reports: readersOf(s.catalog.Reports(), ds.Name)}
 	if raw, err := s.documents.Get(ctx, pr, codec.KindDataset, ds.Name); err == nil {
 		dp.Version = publish.Version(raw)
 	}
