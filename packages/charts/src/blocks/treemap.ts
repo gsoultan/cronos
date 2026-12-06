@@ -2,6 +2,7 @@ import type { ChartBlock, Rect } from '../types'
 import { svg, n } from '../svg'
 import { canvas, fit, label, measure, sized } from '../frame'
 import { chartPanel, host, nothing } from '../chart'
+import { stands } from '../drill'
 import { withTips } from '../tip'
 import { slotOf, stepOf } from '../palette'
 
@@ -56,6 +57,7 @@ export function treemapBlock(b: ChartBlock): HTMLElement {
       const cell = svg('rect', { class: 'tree-cell', part: 'cell', x: n(x + 1), y: n(y + 1), width: n(Math.max(w - 2, 0)), height: n(Math.max(h - 2, 0)), rx: 3 })
       cell.style.fill = nested ? `var(--cr-series-${slotOf(r.slot)})` : `var(--cr-step-${stepOf(r.slot)})`
       tips.bind(cell, r.group ? `${r.group} · ${r.label}` : r.label, r.formatted)
+      stands(cell, r.label, r.group)
       root.append(cell)
       if (w >= 44 && h >= 34) {
         const name = fit(r.label, w - 12, 12, m)

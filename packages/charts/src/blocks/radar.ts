@@ -3,6 +3,7 @@ import { svg, n } from '../svg'
 import { canvas, fit, label, measure, sized, type Measure } from '../frame'
 import { chartPanel, host, hue, nothing } from '../chart'
 import { legend } from '../legend'
+import { stands } from '../drill'
 import { withTips, type Tips } from '../tip'
 
 const LABEL_PX = 11
@@ -110,6 +111,7 @@ function shape(into: SVGGElement, g: Group, named: boolean, point: (i: number) =
     const dot = svg('circle', { class: 'point', part: 'point', cx: n(x), cy: n(y), r: 3.5 })
     dot.style.fill = hue(g.slot)
     tips.bind(dot, named ? `${g.label} · ${v.label}` : v.label, v.formatted)
+    stands(dot, v.label, named ? g.label : undefined)
     into.append(dot)
   })
 }

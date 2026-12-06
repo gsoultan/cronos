@@ -3,6 +3,7 @@ import { svg, n } from '../svg'
 import { canvas, fit, label, measure, sized, type Measure } from '../frame'
 import { chartPanel, host, nothing } from '../chart'
 import { rampLegend } from '../legend'
+import { stands } from '../drill'
 import { withTips, type Tips } from '../tip'
 import { RAMP_STEPS } from '../palette'
 
@@ -69,6 +70,7 @@ function grid(width: number, rows: string[], columns: string[], byKey: Map<strin
       })
       if (cell && !cell.empty) box.style.fill = `var(--cr-ramp-${step})`
       tips.bind(box, `${r} · ${c}`, !cell || cell.empty ? 'No rows' : cell.formatted)
+      stands(box, c, r)
       root.append(box)
       if (cell && !cell.empty && m(cell.formatted, PX) <= cw - 8) {
         root.append(label(x + cw / 2, y + ch / 2 + 4, cell.formatted, `cell-value s${step}`))

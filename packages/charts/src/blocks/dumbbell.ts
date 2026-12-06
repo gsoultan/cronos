@@ -4,6 +4,7 @@ import { canvas, fit, label, measure, sized, type Measure } from '../frame'
 import { thin, TICK_PX } from '../axes'
 import { chartPanel, host, hue, nothing } from '../chart'
 import { el } from '../dom'
+import { stands } from '../drill'
 import { withTips, type Tips } from '../tip'
 
 const LABEL_PX = 12
@@ -85,7 +86,10 @@ function draw(width: number, rows: Dumbbell[], axis: Axis, ends: string[], m: Me
     const from = svg('circle', { class: 'dumbbell-from', part: 'dot', cx: n(a), cy: n(mid), r: DOT - 1 })
     const to = svg('circle', { class: 'dumbbell-to', part: 'dot', cx: n(b), cy: n(mid), r: DOT })
     to.style.fill = hue(0)
-    for (const mark of [link, from, to]) tips.bind(mark, r.label, said)
+    for (const mark of [link, from, to]) {
+      tips.bind(mark, r.label, said)
+      stands(mark, r.label)
+    }
     marks.append(link, from, to)
     const at = x0 + span + DOT + GAP
     text.append(label(at, mid + 4, fit(words[i] ?? '', width - at - 2, LABEL_PX, m), 'name', 'start'))

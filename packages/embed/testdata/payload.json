@@ -114,6 +114,12 @@
         }
       ],
       "kind": "chart",
+      "picks": [
+        {
+          "filter": "carrier",
+          "on": "series"
+        }
+      ],
       "series": [],
       "stacked": true,
       "title": "Stacked by carrier",
@@ -1191,6 +1197,12 @@
         "Baltic"
       ],
       "kind": "chart",
+      "picks": [
+        {
+          "filter": "carrier",
+          "on": "series"
+        }
+      ],
       "series": [],
       "title": "Heatmap"
     },
@@ -1224,6 +1236,12 @@
         ]
       },
       "kind": "chart",
+      "picks": [
+        {
+          "filter": "carrier",
+          "on": "x"
+        }
+      ],
       "rects": [
         {
           "label": "England",
@@ -1330,6 +1348,12 @@
         }
       ],
       "kind": "chart",
+      "picks": [
+        {
+          "filter": "carrier",
+          "on": "series"
+        }
+      ],
       "series": [],
       "stacked": false,
       "title": "Columns by carrier",
@@ -1400,6 +1424,12 @@
       ],
       "kind": "chart",
       "percent": true,
+      "picks": [
+        {
+          "filter": "carrier",
+          "on": "series"
+        }
+      ],
       "series": [],
       "stacked": true,
       "title": "Share by carrier",
@@ -1495,6 +1525,12 @@
         }
       ],
       "kind": "chart",
+      "picks": [
+        {
+          "filter": "carrier",
+          "on": "series"
+        }
+      ],
       "series": [],
       "stacked": false,
       "title": "Radar",
@@ -1769,6 +1805,12 @@
         ]
       },
       "kind": "chart",
+      "picks": [
+        {
+          "filter": "carrier",
+          "on": "series"
+        }
+      ],
       "sankey": {
         "nodes": [
           {
@@ -1884,6 +1926,12 @@
         }
       ],
       "kind": "chart",
+      "picks": [
+        {
+          "filter": "carrier",
+          "on": "x"
+        }
+      ],
       "series": [],
       "stacked": false,
       "title": "Sunburst",

@@ -4,6 +4,7 @@ import { canvas, fit, label, measure, sized, type Measure } from '../frame'
 import { thin, TICK_PX } from '../axes'
 import { chartPanel, host, hue, nothing } from '../chart'
 import { legend } from '../legend'
+import { stands } from '../drill'
 import { withTips, type Tips } from '../tip'
 
 const LABEL_PX = 12
@@ -91,6 +92,7 @@ function draw(width: number, spans: Span[], axis: Axis, m: Measure, tips: Tips,
       })
       diamond.style.fill = hue(s.slot)
       tips.bind(diamond, s.series ? `${s.label} · ${s.series}` : s.label, s.said)
+      stands(diamond, s.label, s.series || undefined)
       marks.append(diamond)
       return
     }
@@ -100,6 +102,7 @@ function draw(width: number, spans: Span[], axis: Axis, m: Measure, tips: Tips,
     })
     rect.style.fill = hue(s.slot)
     tips.bind(rect, s.series ? `${s.label} · ${s.series}` : s.label, s.said)
+    stands(rect, s.label, s.series || undefined)
     marks.append(rect)
   })
   if (today) {
