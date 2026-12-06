@@ -542,6 +542,7 @@ The type is a closed set, checked when the report is stored:
 | `timeline` | `x` dimension, `start` + `end` dates | A bar per category between its dates |
 | `dumbbell` | `x` dimension, two `metrics` | Two dots a category joined by a line: from and to |
 | `variance` | `x` dimension, two `metrics`; `better:` | Each category's gap from its plan, as a bar from nothing |
+| `diverging` | `x` + `series` dimensions, `y`; `levels:` | Each category's shares either side of a middle line |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -677,6 +678,30 @@ the scale under them is shared. It takes exactly two metrics and an `x`, and no
   metrics:
     - {field: spend_budget, aggregate: sum, label: Budget}
     - {field: spend, aggregate: sum, label: Actual}
+```
+
+A `diverging` chart draws each category of `x` as one bar of its `series`'
+shares: the first half of the levels left of a middle line, the second half
+right of it, and a middle level, where there is an odd number, astride the
+line. It is for answers with a middle — disagree against agree, a rating's poor
+against good, detractors against promoters — read for which way each row leans
+and how far. `levels:` lists the series' values most negative first, two to
+seven of them; a value the list leaves out follows it, and without the list
+they come in the order they sort. The negative half is drawn in the diverging
+ramp's orange and the positive in its blue, darkest furthest out, the middle in
+grey. Each part is its share of the row's whole, written in it where it fits;
+the scale under the rows reaches the same distance either side. `series` is
+required and `stacked` is refused; `levels:` is refused on any other chart.
+
+```yaml
+- kind: chart
+  chart: diverging
+  title: How customers rated each team
+  filter: rating IS NOT NULL
+  x: {field: team}
+  series: {field: rating}
+  y: {field: id, aggregate: count}
+  levels: [Very poor, Poor, Neutral, Good, Very good]
 ```
 
 A `stat` takes a `trend:` — a date and a period — and draws its number over

@@ -81,12 +81,12 @@ export type TileKind =
   | 'scatter' | 'bubble' | 'map'
   | 'combo' | 'funnel' | 'waterfall' | 'heatmap' | 'gauge' | 'treemap'
   | 'radar' | 'bullet' | 'histogram' | 'boxplot' | 'sankey' | 'sunburst' | 'calendar' | 'pareto' | 'timeline'
-  | 'dumbbell' | 'variance'
+  | 'dumbbell' | 'variance' | 'diverging'
 
 /** The tiles that bucket a dimension and fold a measure. */
 export const CATEGORICAL: TileKind[] = [
   'bar', 'column', 'line', 'area', 'pie', 'donut', 'waterfall', 'heatmap', 'treemap', 'radar',
-  'sankey', 'sunburst', 'calendar', 'pareto', 'pivot',
+  'sankey', 'sunburst', 'calendar', 'pareto', 'pivot', 'diverging',
 ]
 
 /** The tiles that read a list of measures rather than one. */
@@ -98,7 +98,7 @@ export const GRIDDED: TileKind[] = ['heatmap', 'pivot']
 /** The tiles whose series is a second dimension rather than an optional
  *  split: a heatmap's other axis, where a sankey's flows go, and the ring a
  *  sunburst's parts sit in. */
-export const PAIRED: TileKind[] = ['heatmap', 'sankey', 'sunburst', 'pivot']
+export const PAIRED: TileKind[] = ['heatmap', 'sankey', 'sunburst', 'pivot', 'diverging']
 
 /** The tiles that fold the whole set to one number. */
 export const FOLDED: TileKind[] = ['gauge']
@@ -116,7 +116,7 @@ export const PLOTS: TileKind[] = ['scatter', 'bubble']
 /** The tiles that can draw more than one series at once. */
 export const MULTI_SERIES: TileKind[] = [
   'bar', 'column', 'line', 'area', 'scatter', 'bubble', 'heatmap', 'treemap', 'radar',
-  'sankey', 'sunburst', 'pivot', 'timeline',
+  'sankey', 'sunburst', 'pivot', 'timeline', 'diverging',
 ]
 
 /** The tiles a series dimension stacks on rather than drawing beside. */
@@ -174,6 +174,8 @@ export interface Tile {
   /** Which way a variance chart's gap is good news: over plan, the default,
    *  or under it, for a cost. */
   better?: 'lower'
+  /** A diverging chart's levels, most negative first. */
+  levels?: string[]
   /** Lines across a chart's value scale: a target, an average. Kept as
    *  read; the inspector does not edit them yet. */
   references?: TileReference[]

@@ -53,6 +53,9 @@ func (b *Block) writeChart(blk definition.Block, ds definition.Dataset) {
 	case blk.Chart == definition.VarianceChart:
 		b.writeVariances(blk, ds)
 		return
+	case blk.Chart == definition.DivergingChart:
+		b.writeDiverging(y)
+		return
 	case blk.Chart == definition.ParetoChart:
 		// The columns are the measure; the line is a share, written as one
 		// when it was read.

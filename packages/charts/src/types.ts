@@ -190,6 +190,29 @@ export interface Variance {
   share?: string
 }
 
+/** A diverging chart's row: a category and its parts, one a level, each
+ *  placed from and to on a share scale through nothing. */
+export interface Divergence {
+  label: string
+  parts: DivPart[]
+}
+
+export interface DivPart {
+  value: number
+  formatted: string
+  /** The part's share of its row, and the share as text. */
+  share: number
+  said: string
+  from: number
+  to: number
+}
+
+/** A diverging chart's level, in order, and the tone it is drawn in. */
+export interface Level {
+  label: string
+  tone: string
+}
+
 export interface Bullet {
   label: string
   value: number
@@ -587,6 +610,10 @@ export interface ChartBlock {
   /** A variance chart's rows, each gap read along `xAxis` from nothing; its
    *  `ends` are the plan's name and the actual's. */
   variances?: Variance[]
+  /** A diverging chart's rows, placed along `xAxis`, a share scale through
+   *  nothing; its levels in order, most negative first. */
+  divergences?: Divergence[]
+  levels?: Level[]
   bands?: number[]
   /** A histogram's bins, read along `xAxis`; a box plot's boxes, one a
    *  category, read against `yAxis`. */

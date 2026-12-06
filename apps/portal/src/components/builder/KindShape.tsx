@@ -237,6 +237,23 @@ export function shape(kind: TileKind) {
         </>
       )
 
+    case 'diverging':
+      // Each row's parts either side of a middle line: orange to the left,
+      // blue to the right.
+      return (
+        <>
+          {([[34, 14, 10, 30], [20, 22, 12, 40], [44, 8, 6, 22], [28, 16, 14, 34]] as const).map(([a, b, c, d], i) => (
+            <g key={i}>
+              <rect x={60 - c / 2 - b - a} y={10 + i * 14} width={a} height="9" fill="var(--cr-div-6, #a33f12)" />
+              <rect x={60 - c / 2 - b} y={10 + i * 14} width={b} height="9" fill="var(--cr-div-4, #f7c6ab)" />
+              <rect x={60 - c / 2} y={10 + i * 14} width={c} height="9" fill="var(--color-line)" />
+              <rect x={60 + c / 2} y={10 + i * 14} width={d} height="9" fill="var(--cr-div-2, #3987e5)" />
+            </g>
+          ))}
+          <line x1="60" x2="60" y1="6" y2="64" stroke="var(--color-ink)" strokeWidth="1.5" />
+        </>
+      )
+
     case 'pareto':
       // Columns falling away, and the running share rising over them to the
       // top: the few that make most of it.

@@ -65,6 +65,12 @@ type Block struct {
 	// default — revenue over plan — or lower, for a cost, whose rise over
 	// budget is the bad kind.
 	Better string `json:"better,omitempty" yaml:"better,omitempty"`
+	// Levels orders a diverging chart's series, from the most negative to
+	// the most positive: the first half drawn left of its middle line, the
+	// second half right of it, and a middle level astride it. Values the
+	// list leaves out follow it in the order they sort. Empty takes them in
+	// the order they sort.
+	Levels []string `json:"levels,omitempty" yaml:"levels,omitempty"`
 	// Bins is about how many bins a histogram cuts its range into. They fall
 	// on round numbers, so the count is near this rather than exactly it;
 	// empty takes twelve.

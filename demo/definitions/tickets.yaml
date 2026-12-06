@@ -11,7 +11,9 @@ spec:
     SELECT id, opened_at, priority, channel, team, reason,
            first_response_h, resolution_h, sla_h, csat,
            CASE WHEN resolution_h <= sla_h THEN 1.0 ELSE 0 END AS within_sla,
-           CASE WHEN resolution_h > sla_h THEN resolution_h - sla_h END AS overrun_h
+           CASE WHEN resolution_h > sla_h THEN resolution_h - sla_h END AS overrun_h,
+           CASE CAST(csat AS INTEGER) WHEN 1 THEN 'Very poor' WHEN 2 THEN 'Poor'
+             WHEN 3 THEN 'Neutral' WHEN 4 THEN 'Good' WHEN 5 THEN 'Very good' END AS rating
     FROM tickets
   fields:
     - {name: id,               type: number,  role: dimension, hidden: true}
@@ -26,5 +28,8 @@ spec:
     - {name: csat,             type: decimal, role: measure, aggregate: avg, label: Satisfaction, decimals: 1}
     # 1 for a ticket closed inside its SLA and 0 for one that was not, so
     # its average is the share met.
+    # The survey's answer in words, for the charts that split by it; empty
+    # where the customer did not answer.
+    - {name: rating,           type: string,  role: dimension, label: Rating}
     - {name: within_sla,       type: decimal, role: measure, aggregate: avg, label: Within SLA, format: percent}
     - {name: overrun_h,        type: decimal, role: measure, aggregate: sum, label: Hours over SLA}

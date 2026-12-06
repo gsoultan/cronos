@@ -49,6 +49,13 @@ turns the colours for a cost. In the portal, the embed, the PDF and the
 builder, where it sits under Compare. The demo's management P&L gains each
 line against budget and department spend against budget.
 
+**Diverging bar charts.** `chart: diverging` with an `x`, a `series` and a `y`
+draws each category as one bar of its series' shares, the negative half of the
+levels left of a middle line and the positive half right of it: survey
+answers, ratings, NPS. `levels:` gives their order, most negative first. In the
+portal, the embed, the PDF and the builder. The demo's tickets dataset gains a
+`rating` field, and the customer service report how customers rated each team.
+
 **Click a chart to filter the report.** In a browser, a click (or Enter) on
 a bar, slice, point, cell or band opens a small menu: "Filter to Mar 2026",
 "Filter to Europe". Picking one sets the report filter bound to that field, so

@@ -266,6 +266,11 @@ func (b Block) validateChartFields(output string, i int) error {
 	case b.Better != "" && b.Better != "higher" && b.Better != "lower":
 		return fmt.Errorf("%w: %s chart %d says better is %q, want higher or lower",
 			ErrInvalid, output, i, b.Better)
+	case len(b.Levels) > 0 && b.Chart != DivergingChart:
+		return fmt.Errorf("%w: %s chart %d lists levels, which order a diverging chart's "+
+			"series and a %s chart has none", ErrInvalid, output, i, b.Chart)
+	case len(b.Levels) > 0:
+		return b.validateLevels(output, i)
 	case len(b.Bands) > 0 && b.Chart != BulletChart:
 		return fmt.Errorf("%w: %s chart %d sets bands, which shade a bullet chart's track "+
 			"and a %s chart has none", ErrInvalid, output, i, b.Chart)
