@@ -25,6 +25,11 @@ Future<void> main() async {
   final chrome = await Process.start(Platform.environment['CHROMIUM_PATH'] ?? 'google-chrome', [
     '--headless=new', '--no-sandbox', '--remote-debugging-port=9333', '--window-size=390,844', 'about:blank',
   ]);
+  // Drained, because an unread pipe fills and Chrome stalls writing its log
+  // before it opens the DevTools port. Kept, to say why when it never does.
+  final log = <String>[];
+  chrome.stdout.transform(utf8.decoder).listen((_) {});
+  chrome.stderr.transform(utf8.decoder).listen((s) => log.add(s));
   var fails = 0;
   void ok(String name, bool cond) {
     stdout.writeln('  ${cond ? 'ok  ' : 'FAIL'} $name');
@@ -32,7 +37,10 @@ Future<void> main() async {
   }
 
   try {
-    final page = await _Cdp.connect(9333);
+    final page = await _Cdp.connect(9333).catchError((Object e) {
+      stderr.writeln(log.join());
+      throw e;
+    });
     final heard = <String>[];
     final errors = <String>[];
     var asked = 0;
@@ -110,7 +118,8 @@ class _Cdp implements FrameHost {
 
   static Future<_Cdp> connect(int port) async {
     final client = HttpClient();
-    for (var i = 0; i < 50; i++) {
+    Object? last;
+    for (var i = 0; i < 150; i++) {
       try {
         final req = await client.getUrl(Uri.parse('http://127.0.0.1:$port/json/list'));
         final body = await (await req.close()).transform(utf8.decoder).join();
@@ -122,11 +131,12 @@ class _Cdp implements FrameHost {
         await cdp._send('Page.addScriptToEvaluateOnNewDocument',
             {'source': 'window.CronosHost = { postMessage: (m) => window.__cronosHost(m) }'});
         return cdp;
-      } on Object {
+      } on Object catch (e) {
+        last = e;
         await Future<void>.delayed(const Duration(milliseconds: 200));
       }
     }
-    throw StateError('Chrome did not open its DevTools port');
+    throw StateError('Chrome did not open its DevTools port in 30 s: $last');
   }
 
   Future<Map<String, Object?>> _send(String method, [Map<String, Object?> params = const {}]) {
