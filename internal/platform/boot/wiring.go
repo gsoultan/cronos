@@ -8,8 +8,6 @@ package boot
 import (
 	"context"
 	"fmt"
-	"github.com/gsoultan/cronos/internal/adapter/tablecopy"
-	"github.com/gsoultan/cronos/internal/app/move"
 	"log/slog"
 	"os"
 
@@ -26,7 +24,10 @@ import (
 	"github.com/gsoultan/cronos/internal/adapter/render/spreadsheet"
 	"github.com/gsoultan/cronos/internal/adapter/store/file"
 	sqlstore "github.com/gsoultan/cronos/internal/adapter/store/sql"
+	"github.com/gsoultan/cronos/internal/adapter/tablecopy"
 	"github.com/gsoultan/cronos/internal/app/burst"
+	"github.com/gsoultan/cronos/internal/app/fleet"
+	"github.com/gsoultan/cronos/internal/app/move"
 	"github.com/gsoultan/cronos/internal/app/publish"
 	"github.com/gsoultan/cronos/internal/app/run"
 	"github.com/gsoultan/cronos/internal/app/schedule"
@@ -637,6 +638,15 @@ func factors(records *sqlstore.Store) api.Factors {
 //
 // Nil for a file-backed deployment, which has no accounts anywhere and so
 // nothing to administer.
+// fleetOf is the platform's workers, kept in the records store. Nil without
+// one, and the routes are not registered.
+func fleetOf(records *sqlstore.Store) api.Fleet {
+	if records == nil {
+		return nil
+	}
+	return fleet.New(records)
+}
+
 func platform(records *sqlstore.Store) api.Platform {
 	if records == nil {
 		return nil

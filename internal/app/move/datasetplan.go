@@ -14,7 +14,7 @@ type DatasetPlan struct {
 	Title string `json:"title,omitempty"`
 	// Version is the stored version planned from. Move refuses to replace a
 	// dataset somebody changed since.
-	Version string `json:"version,omitempty"`
+	Version string   `json:"version,omitempty"`
 	Reports []string `json:"reports"`
 	// Query and RowScopes are the dataset's SQL and its row-level security
 	// predicates, translated.

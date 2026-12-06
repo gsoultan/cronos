@@ -40,6 +40,17 @@ const CREDENTIAL_MODES = [
   { value: 'reference', label: 'Name a secret' },
 ]
 
+/**
+ * How a Synology Office spreadsheet is reached: through Synology Drive, which
+ * comes with Office, or through the Spreadsheet API image somebody runs.
+ */
+type SynologyWay = 'drive' | 'api'
+
+const SYNOLOGY_WAYS = [
+  { value: 'drive', label: 'Synology Drive' },
+  { value: 'api', label: 'Spreadsheet API' },
+]
+
 interface Props {
   onDone: () => void
   onCancel: () => void
@@ -83,6 +94,9 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
       ? 'reference' : 'paste')
   const [secretError, setSecretError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
+  /* Not reloaded on an edit: which way is sealed in the secret with the
+     password, which no request returns. Typing a new password chooses again. */
+  const [synologyWay, setSynologyWay] = useState<SynologyWay>('drive')
 
   const { publish, error: publishError, busy } = usePublish()
   const queries = useQueryClient()
@@ -202,7 +216,7 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
       return { name: passwordName(v), value: typedPassword(v) }
     }
     if (spec?.shape === 'synology' && typedPassword(v) !== '') {
-      return { name: sourceSecret(v.slug, 'credentials'), value: synologyCredentials(v) }
+      return { name: sourceSecret(v.slug, 'credentials'), value: synologyCredentials(v, synologyWay) }
     }
     if (keyed(spec) && mode === 'paste' && v.credentialsValue !== '') {
       return { name: sourceSecret(v.slug, 'credentials'), value: v.credentialsValue }
@@ -306,7 +320,7 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
     switch (step) {
       case 0: return kind !== null
       case 1: return connectionComplete(spec, values,
-        !!stored?.userSecret || (spec?.shape === 'synology' && !!stored?.credentials))
+        !!stored?.userSecret || (spec?.shape === 'synology' && !!stored?.credentials), synologyWay)
       /* Not gated on a passing test. A new source cannot be tested until it
          exists, and refusing to advance would make the wizard unfinishable. */
       case 2: return test.status !== 'running'
@@ -597,27 +611,37 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
                     </Field>
                   )}
                 </form.Field>
-                {/* The API address, the account and its password are sealed
-                    together, because the password is sent to that address:
-                    an address an editor could change would be one they could
-                    point at themselves. So on an edit they are all replaced
-                    together, or all kept. */}
-                <form.Field name="synologyApi"
-                  validators={{ onBlur: ({ value }) => (value ? url(value) : stored ? undefined : required('An address')(value)) }}>
-                  {(f) => (
-                    <Field label="Spreadsheet API" error={fieldError(f.state.meta)}
-                      help="Where the synology/spreadsheet-api image listens, on your NAS. DSM 7.2 or later, with Synology Office 3.7 or later.">
-                      <TextInput value={f.state.value} onBlur={f.handleBlur}
-                        data-testid="source-synology-api"
-                        placeholder={stored ? 'Unchanged' : 'http://nas.acme.lan:8791'}
-                        onChange={(e) => f.handleChange(e.currentTarget.value)} />
-                    </Field>
-                  )}
-                </form.Field>
+                {/* Which way, the API address, the account and its password
+                    are sealed together, because the password is sent where
+                    they say: an address an editor could change would be one
+                    they could point at themselves. So on an edit they are all
+                    replaced together, or all kept. */}
+                <Field label="Read through"
+                  help={synologyWay === 'drive'
+                    ? 'Synology Drive comes with Synology Office: nothing else to install. DSM 7, with Synology Drive Server.'
+                    : 'The synology/spreadsheet-api image, if you already run it on your NAS. DSM 7.2 or later, with Synology Office 3.7 or later.'}>
+                  <SegmentedControl size="xs" value={synologyWay} data={SYNOLOGY_WAYS}
+                    data-testid="synology-way" className="justify-self-start"
+                    onChange={(v) => setSynologyWay(v as SynologyWay)} />
+                </Field>
+                {synologyWay === 'api' && (
+                  <form.Field name="synologyApi"
+                    validators={{ onBlur: ({ value }) => (value ? url(value) : stored ? undefined : required('An address')(value)) }}>
+                    {(f) => (
+                      <Field label="Spreadsheet API" error={fieldError(f.state.meta)}
+                        help="Where the image listens, on your NAS.">
+                        <TextInput value={f.state.value} onBlur={f.handleBlur}
+                          data-testid="source-synology-api"
+                          placeholder={stored ? 'Unchanged' : 'http://nas.acme.lan:8791'}
+                          onChange={(e) => f.handleChange(e.currentTarget.value)} />
+                      </Field>
+                    )}
+                  </form.Field>
+                )}
                 <form.Field name="user">
                   {(f) => (
                     <Field label="DSM account"
-                      help="An account that can open the spreadsheet, without two-factor sign-in: the API has no field for a code.">
+                      help="An account that can open the spreadsheet, without two-factor sign-in: there is no field for a code.">
                       <TextInput value={f.state.value} onBlur={f.handleBlur}
                         data-testid="source-user" placeholder={stored ? 'Unchanged' : 'reports'}
                         onChange={(e) => f.handleChange(e.currentTarget.value)} />
@@ -628,8 +652,8 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
                   {(f) => (
                     <Field label="Password" required={!stored}
                       help={stored
-                        ? 'Leave blank to keep the account and address in use. A new one replaces all three.'
-                        : 'Sealed on the server with the account and the API address when you save.'}>
+                        ? 'Leave blank to keep the account and the way in use. A new one replaces them all.'
+                        : 'Sealed on the server with the account, and the API address if any, when you save.'}>
                       <PasswordInput value={f.state.value} onBlur={f.handleBlur}
                         autoComplete="new-password" data-1p-ignore data-lpignore="true"
                         data-testid="source-password" placeholder={stored ? 'Unchanged' : undefined}
@@ -826,13 +850,17 @@ function credentialsHelp(mode: CredentialMode, editing: boolean, storing: boolea
 }
 
 /**
- * What a Synology source's secret holds: the account, its password, and both
- * addresses the password is sent to — the API, and the DSM the link is on.
+ * What a Synology source's secret holds: the account, its password, and the
+ * addresses the password is sent to — the DSM the link is on, and the API when
+ * it is read through one. No api is how the server knows to use Synology Drive.
  */
-function synologyCredentials(v: { uri: string; synologyApi: string; user: string; password: string }): string {
+function synologyCredentials(
+  v: { uri: string; synologyApi: string; user: string; password: string }, way: SynologyWay,
+): string {
   let dsm = ''
   try { dsm = new URL(v.uri).origin } catch { /* the server says what is wrong with it */ }
-  return `username=${v.user};password=${v.password};api=${v.synologyApi.replace(/\/$/, '')};dsm=${dsm}`
+  const api = way === 'api' ? `api=${v.synologyApi.replace(/\/$/, '')};` : ''
+  return `username=${v.user};password=${v.password};${api}dsm=${dsm}`
 }
 
 /** Whether a kind's credentials are pasted whole and stored as one secret. */
@@ -864,14 +892,16 @@ type Values = {
   region: string; storeEndpoint: string; credentials: string; synologyApi: string
 }
 
-function connectionComplete(spec: { shape: string } | null, v: Values, userKept = false): boolean {
+function connectionComplete(
+  spec: { shape: string } | null, v: Values, userKept = false, way: SynologyWay = 'drive',
+): boolean {
   if (!spec) return false
   switch (spec.shape) {
     case 'sql': return !!(v.host && v.database && (v.user || userKept))
     case 'dsn': return !!v.dsn
     case 'object': return !!v.uri
     case 'sheet': return !!v.uri
-    case 'synology': return !!v.uri && (userKept || !!(v.synologyApi && v.user))
+    case 'synology': return !!v.uri && (userKept || (!!v.user && (way === 'drive' || !!v.synologyApi)))
     case 'api': return !!v.endpoint
     case 'file': return !!v.filePath
     default: return false
