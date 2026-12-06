@@ -144,3 +144,22 @@ Each of these is in the code with a comment where it happens, and
 3. Put your application's origin in `CRONOS_ORIGINS`, and the cronos origin in
    your CSP.
 4. Keep `CRONOS_EMBED_KEY` where your other server secrets are.
+
+## In a native app
+
+A Flutter, iOS or Android app has no page of its own to put the element on, so
+cronosd serves one: `/v1/embed/frame`. Open it in a WebView, give the WebView a
+JavaScript channel named `CronosHost`, and wait for `{"type":"ready"}` on it.
+Then hand it the token your backend signed, exactly as for a web page, through
+the bridge rather than the URL:
+
+```js
+cronosFrame.open({ report: 'billing-summary', token, filters: {} })
+cronosFrame.setToken(fresh)      // before the old one expires
+cronosFrame.setFilters({ … })
+```
+
+The channel hears `load`, `error`, `filter` and `height` (the content's height
+in CSS pixels, to size the view by), each as a JSON string. The page comes from
+cronos, so the app needs no `CRONOS_ORIGINS` entry. `scripts/live-frame.sh`
+drives it against a real cronosd.

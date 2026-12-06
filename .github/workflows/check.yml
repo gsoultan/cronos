@@ -496,6 +496,7 @@ jobs:
       - name: live integration
         run: |
           ./scripts/live-embed.sh
+          ./scripts/live-frame.sh
           ./scripts/live-portal.sh
 
       # The two example host applications in integrations/ — plain JavaScript

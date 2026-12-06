@@ -179,7 +179,10 @@ with Vite, Vue, and so on — not a server-rendered framework.
 context: clickjacking, navigation escapes without a strict `sandbox`, storage
 partitioning that breaks auth, and `postMessage` to get wrong. Embedding is a
 custom element in a shadow root, with `@cronos/react` for the one framework
-that needs a wrapper.
+that needs a wrapper. A native app has no page to put the element on, so
+cronosd serves one, `/v1/embed/frame`, for its WebView: the top-level document
+there, refusing to be framed anywhere else (`frame-ancestors 'none'`), and
+given its token through the WebView's bridge, never its URL.
 
 | | `apps/portal` | `packages/embed` (+ `packages/react`) |
 | :--- | :--- | :--- |
