@@ -237,6 +237,16 @@ export function shape(kind: TileKind) {
         </>
       )
 
+    case 'bump':
+      // Three lines changing places from column to column, a dot at each.
+      return ([[1, 2, 3, 1], [2, 1, 1, 3], [3, 3, 2, 2]] as const).map((ranks, i) => (
+        <g key={i}>
+          <polyline points={ranks.map((r, j) => `${18 + j * 28},${r * 18 - 2}`).join(' ')}
+            fill="none" stroke={s(i + 1)} strokeWidth="3" strokeLinejoin="round" />
+          {ranks.map((r, j) => <circle key={j} cx={18 + j * 28} cy={r * 18 - 2} r="4.5" fill={s(i + 1)} />)}
+        </g>
+      ))
+
     case 'diverging':
       // Each row's parts either side of a middle line: orange to the left,
       // blue to the right.

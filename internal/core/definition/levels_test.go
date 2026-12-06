@@ -43,3 +43,15 @@ func TestADivergingChartIsChecked(t *testing.T) {
 		}
 	}
 }
+
+func TestABumpChartNeedsItsSeries(t *testing.T) {
+	b := Block{Kind: ChartBlock, Chart: BumpChart, X: DimensionRef{Field: "month", Grain: "month"},
+		Series: DimensionRef{Field: "rep"}, Y: MeasureRef{Field: "amount"}}
+	if err := b.validateChart("interactive", 0); err != nil {
+		t.Fatalf("a plain bump chart was refused: %v", err)
+	}
+	b.Series = DimensionRef{}
+	if err := b.validateChart("interactive", 0); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "needs series") {
+		t.Errorf("a bump chart of nothing to rank: %v", err)
+	}
+}

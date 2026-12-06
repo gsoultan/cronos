@@ -13,4 +13,7 @@ type Group struct {
 	// repaint the ones that survive.
 	Slot int   `json:"slot"`
 	Bars []Bar `json:"bars"`
+	// Ranks are a bump chart's: where this series stood in each bucket, from
+	// one, the largest.
+	Ranks []int `json:"ranks,omitempty"`
 }

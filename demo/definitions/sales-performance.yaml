@@ -118,6 +118,15 @@ spec:
           series: {field: category}
           y: {field: revenue, aggregate: sum}
 
+        # The league table month by month: who sold most, and who overtook
+        # whom, which eight lines of revenue tangle together.
+        - kind: chart
+          chart: bump
+          title: Account managers ranked by revenue
+          x: {field: ordered_at, grain: month}
+          series: {field: rep}
+          y: {field: revenue, aggregate: sum}
+
         - kind: chart
           chart: bullet
           title: Account managers against quota
@@ -184,6 +193,13 @@ spec:
           x: {field: ordered_at, grain: month}
           series: {field: channel}
           y: {field: revenue, aggregate: sum}
+        - kind: chart
+          chart: bump
+          title: Account managers ranked by revenue
+          x: {field: ordered_at, grain: month}
+          series: {field: rep}
+          y: {field: revenue, aggregate: sum}
+
         - kind: chart
           chart: bullet
           title: Account managers against quota
