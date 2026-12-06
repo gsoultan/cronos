@@ -824,6 +824,26 @@ button.key[aria-pressed='false'] .swatch { background: transparent !important; b
   font-size: 13px;
 }
 .drill-menu[hidden] { display: none }
+/* The rows behind a mark stand in the chart's place, the chart kept hidden
+   under them for the way back. */
+.showing-rows > :not(h3):not(.drill-rows) { display: none }
+.drill-rows { display: grid; gap: 8px }
+.drill-rows h3 { font-size: 13px }
+/* A hundred rows scroll in the chart's room rather than stretching the panel
+   a hundred rows tall beside the chart next to it. */
+.drill-rows .scroll { max-height: 360px; overflow: auto }
+.drill-rows thead th { position: sticky; top: 0; background: var(--cr-surface) }
+.drill-back {
+  justify-self: start;
+  padding: 4px 10px;
+  border: 1px solid var(--cr-line);
+  border-radius: 6px;
+  background: var(--cr-surface);
+  color: var(--cr-ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
 .drill-menu button {
   padding: 6px 10px;
   border: 0;

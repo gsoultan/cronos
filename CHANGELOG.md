@@ -22,6 +22,16 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Preview a report before saving it.** The report editor has a Build / Preview
+switch. Preview shows the unsaved draft as a reader would open it — title,
+filter bar and every block, filterable — or as the PDF its blocks typeset to,
+in the browser's own viewer with a download. Both are read as the signed-in
+author through the dataset's row scope, and nothing is published by looking.
+Behind the PDF is a new endpoint, `POST /v1/preview/document`, with the same
+bar as `POST /v1/preview`: an editor or administrator of the project. Nothing
+to configure; a deployment without Typst gets the on-screen preview and a
+sentence saying PDFs are not typeset here.
+
 ### Reports can be explained
 
 A reader can ask what a report means and get a plain-language answer from a
@@ -41,6 +51,17 @@ none itself. Explanations are organised by 5W1H and advice is a MECE list of
 options, each tied to a figure and labelled as ideas to test. Changing the
 filters starts a new conversation.
 
+**Show the rows behind a chart's mark.** The same click menu offers "Show
+rows". It replaces the chart with the first 100 rows behind that bar, slice or
+cell, sorted by the chart's measure from largest down, with "Back to chart" to
+return. The rows are the dataset's fields that aren't hidden, read under the
+filters the chart was drawn with, the mark's own labels, and the reader's
+row-level security. This works on any chart grouped by a text field or by a
+date at month, quarter or year grain, or a calendar's day, with no filter
+needed. The new routes are `POST /v1/reports/{name}/rows` and `POST
+/v1/embed/reports/{name}/rows`. Both are checked, limited and audited like a
+render (`view: rows`). The embed bundle is now 38.1 KB gzip.
+
 **Variance charts.** `chart: variance` with two `metrics`, a plan and an
 actual, draws each category's gap from its plan as a bar from nothing: right
 over plan, left under it, blue where that is good news and red where it is not,
@@ -57,7 +78,7 @@ portal, the embed, the PDF and the builder. The demo's tickets dataset gains a
 `rating` field, and the customer service report how customers rated each team.
 
 **The embed bundle's budget is 45 KB gzip**, up from 40, to carry the new
-chart types; it is 39.9 KB today. A host that budgeted its page around 40 KB
+chart types; it is 40.5 KB today. A host that budgeted its page around 40 KB
 should allow for the rest.
 
 **Bump charts.** `chart: bump` with an `x`, a `series` and a `y` ranks the

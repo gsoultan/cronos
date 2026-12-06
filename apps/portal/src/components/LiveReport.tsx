@@ -20,8 +20,11 @@ import type { Field } from '../lib/types'
  * renderings of a stat tile would drift, and the one nobody looks at would be
  * the one a customer sees.
  */
-export function LiveReport({ view, applied = [], mapView, filter }: {
+export function LiveReport({ view, applied = [], mapView, filter, rows }: {
   view: ReportView
+  /* How a chart asks for the rows behind a mark a reader clicked, by this
+     page's own route and credentials. */
+  rows?: DrawOptions['rows']
   /* How a map sets one of the report's filters — a region clicked, a view —
      or, with null, lets it go. */
   filter?: DrawOptions['filter']
@@ -87,7 +90,7 @@ export function LiveReport({ view, applied = [], mapView, filter }: {
           className="grid min-w-0 items-stretch gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))]">
           {row.map((b, j) => (
             <Block key={b.title + j} block={b} view={view} applied={applied} mapView={mapView}
-              filter={filter} />
+              filter={filter} rows={rows} />
           ))}
         </div>
       ))}
@@ -133,7 +136,8 @@ export function rowsOf(blocks: ReportBlock[]): ReportBlock[][] {
   return out
 }
 
-function Block({ block, view, applied, mapView, filter }: {
+function Block({ block, view, applied, mapView, filter, rows }: {
+  rows?: DrawOptions['rows']
   block: ReportBlock
   view: ReportView
   applied: string[]
@@ -153,7 +157,7 @@ function Block({ block, view, applied, mapView, filter }: {
     return (
       <div className="flex flex-col">
         <div className="min-h-0 flex-1">
-          <ServerChart block={block} mapView={mapView} filter={filter} />
+          <ServerChart block={block} mapView={mapView} filter={filter} rows={rows} />
         </div>
         <Unaffected block={block} view={view} applied={applied} />
       </div>

@@ -191,7 +191,7 @@ func open(def definition.DataSource, secrets secret.Resolver) (*source, error) {
 	if err != nil {
 		return nil, fmt.Errorf("datasource %q: %w", def.Name, err)
 	}
-	db, err := sql.Open(sqlDriver(def.Driver), dsn)
+	db, err := sql.Open(SQLDriver(def.Driver), dsn)
 	if err != nil {
 		/*
 		   The name and the driver, and not the DSN in either form.
