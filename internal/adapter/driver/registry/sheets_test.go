@@ -15,6 +15,7 @@ import (
 	"github.com/gsoultan/cronos/internal/adapter/driver/registry"
 	"github.com/gsoultan/cronos/internal/adapter/driver/sheet/google"
 	"github.com/gsoultan/cronos/internal/adapter/driver/sheet/google/googletest"
+	"github.com/gsoultan/cronos/internal/adapter/driver/sheet/synology/synologytest"
 	"github.com/gsoultan/cronos/internal/core/definition"
 	"github.com/gsoultan/cronos/internal/core/principal"
 	"github.com/gsoultan/cronos/internal/platform/secret"
@@ -104,5 +105,56 @@ func TestProbingAnUnsharedSheetNamesTheAccount(t *testing.T) {
 	g.Put(sheetID, googletest.Grid(map[string][][]any{"A": {{"x"}}}))
 	if _, err := reg.Probe(context.Background(), "budget"); err != nil {
 		t.Fatalf("probe after sharing = %v", err)
+	}
+}
+
+// A Synology Office spreadsheet, through the registry, ending in its numbers;
+// and the federation signs out of DSM when it closes.
+func TestADatasetReadsASynologyOfficeSheet(t *testing.T) {
+	const officeID = "rLEyyVwkqWABsmKFrn1OiRXogFCTFIAO"
+	s := synologytest.New("reports", "s3cret", "nas.acme.lan:5001")
+	defer s.Close()
+	s.Put(officeID, []string{"Stock"}, map[string][][]any{
+		"Stock": {{"Item", "Qty"}, {"Bolt", 12.0}, {"Nut", 30.0}},
+	})
+	reg, err := registry.New([]definition.DataSource{{
+		Name: "stock", Driver: definition.DriverSynologyOffice,
+		URI:         "https://nas.acme.lan:5001/oo/r/" + officeID,
+		Credentials: "${secret:stock_credentials}",
+	}}, secret.Map{"stock_credentials": "username=reports;password=s3cret;api=" + s.URL +
+		";dsm=https://nas.acme.lan:5001"}, quiet())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ds := definition.Dataset{
+		Name:    "stock",
+		Sources: []definition.SourceRef{{Ref: "stock"}},
+		Query:   "SELECT SUM(qty) AS qty FROM stock.stock",
+		Fields:  []definition.Field{{Name: "qty", Type: "number", Role: definition.Measure}},
+	}
+	ctx := context.Background()
+	engine, err := reg.Engine(ctx, ds)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, _ := engine.Builder.Build(ds, nil, principal.Principal{})
+	rows, err := engine.Executor.Execute(ctx, plan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var qty float64
+	for rows.Next() {
+		_ = rows.Scan(&qty)
+	}
+	rows.Close()
+	if qty != 42 {
+		t.Fatalf("qty = %v", qty)
+	}
+	if _, err := reg.Probe(ctx, "stock"); err != nil {
+		t.Fatalf("probe: %v", err)
+	}
+	reg.Close()
+	if s.Open() != 0 {
+		t.Fatalf("%d DSM sessions left open", s.Open())
 	}
 }

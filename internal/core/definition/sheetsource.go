@@ -75,8 +75,9 @@ validateSheet is what a spreadsheet source must hold to be read.
 
 Endpoint is refused rather than ignored. The credential is sealed, and the
 editor who can change a definition is not necessarily anyone who could read
-the secret; an endpoint they chose is where the access token minted from it
-would be sent. Where Google lives is the operator's setting, not a definition's.
+the secret; an endpoint they chose is where the token minted from it, or the
+password itself, would be sent. Where Google lives is the operator's setting,
+and where a NAS lives is sealed with the password that signs in to it.
 */
 func (d DataSource) validateSheet() error {
 	switch {
@@ -89,20 +90,41 @@ func (d DataSource) validateSheet() error {
 		return fmt.Errorf("%w: source %q refreshes every %s, and the least is %s",
 			ErrInvalid, d.Name, d.Refresh, MinRefresh)
 	case d.Credentials == "":
-		return fmt.Errorf("%w: source %q has no credentials — a Google service account key",
-			ErrInvalid, d.Name)
+		return fmt.Errorf("%w: source %q has no credentials", ErrInvalid, d.Name)
 	}
 	if !unresolved(d.URI) {
-		if _, err := d.SpreadsheetID(); err != nil {
+		if err := d.sheetID(); err != nil {
 			return err
 		}
 	}
 	if !unresolved(d.Credentials) {
-		if _, err := ParseServiceAccount(d.Credentials); err != nil {
+		if err := d.sheetAccount(); err != nil {
 			return fmt.Errorf("source %q: %w", d.Name, err)
 		}
 	}
 	return d.validateLimits()
+}
+
+// sheetID checks the uri names a spreadsheet the way this driver addresses one.
+func (d DataSource) sheetID() error {
+	var err error
+	if d.Driver == DriverSynologyOffice {
+		_, err = d.OfficeID()
+	} else {
+		_, err = d.SpreadsheetID()
+	}
+	return err
+}
+
+// sheetAccount checks the credentials are the account this driver signs in as.
+func (d DataSource) sheetAccount() error {
+	var err error
+	if d.Driver == DriverSynologyOffice {
+		_, err = ParseSynologyAccount(d.Credentials)
+	} else {
+		_, err = ParseServiceAccount(d.Credentials)
+	}
+	return err
 }
 
 // ServiceAccount is the part of a Google service account key a read needs.
