@@ -34,6 +34,10 @@ Baseline is what each statement had already run in the hour the fix was
 made, by workload.StatementID, so that hour's earlier runs are taken out of
 the measurement after it: the store keeps hours, and a fix made at ten past
 is not ten past's to judge. It is kept and never sent.
+
+Known is, for a summary, every statement its reports had run before it was
+made: a report pointed at the summary runs new statements, and those are what
+After measures. Kept and never sent, like Baseline.
 */
 type Applied struct {
 	Org      string                     `json:"-"`
@@ -52,6 +56,7 @@ type Applied struct {
 	Before   Saving                     `json:"before"`
 	After    *Measure                   `json:"after,omitempty"`
 	Baseline map[string]workload.Rollup `json:"baseline,omitempty"`
+	Known    []string                   `json:"known,omitempty"`
 }
 
 // Measure is how the fix's statements have run since it was made.
@@ -98,16 +103,13 @@ func (a *Applied) Measured(rollups []workload.Rollup) {
 			a.Before.add(s.Saving)
 		}
 	}
-	mine := map[string]bool{}
-	for _, id := range a.Statements() {
-		mine[id] = true
-	}
+	mine := a.measures()
 	since := a.At.Truncate(time.Hour)
 	var total workload.Rollup
 	per := map[string]*workload.Rollup{}
 	for _, r := range rollups {
 		id := workload.StatementID(r.Project, r.Source, r.Fingerprint)
-		if !mine[id] || r.Hour.Before(since) {
+		if !mine(id, r) || r.Hour.Before(since) {
 			continue
 		}
 		if per[id] == nil {

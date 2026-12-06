@@ -15,7 +15,7 @@ import (
 // rule finds what is wrong with one statement.
 type rule func(subject) []Recommendation
 
-var rules = []rule{indexRule, clickhouseRule, wrappedRule, implicitRule, statsRule, partitionRule, limitsRule}
+var rules = []rule{indexRule, clickhouseRule, wrappedRule, implicitRule, statsRule, partitionRule, limitsRule, summaryRule}
 
 /*
 Audit runs every rule over every statement in the window and merges what they

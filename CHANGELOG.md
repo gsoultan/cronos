@@ -62,6 +62,21 @@ configured for Ask AI, a recommendation's Evidence tab offers "Explain in
 plain words", written from its checks; the model is never sent the fix's SQL,
 the queries or a project's name. **Upgrading:** nothing to do.
 
+**The Performance page recommends a summary for reports read often.** When
+readers open a report often, wait on it (a p95 of 250 ms or more), and each
+run sums one large table down to a few rows, Cronos offers a summary of that
+table grouped by what the report filters and groups by: a materialized view on
+Postgres, a rebuilt table on MySQL, an indexed view on SQL Server, and a
+summing table fed by a materialized view on ClickHouse. It is a script to
+review, never run by Cronos, with how each measure reads the summary after.
+Where the database refreshes the summary only on request, it is offered only
+for a table written rarely: Postgres's count of rows changed since the last
+analyze, or MySQL's last write time, has to say so. Once the report reads the
+summary, "I applied it" measures the report's new queries as the after. Each
+offer also says when a longer `live` interval on the report would do instead.
+**Upgrading:** nothing to do; plan reading now also reads
+`pg_stat_all_tables.n_mod_since_analyze` and `information_schema.TABLES.UPDATE_TIME`.
+
 **The Performance page finds schedules that start together on one
 database.** When three or more schedules, or two that run a while, start in
 the same minute on the same physical database, across any of the

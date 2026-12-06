@@ -27,4 +27,9 @@ type Table struct {
 	// Analyzed is when statistics were last gathered, where the database
 	// keeps that.
 	Analyzed *time.Time `json:"analyzed,omitempty"`
+	// Changed is how many rows were written since Analyzed, where the
+	// database counts that (Postgres), for how fast the table changes.
+	Changed *int64 `json:"changed,omitempty"`
+	// Written is when rows were last written, where the database says (MySQL).
+	Written *time.Time `json:"written,omitempty"`
 }
