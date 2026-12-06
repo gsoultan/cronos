@@ -593,3 +593,41 @@ INSERT INTO initiative_phases VALUES
   -- Milestones: a day, not a stretch of days, so drawn as a point on it.
   ('Board strategy day',      'Leadership', 'Planned',  'Review',   '2026-12-09', '2026-12-09'),
   ('Half-year results',       'Finance',    'Done',     'Publish',  '2026-07-23', '2026-07-23');
+
+-- Trailhead Club: who joined the loyalty programme in each month, and every
+-- month after that each member still bought something. Later intakes stay a
+-- little longer, which is what the onboarding changes were for.
+CREATE TABLE club_months (member INTEGER, joined TEXT, active TEXT, months_in INTEGER);
+
+INSERT INTO club_months
+WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1500),
+u AS (
+  SELECT i,
+    abs(sin(i * 3.7191 + 0.31)) * 43758.5453 AS a,
+    abs(sin(i * 9.1375 + 2.17)) * 24634.6345 AS b
+  FROM n
+),
+m AS (
+  SELECT i,
+    -- More join as the year goes on, as the shop grows.
+    CAST(floor(12 * pow(a - floor(a), 0.8)) AS INTEGER) AS cohort,
+    b - floor(b) AS r
+  FROM u
+),
+s AS (
+  -- Months a member keeps buying: each month they stay with a chance that
+  -- rises from 0.62 for the first intake to about 0.78 for the last.
+  SELECT i, cohort,
+    CAST(floor(ln(1 - r * 0.999) / ln(0.62 + cohort * 0.015)) AS INTEGER) AS stays
+  FROM m
+),
+a(i, cohort, stays, k) AS (
+  SELECT i, cohort, stays, 0 FROM s
+  UNION ALL
+  SELECT i, cohort, stays, k + 1 FROM a WHERE k < stays AND cohort + k + 1 < 12
+)
+SELECT i,
+  date('2025-11-01', '+' || cohort || ' months'),
+  date('2025-11-01', '+' || (cohort + k) || ' months'),
+  k
+FROM a;

@@ -249,6 +249,14 @@ export function shape(kind: TileKind) {
         </>
       )
 
+    case 'cohort':
+      // A triangle of cells, each row one shorter than the one above and
+      // fading left to right, as an intake thins out.
+      return [4, 3, 2, 1].map((len, i) => Array.from({ length: len }, (_, j) => (
+        <rect key={`${i}-${j}`} x={10 + j * 26} y={6 + i * 15} width="24" height="13" rx="2"
+          fill={s(1)} opacity={1 - j * 0.22} />
+      )))
+
     case 'bump':
       // Three lines changing places from column to column, a dot at each.
       return ([[1, 2, 3, 1], [2, 1, 1, 3], [3, 3, 2, 2]] as const).map((ranks, i) => (

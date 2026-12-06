@@ -138,6 +138,19 @@ spec:
           series: {field: rep}
           y: {field: revenue, aggregate: sum}
 
+        # Of each month's new club members, how many were still buying one,
+        # two, three months on: the newest intakes first, each row as long as
+        # that intake has lived.
+        - kind: chart
+          chart: cohort
+          dataset: club
+          title: Club members still buying, by the month they joined
+          x: {field: joined, grain: month}
+          series: {field: months_in}
+          y: {field: member, aggregate: count}
+          sort:
+            - {field: joined, dir: desc}
+
         - kind: chart
           chart: bullet
           title: Account managers against quota
@@ -219,6 +232,16 @@ spec:
           x: {field: ordered_at, grain: month}
           series: {field: rep}
           y: {field: revenue, aggregate: sum}
+
+        - kind: chart
+          chart: cohort
+          dataset: club
+          title: Club members still buying, by the month they joined
+          x: {field: joined, grain: month}
+          series: {field: months_in}
+          y: {field: member, aggregate: count}
+          sort:
+            - {field: joined, dir: desc}
 
         - kind: chart
           chart: bullet

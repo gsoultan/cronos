@@ -88,6 +88,11 @@ const (
 	// beyond them: a process chart's one question, whether this month is
 	// noise or a signal worth asking about.
 	ControlChart ChartType = "control"
+	// CohortChart draws each cohort of x — the month a customer joined —
+	// as a row, and each period of series since — months in — as a column,
+	// each cell the cohort's measure then as a share of its first period:
+	// a retention triangle, how many of each intake are still here.
+	CohortChart ChartType = "cohort"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -97,7 +102,7 @@ var chartTypes = []ChartType{
 	ComboChart, FunnelChart, WaterfallChart, HeatmapChart, GaugeChart, TreemapChart,
 	RadarChart, BulletChart, HistogramChart, BoxplotChart, SankeyChart, SunburstChart,
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
-	DivergingChart, BumpChart, ControlChart,
+	DivergingChart, BumpChart, ControlChart, CohortChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -116,7 +121,7 @@ func (c ChartType) Categorical() bool {
 	switch c {
 	case BarChart, ColumnChart, LineChart, AreaChart, PieChart, DonutChart,
 		WaterfallChart, TreemapChart, HeatmapChart, RadarChart, SankeyChart, SunburstChart,
-		CalendarChart, ParetoChart, DivergingChart, BumpChart, ControlChart:
+		CalendarChart, ParetoChart, DivergingChart, BumpChart, ControlChart, CohortChart:
 		return true
 	}
 	return false
@@ -149,7 +154,7 @@ func (c ChartType) Gridded() bool { return c == HeatmapChart }
 // a chart of this type without one is refused rather than drawn as half of it.
 func (c ChartType) Paired() bool {
 	return c == HeatmapChart || c == SankeyChart || c == SunburstChart || c == DivergingChart ||
-		c == BumpChart
+		c == BumpChart || c == CohortChart
 }
 
 // Folded reports whether the chart reads one number for the whole set, with no
@@ -218,7 +223,7 @@ func (c ChartType) MultiSeries() bool {
 	// optional, as it is for where a sankey's flows go and which ring a
 	// sunburst's parts sit in. A treemap nests with it: the outer rectangles
 	// are the series and the inner ones are x.
-	case HeatmapChart, TreemapChart, SankeyChart, SunburstChart, DivergingChart, BumpChart:
+	case HeatmapChart, TreemapChart, SankeyChart, SunburstChart, DivergingChart, BumpChart, CohortChart:
 		return true
 	// A map colours its points by category, on the layers that have not
 	// already given colour to the value — which Block.validateMapSeries

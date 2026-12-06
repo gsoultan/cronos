@@ -491,6 +491,7 @@ function seriesHelp(kind: Tile['kind']): string {
   if (kind === 'sunburst') return 'The inner ring: one segment per value, its parts around it.'
   if (kind === 'treemap') return 'Groups the rectangles, drawing one box per value.'
   if (kind === 'bump') return 'The series ranked against each other in each period: one line each.'
+  if (kind === 'cohort') return 'How long since each cohort started, as a number: months in, 0 first. One column each.'
   if (kind === 'diverging') return 'The levels each row is split into: the first half left of the middle, the rest right.'
   if (kind === 'timeline') return 'Colours each bar by its value: a status, a team.'
   return 'Draws one series per value of this field.'
@@ -631,6 +632,7 @@ function pairedLabel(kind: Tile['kind']): string | undefined {
   if (kind === 'sunburst') return 'Inner ring'
   if (kind === 'diverging') return 'Answers'
   if (kind === 'bump') return 'Ranked'
+  if (kind === 'cohort') return 'Periods since'
   return undefined
 }
 

@@ -96,6 +96,8 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 		var y Axis
 		out.Steps, y, err = readWaterfall(blk, rows)
 		out.YAxis = &y
+	case blk.Chart == definition.CohortChart:
+		err = out.readCohort(blk, rows)
 	case blk.Chart.Gridded():
 		err = out.readGrid(blk, rows)
 	case blk.Chart == definition.TreemapChart:

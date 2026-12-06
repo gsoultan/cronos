@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
 // SPDX-License-Identifier: BUSL-1.1
 //
-// Tests for sigma.go.
+// Tests for sigma.go, and for the cohort chart's required periods.
 
 package definition
 
@@ -42,5 +42,17 @@ func TestAControlChartIsChecked(t *testing.T) {
 		if !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), c.says) {
 			t.Errorf("%s: %v, want it to say %q", c.name, err, c.says)
 		}
+	}
+}
+
+func TestACohortChartNeedsItsPeriods(t *testing.T) {
+	b := Block{Kind: ChartBlock, Chart: CohortChart, X: DimensionRef{Field: "joined", Grain: "month"},
+		Series: DimensionRef{Field: "months_in"}, Y: MeasureRef{Field: "member", Aggregate: "count"}}
+	if err := b.validateChart("interactive", 0); err != nil {
+		t.Fatalf("a plain cohort chart was refused: %v", err)
+	}
+	b.Series = DimensionRef{}
+	if err := b.validateChart("interactive", 0); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "needs series") {
+		t.Errorf("a cohort chart with no periods: %v", err)
 	}
 }
