@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
 // SPDX-License-Identifier: BUSL-1.1
+//
+// Tests that a recommendation is explained from its checks, never its SQL or projects.
 
 package explain_test
 

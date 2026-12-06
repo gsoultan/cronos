@@ -1,5 +1,7 @@
 // Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
 // SPDX-License-Identifier: BUSL-1.1
+//
+// Tests a report's speed: its blocks, its opens, and what a fix takes off.
 
 package advice_test
 
