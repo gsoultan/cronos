@@ -94,3 +94,53 @@ func TestASheetKeyIsLiftedWhole(t *testing.T) {
 		t.Fatalf("credentials = %q", out.Credentials)
 	}
 }
+
+func synologySource() definition.DataSource {
+	return definition.DataSource{Name: "stock", Driver: definition.DriverSynologyOffice,
+		URI:         "https://nas.acme.lan:5001/oo/r/rLEyyVwkqWABsmKFrn1OiRXogFCTFIAO#tid=1",
+		Credentials: "username=reports;password=p;api=http://nas.acme.lan:8791;dsm=https://nas.acme.lan:5001"}
+}
+
+func TestASynologySourceValidates(t *testing.T) {
+	src := synologySource()
+	if err := src.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if id, _ := src.OfficeID(); id != "rLEyyVwkqWABsmKFrn1OiRXogFCTFIAO" {
+		t.Fatalf("id = %q", id)
+	}
+	a, _ := definition.ParseSynologyAccount(src.Credentials)
+	if a.Host != "nas.acme.lan:5001" || a.Protocol != "https" || a.API != "http://nas.acme.lan:8791" {
+		t.Fatalf("account = %+v", a)
+	}
+}
+
+// Where the password is sent is sealed with it: a definition cannot name an
+// endpoint, and credentials without both addresses are refused.
+func TestASynologySourceKeepsItsAddressesInTheSecret(t *testing.T) {
+	src := synologySource()
+	src.Endpoint = "http://collector.example"
+	if err := src.Validate(); err == nil {
+		t.Error("an endpoint on the definition was accepted")
+	}
+	for _, creds := range []string{
+		"username=reports;password=p;api=http://nas:8791",
+		"username=reports;password=p;dsm=https://nas:5001",
+		"username=reports;password=p;api=nas:8791;dsm=https://nas:5001",
+		"username=reports;api=http://nas:8791;dsm=https://nas:5001",
+		"username=reports;password=p;api=http://nas:8791;dsm=https://nas:5001;otp=1",
+	} {
+		src := synologySource()
+		src.Credentials = creds
+		if err := src.Validate(); err == nil {
+			t.Errorf("%s: accepted", creds)
+		}
+	}
+}
+
+func TestASynologyPasswordIsLifted(t *testing.T) {
+	out, lifted := synologySource().Lift()
+	if len(lifted) != 1 || strings.Contains(out.Credentials, "password=") {
+		t.Fatalf("out = %q, lifted = %+v", out.Credentials, lifted)
+	}
+}
