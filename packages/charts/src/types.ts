@@ -126,6 +126,18 @@ export interface Box {
   said: [string, string, string, string, string]
 }
 
+/** One period of a candlestick chart; `said` is open, high, low and close,
+ *  formatted, and `up` whether it closed at or above where it opened. */
+export interface Candle {
+  label: string
+  open: number
+  high: number
+  low: number
+  close: number
+  said: [string, string, string, string]
+  up: boolean
+}
+
 /** A sankey, laid out by the server in fractions of the box: nodes down the
  *  left (side 0) and the right (side 1), and a band from source to target. */
 /** One day of a calendar: its date as ISO 8601, what it measured, and which
@@ -707,6 +719,8 @@ export interface ChartBlock {
   variances?: Variance[]
   /** A scatter's or a bubble chart's two-by-two, read against its axes. */
   quadrants?: Quadrants
+  /** A candlestick chart's periods, read against `yAxis`. */
+  candles?: Candle[]
   /** A tree chart's boxes. */
   tree?: Tree
   /** A waffle's categories. */

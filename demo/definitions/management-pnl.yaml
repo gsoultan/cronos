@@ -73,6 +73,19 @@ spec:
           y: {field: revenue, aggregate: sum}
           forecast: 3
 
+        # What the mill charged for merino each month: where it opened and
+        # closed, and how far it moved between — the cost behind the margin.
+        - kind: chart
+          chart: candlestick
+          dataset: merino
+          title: What merino cost a kilo, month by month
+          x: {field: month, grain: month}
+          metrics:
+            - {field: open}
+            - {field: high}
+            - {field: low}
+            - {field: close}
+
         # Each line of the P&L against its budget, in the order the P&L
         # reads: what came in over and under, and whether that helped.
         - kind: chart
@@ -187,6 +200,16 @@ spec:
           x: {field: period, grain: month}
           y: {field: revenue, aggregate: sum}
           forecast: 3
+        - kind: chart
+          chart: candlestick
+          dataset: merino
+          title: What merino cost a kilo, month by month
+          x: {field: month, grain: month}
+          metrics:
+            - {field: open}
+            - {field: high}
+            - {field: low}
+            - {field: close}
         - kind: chart
           chart: bullet
           title: Department spend against budget

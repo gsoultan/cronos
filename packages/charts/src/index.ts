@@ -5,6 +5,7 @@ import { radarBlock } from './blocks/radar'
 import { bulletBlock } from './blocks/bullet'
 import { histogramBlock } from './blocks/histogram'
 import { boxplotBlock } from './blocks/boxplot'
+import { candleBlock } from './blocks/candle'
 import { sankeyBlock } from './blocks/sankey'
 import { sunburstBlock } from './blocks/sunburst'
 import { calendarBlock } from './blocks/calendar'
@@ -121,6 +122,8 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return bulletBlock(b)
     case 'histogram':
       return histogramBlock(b)
+    case 'candlestick':
+      return candleBlock(b)
     case 'boxplot':
       return boxplotBlock(b)
     case 'sankey':
@@ -156,7 +159,7 @@ export { unaffectedNote } from './coverage'
 export { el, fill } from './dom'
 export { css, documentCss, LAYER } from './styles'
 export type {
-  Arc, Axis, Bar, Bin, Block, Bounds, Box, Bullet, Cell, Day, Sankey, SankeyLink, SankeyNode, Cells, ChartBlock, Coverage, Credit, Delta, DrawOptions, Goal,
+  Arc, Axis, Bar, Bin, Block, Bounds, Box, Bullet, Candle, Cell, Day, Sankey, SankeyLink, SankeyNode, Cells, ChartBlock, Coverage, Credit, Delta, DrawOptions, Goal,
   ChartPick, FilterDef, FilterValues, FrameMark, Frames, Gauge, GeoMap, Group, LegendStop, MapArea, MapDetail, MapKey, MapPick,
   MapViewAsk, MapViewer, Marker, Point, Rect, RefLine, ReportPayload, Shape, Span, Stage, StatBlock, Variance, Divergence, DivPart, Level, Quadrants, Step, TableBlock, TableColumn,
   TextBlock, Tick, Tiles, Track,
