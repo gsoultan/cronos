@@ -41,6 +41,17 @@ none itself. Explanations are organised by 5W1H and advice is a MECE list of
 options, each tied to a figure and labelled as ideas to test. Changing the
 filters starts a new conversation.
 
+**Show the rows behind a chart's mark.** The same click menu offers "Show
+rows". It replaces the chart with the first 100 rows behind that bar, slice or
+cell, sorted by the chart's measure from largest down, with "Back to chart" to
+return. The rows are the dataset's fields that aren't hidden, read under the
+filters the chart was drawn with, the mark's own labels, and the reader's
+row-level security. This works on any chart grouped by a text field or by a
+date at month, quarter or year grain, or a calendar's day, with no filter
+needed. The new routes are `POST /v1/reports/{name}/rows` and `POST
+/v1/embed/reports/{name}/rows`. Both are checked, limited and audited like a
+render (`view: rows`). The embed bundle is now 38.1 KB gzip.
+
 **Click a chart to filter the report.** In a browser, a click (or Enter) on
 a bar, slice, point, cell or band opens a small menu: "Filter to Mar 2026",
 "Filter to Europe". Picking one sets the report filter bound to that field, so
