@@ -29,6 +29,13 @@ asks again a minute before it expires, so you no longer write a renewal hook.
 `token` still works as before. `useEmbedToken` is exported for anything else
 that needs the same.
 
+**Cronos reports in Flutter apps.** `packages/flutter` is a Dart package,
+`cronos_flutter`, with one widget, `CronosReport`. It shows a report through
+`/v1/embed/frame` in a WebView. The app's backend signs embed tokens as it
+does for a web page, and the widget renews them before they expire. It also
+supports filters, drill-down events, and loading and error states. See
+`packages/flutter/README.md`.
+
 **A page for a native app's WebView.** cronosd serves `/v1/embed/frame`, a
 page holding one `<cronos-report>`, for apps with no web page to put the
 element on — the coming Flutter package uses it, and an iOS or Android app can

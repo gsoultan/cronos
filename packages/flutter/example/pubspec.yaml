@@ -1,0 +1,12 @@
+name: cronos_flutter_example
+description: A Flutter app showing a cronos report.
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cronos_flutter:
+    path: ../
