@@ -11,6 +11,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gsoultan/cronos/internal/adapter/driver/registry"
 	"github.com/gsoultan/cronos/internal/adapter/driver/sheet/google"
@@ -167,5 +168,64 @@ func TestADatasetReadsASynologyOfficeSheet(t *testing.T) {
 				t.Fatalf("%d DSM sessions left open", s.Open())
 			}
 		})
+	}
+}
+
+/*
+An edit reaches a report nobody ran: the sweep reads the sheet again on its
+refresh, in the background, so the next query — even on an engine taken
+before the edit — sees it without itself waiting on Google.
+*/
+func TestTheSweepKeepsASheetCurrentBetweenReports(t *testing.T) {
+	g := googletest.New()
+	defer g.Close()
+	g.Put(sheetID, googletest.Grid(map[string][][]any{"Orders": {{"Amount"}, {10.0}}}))
+	reg, err := registry.New([]definition.DataSource{{
+		Name: "budget", Driver: definition.DriverGoogleSheets,
+		URI:         "https://docs.google.com/spreadsheets/d/" + sheetID + "/edit",
+		Credentials: "${secret:budget_credentials}",
+		// Below the floor a definition may ask for, which only a test can.
+		Refresh: definition.Duration(50 * time.Millisecond),
+	}}, secret.Map{"budget_credentials": g.Key}, quiet())
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg.UseGoogle(google.Options{API: g.URL})
+	registry.SweepEvery(reg, 20*time.Millisecond)
+	defer reg.Close()
+
+	ds := definition.Dataset{
+		Name: "orders", Sources: []definition.SourceRef{{Ref: "budget"}},
+		Query:  "SELECT SUM(amount) AS total FROM budget.orders",
+		Fields: []definition.Field{{Name: "total", Type: "number", Role: definition.Measure}},
+	}
+	ctx := context.Background()
+	engine, err := reg.Engine(ctx, ds)
+	if err != nil {
+		t.Fatal(err)
+	}
+	total := func() float64 {
+		plan, _ := engine.Builder.Build(ds, nil, principal.Principal{})
+		rows, err := engine.Executor.Execute(ctx, plan)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		var v float64
+		for rows.Next() {
+			_ = rows.Scan(&v)
+		}
+		return v
+	}
+	if v := total(); v != 10 {
+		t.Fatalf("total = %v", v)
+	}
+	g.Put(sheetID, googletest.Grid(map[string][][]any{"Orders": {{"Amount"}, {10.0}, {32.0}}}))
+	deadline := time.Now().Add(3 * time.Second)
+	for total() != 42 {
+		if time.Now().After(deadline) {
+			t.Fatalf("the edit never arrived: total = %v", total())
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }
