@@ -377,6 +377,32 @@ func (r *Registry) DB(name string) (*sql.DB, bool) {
 	return s.db, true
 }
 
+/*
+Change runs one statement on a source whose definition allows schema
+changes, and refuses any other. The one path besides the development seed
+that writes to a database Cronos reads, and the reason SchemaChanges exists:
+the definition says so, not a flag on this call.
+*/
+func (r *Registry) Change(ctx context.Context, name, statement string) error {
+	if !r.MayChange(name) {
+		return fmt.Errorf("%s does not allow schema changes", name)
+	}
+	db, ok := r.DB(name)
+	if !ok {
+		return fmt.Errorf("%s is not connected", name)
+	}
+	_, err := db.ExecContext(ctx, statement)
+	return r.redacted(name, err)
+}
+
+// MayChange says the source's definition allows schema changes.
+func (r *Registry) MayChange(name string) bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	s, ok := r.sources[name]
+	return ok && s.def.SchemaChanges && s.db != nil
+}
+
 // Only returns the name of the single connectable source, when there is one.
 //
 // So a development seed does not have to be told which of one databases to

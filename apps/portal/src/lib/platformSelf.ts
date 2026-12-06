@@ -1,4 +1,5 @@
-import { platformAdmins, profile } from './api'
+import { profile } from './api'
+import { platformAdmins } from './platform'
 
 /**
  * The signed-in account's id if it administers the platform, and null if not.

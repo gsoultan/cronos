@@ -28,7 +28,7 @@ import { lit, orgNav, projectNav, type NavEntry } from '../lib/navigation'
 export function NavRail({ collapsed }: { collapsed: boolean }) {
   const { org, project } = useWorkspace()
   const groups: { label: string; aria: string; items: NavEntry[] }[] = [
-    { label: project.name, aria: 'Project', items: projectNav(effectiveRole(org, project)) },
+    { label: project.name, aria: 'Project', items: projectNav(effectiveRole(org, project), org.role) },
     { label: org.name, aria: 'Organization', items: orgNav(org.role) },
   ].filter((g) => g.items.length > 0)
 

@@ -70,6 +70,16 @@ spec:
     maxRows: 1000000
 ```
 
+`schemaChanges: true` lets Cronos run a fix from the Performance page on this
+database: an index built online (`CONCURRENTLY`, `ALGORITHM=INPLACE, LOCK=NONE`,
+`ONLINE = ON`, or a ClickHouse skip index or projection) or statistics gathered
+again. It is off unless set, a fix runs only when an organization
+administrator presses Apply, never a partition script, and every one is written
+to the audit log with its SQL. The DSN's login still decides what it can do, so
+a read-only login stays read-only and the fix fails with the database's own
+reason. Without it, the page offers the SQL to copy and an "I applied it"
+button, and measures the queries after either way.
+
 `driver` is one of `postgres`, `mysql`, `sqlserver`, `clickhouse`, `sqlite`,
 `duckdb`, `object-store`, `google-sheets` or `synology-office`. `mssql` is accepted as another name for `sqlserver`,
 and `pgx` for `postgres`.

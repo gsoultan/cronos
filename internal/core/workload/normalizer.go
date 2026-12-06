@@ -24,6 +24,11 @@ func (n *normalizer) run() {
 		case c == '\'':
 			n.skipQuoted('\'')
 			n.emit("?")
+		case strings.IndexByte("NnEeXxBb", c) >= 0 && n.peek(1) == '\'' && !n.inWord():
+			// N'…', E'…', X'…' and B'…' are strings and bytes with a prefix.
+			n.i++
+			n.skipQuoted('\'')
+			n.emit("?")
 		case c == '"' || c == '`':
 			n.copyQuoted(c)
 		case c == '-' && n.peek(1) == '-':

@@ -54,6 +54,90 @@ project admin reads their own project's. Everyone else gets a 404, including
 a platform administrator who isn't a member. Recording needs a database store.
 A deployment reading definitions from a directory records nothing.
 
+**The portal has a Performance page.** Organization owners and administrators
+find it in the menu at `/org/performance`; a project administrator sees the
+same page narrowed to their project. Recommendations are grouped by the
+physical database each change is made on, named by driver, host and database
+and never by its credentials. Projects whose sources read one database share
+one recommendation, whose saving is all of theirs, so an index two projects
+need is one decision rather than two. A project administrator sees only their
+own project's part of such a fix and a count of the other projects it helps,
+never their names, reports or statements. Each fix opens to its evidence (the
+plan, with the full scan marked, and every check behind it), the SQL to run
+with a copy button, and the queries it speeds up. `GET
+/v1/org/performance/recommendations` gains `database`, `projects` and
+`otherProjects`. A source whose DSN is a `${secret}` reference is not located
+and stands as a database of its own. Members, editors, viewers and platform
+administrators who are not organization administrators are not offered the
+page, and the server refuses them as before.
+
+**A report shows how long it takes to open, and why.** For a project's
+administrators and the organization's, a report has a Speed panel: each
+block's p95 over the last week, from the opens people waited for and not the
+schedule's, laid end to end because blocks run one after another, with the
+block a recommendation would help marked with it. A report that takes three
+seconds or more shows a hint above it: what its fixes would bring it to, or,
+where none would help much, the block the time goes to. Where a model is
+configured for Ask AI, a recommendation's Evidence tab offers "Explain in
+plain words", written from its checks; the model is never sent the fix's SQL,
+the queries or a project's name. **Upgrading:** nothing to do.
+
+**The Performance page finds schedules that start together on one
+database.** When three or more schedules, or two that run a while, start in
+the same minute on the same physical database, across any of the
+organization's projects, Cronos recommends new times: the first keeps its own,
+and each next one starts once the one before is expected to be done, from how
+long its reports' queries took when it last ran. A project administrator sees
+only their own project's schedules, and the rest as a count. Schedules that
+never ran are not counted. **Upgrading:** nothing to do.
+
+**A recommended fix can be made from the Performance page, and measured
+after.** An organization owner or administrator can have Cronos run a fix's SQL
+on the database, from the fix's drawer, once the data source says
+`schemaChanges: true`; without it, and for every project administrator, the
+drawer offers "I applied it" for a fix run by hand. Each attempt is in the audit
+log as `performance.fix.apply`, with its SQL and the database, refused ones too.
+A fix just made is not recommended again; the next run of each query it was for
+has its plan read again, and "Fixes made" shows each one's p95 before and after,
+from the runs since. The `default` source and federated sources never take
+schema changes. **Upgrading:** nothing to do; no source allows Cronos to change
+it until its definition says so.
+
+**Cronos recommends what to change to make reports faster.**
+`GET /v1/org/performance/recommendations?days=7&project=` audits every
+statement in the window against its latest plan and returns what to change,
+costliest first. Each recommendation lists the checks behind it, including
+the ones that ruled other causes out, gives the statement to run in the
+database's own dialect, and estimates the time it saves each week. The rules
+cover:
+- an index for a full scan of a large table on a selective filter, built
+  online: `CONCURRENTLY` on Postgres, `ALGORITHM=INPLACE, LOCK=NONE` on MySQL,
+  `ONLINE = ON` with SQL Server's own included columns
+- a ClickHouse skip index for a filter outside the sort key, then a
+  projection when the skip index turns out to skip nothing
+- a column wrapped in a function, and SQL Server's implicit conversions
+- old or wrong statistics
+- partitioning a large table read by date range, and partitioned tables that
+  queries never prune
+- too many ClickHouse parts
+- queries that time out or hit the row cap
+Partition changes come as a reviewed migration script and are never applied in
+one go. Only the people who read the query list can read recommendations.
+
+**Cronos reads how the database ran a slow report query.** When a query
+takes longer than `CRONOS_EXPLAIN_SLOW` (half a second unless set), Cronos asks
+its database for the plan of the same compiled statement, without running it:
+`EXPLAIN (FORMAT JSON)` on Postgres, `EXPLAIN FORMAT=JSON` on MySQL,
+`SHOWPLAN_XML` on SQL Server, `EXPLAIN json = 1, indexes = 1` on ClickHouse and
+`EXPLAIN QUERY PLAN` on SQLite. It also reads the table's size, keys,
+partitions, indexes and column types. Each statement is read at most once in
+six hours per source, on one connection at a time. The plan is kept with every
+value taken out, in a new table `cronos_query_plans` (migration 18), for 32
+days. The same people who read the query list read it at
+`GET /v1/org/performance/plans/{fingerprint}?project=&source=`. Set
+`CRONOS_EXPLAIN_SLOW=off` to stop Cronos sending these statements. Federated
+(DuckDB) datasets are not inspected.
+
 **React: let the component fetch and renew the token.** `@cronos/react`'s
 `CronosReport` takes `tokenProvider`, a function that asks your backend for
 `{ token, expiresAt }`. The component opens the report with the token and

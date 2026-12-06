@@ -229,6 +229,7 @@ And what should be:
 | `CRONOS_PORTAL_URL` | Where the portal is served, for links in email. Without it, invitations are not offered — there would be nothing to put in the link. |
 | `CRONOS_SCHEDULER=1` | Arms schedules. Off by default. Safe to set on every replica — see Running several. |
 | `CRONOS_SCHEDULER_TICK` | e.g. `10s`. How often armed schedules are checked; a minute by default, which is cron's own resolution. Lower it if "06:00" has to mean 06:00 rather than some time in the minute after. |
+| `CRONOS_EXPLAIN_SLOW` | e.g. `2s`. How long a report's query takes before Cronos reads its plan from the database for the performance pages; `500ms` by default. Reading a plan never runs the query, and each statement is read at most every six hours. `off` sends no plan statements at all. Needs a database store. |
 | `CRONOS_METRICS_ADDR` | e.g. `127.0.0.1:9090`. Serves the exposition there and nowhere else — see Probes. |
 | `CRONOS_SECRET_MAPBOX_TOKEN` | A Mapbox **public** token (`pk.`), for maps drawn over `provider: mapbox`, for every project that has not set its own. See Map basemaps. |
 | `CRONOS_GOOGLE_SHEETS_API` | Where `google-sheets` sources reach the Sheets API, for an egress proxy that fronts Google. Unset is Google's own, which is what almost every deployment wants. The service account's access token is sent there. |
