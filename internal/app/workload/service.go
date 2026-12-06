@@ -1,0 +1,83 @@
+// Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
+// SPDX-License-Identifier: BUSL-1.1
+//
+// Service answers what an organization's queries cost, to those allowed to ask.
+
+package workload
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/gsoultan/cronos/internal/core/principal"
+	"github.com/gsoultan/cronos/internal/core/workload"
+)
+
+// ErrNotAllowed is a caller with no reading of the performance pages. The API
+// answers it as not found, so a refusal does not confirm a project exists.
+var ErrNotAllowed = errors.New("workload: not allowed")
+
+// MaxDays bounds the window a read may ask for; it is what is kept.
+const MaxDays = 31
+
+// Service answers what queries cost, to those allowed to ask.
+type Service struct {
+	store Store
+	now   func() time.Time
+}
+
+// NewService reads from store.
+func NewService(store Store) *Service { return &Service{store: store, now: time.Now} }
+
+/*
+Scope is which projects of the caller's organization they may read.
+
+An organization owner or administrator reads every project, or the one they
+name. A project administrator reads their own project and nothing else. Anyone
+else reads nothing — and that includes a platform administrator, who is not
+mentioned here because none of the checks consulted mentions them: the
+deployment's operator sees what the organization's members choose to show
+them by adding them, and no more.
+
+Nil projects with a nil error means every project in the organization.
+*/
+func Scope(pr principal.Principal, project string) ([]string, error) {
+	switch {
+	case pr.OrgID == "":
+		return nil, ErrNotAllowed
+	case pr.CanAdminOrg() && project == "":
+		return nil, nil
+	case pr.CanAdminOrg():
+		return []string{project}, nil
+	case pr.CanAdminProject() && (project == "" || project == pr.ProjectID):
+		return []string{pr.ProjectID}, nil
+	}
+	return nil, ErrNotAllowed
+}
+
+// Queries is every statement the caller may see that ran in the last days,
+// costliest first.
+func (s *Service) Queries(ctx context.Context, pr principal.Principal,
+	days int, project string) ([]workload.Query, error) {
+
+	projects, err := Scope(pr, project)
+	if err != nil {
+		return nil, err
+	}
+	days = min(max(days, 1), MaxDays)
+	since := s.now().Add(-time.Duration(days) * 24 * time.Hour).UTC().Truncate(time.Hour)
+	rollups, err := s.store.Rollups(ctx, pr.OrgID, projects, since)
+	if err != nil {
+		return nil, err
+	}
+	sts, err := s.store.Statements(ctx, pr.OrgID, projects)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]workload.Statement, len(sts))
+	for _, st := range sts {
+		byID[workload.StatementID(st.Project, st.Source, st.Fingerprint)] = st
+	}
+	return workload.Summarize(rollups, byID), nil
+}

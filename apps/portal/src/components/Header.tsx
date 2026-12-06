@@ -131,8 +131,10 @@ export function Header({ collapsed, onToggleSidebar, drawerOpen, onToggleDrawer,
           workspace switcher, not here: cronos is multi-organisation, and a
           header that changed identity on switch would confuse which product
           you are in. In an embedded view the customer's wordmark replaces
-          this entirely — that is white-label, and it is licensed. */}
-      <Link to="/" aria-label="cronos home" className="no-underline">
+          this entirely — that is white-label, and it is licensed.
+          Not on a phone: there the width goes to which organisation and
+          which project, and the drawer button is the way home. */}
+      <Link to="/" aria-label="cronos home" className="no-underline max-md:hidden">
         <Brand />
       </Link>
 

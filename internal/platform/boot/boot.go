@@ -210,8 +210,13 @@ func Serve(log *slog.Logger) error {
 	// per project per restart for the same answer. Each project reads its own
 	// keys through it — see basemap.Resolver.For.
 	maps := basemap.New(secrets(cfg), log)
+	// Before the connections open, so the first query any project runs is
+	// timed. Stopped last, so what it holds is flushed after the server is.
+	recorder, stopRecording := recording(records, log)
+	defer stopRecording()
 	for _, rt := range runtimes {
 		rt.vault = keeping(cfg, rt, records, sealer, kept, several, log)
+		rt.recorder = recorder
 		if err := finish(ctx, cfg, rt, defs, records, maps, log); err != nil {
 			return err
 		}
@@ -297,6 +302,7 @@ func Serve(log *slog.Logger) error {
 		Admin:   api.NewAdminKey(cfg.AdminKey, cfg.Org, cfg.Project),
 
 		Runs:      history(records),
+		Workload:  workloadReader(records),
 		Users:     users(records),
 		Shares:    sharingFor(records, embedSigner, projects, runtimes),
 		Roster:    roster(records),

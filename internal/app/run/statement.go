@@ -15,6 +15,7 @@ import (
 	"github.com/gsoultan/cronos/internal/core/definition"
 	"github.com/gsoultan/cronos/internal/core/document"
 	"github.com/gsoultan/cronos/internal/core/principal"
+	"github.com/gsoultan/cronos/internal/core/workload"
 )
 
 // Statements turns a report's paginated output into a rendered document.
@@ -49,6 +50,7 @@ func (s *Statements) WithTemplates(t Templates) *Statements { s.templates = t; r
 func (s *Statements) Statement(ctx context.Context, r definition.Report, output string,
 	params map[string]any, pr principal.Principal) (burst.StatementResult, error) {
 
+	ctx = workload.WithReport(ctx, r.Name)
 	out, ok := r.Output(output)
 	if !ok {
 		return burst.StatementResult{}, fmt.Errorf("%w: report %q has no output %q",

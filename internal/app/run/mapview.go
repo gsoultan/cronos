@@ -16,6 +16,7 @@ import (
 	"github.com/gsoultan/cronos/internal/core/definition"
 	"github.com/gsoultan/cronos/internal/core/principal"
 	"github.com/gsoultan/cronos/internal/core/query"
+	"github.com/gsoultan/cronos/internal/core/workload"
 )
 
 // maxViewPixels is the largest stage a view may say it is drawn in. The grid
@@ -37,6 +38,7 @@ render.
 func (s *Service) MapView(ctx context.Context, r definition.Report, req ViewRequest,
 	pr principal.Principal) (*GeoMap, error) {
 
+	ctx = workload.WithReport(ctx, r.Name)
 	out, err := pick(r, req.Output)
 	if err != nil {
 		return nil, err

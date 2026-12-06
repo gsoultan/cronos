@@ -80,6 +80,7 @@ internal/
     principal/           Identity, tenancy                      ✓
     access/              Who may open which report              ✓
     identity/            Users and passwords (SSO is ee/)       ✓
+    workload/            A query's shape, cost and hourly rollup ✓
     translate/           SQL from one database's dialect to another's ✓
     tables/              A copied table's keys, indexes, partitions, DDL ✓
     worker/              A machine that serves projects at their own address ✓
@@ -91,6 +92,7 @@ internal/
     vault/               A project's secrets, sealed, write-only   ✓
     explain/             A rendered view, read aloud by a model   ✓
     move/                Reports onto another vendor's source, in place ✓
+    workload/            What report queries cost, timed and rolled up ✓
     fleet/               Adding, enrolling and recognising workers ✓
   adapter/             Port implementations.
     codec/yaml/          The file format authors write, read and written ✓
