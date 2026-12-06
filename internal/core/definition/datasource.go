@@ -75,6 +75,15 @@ type DataSource struct {
 
 	Pool   Pool   `json:"pool,omitzero" yaml:"pool,omitempty"`
 	Limits Limits `json:"limits,omitzero" yaml:"limits,omitempty"`
+
+	/*
+	   SchemaChanges lets Cronos run a recommended fix on this database: an
+	   index built online, statistics gathered again. Off unless set, and
+	   only ever a fix an organization administrator asked for, one at a
+	   time, written to the audit log. The credentials in the DSN still
+	   decide what it can do; a read-only login stays read-only.
+	*/
+	SchemaChanges bool `json:"schemaChanges,omitempty" yaml:"schemaChanges,omitempty"`
 }
 
 // Federated reports whether reading this source means attaching it to a query

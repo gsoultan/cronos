@@ -636,6 +636,51 @@ CREATE TABLE IF NOT EXISTS cronos_query_statements (
 	},
 	{
 		ID:   18,
+		Name: "query plans",
+		/*
+		   The latest plan read for each statement a report ran slowly.
+
+		   One row per statement and source, replaced each time it is read
+		   again. The body is the inspection as JSON: plan nodes with their
+		   conditions normalized, and the catalogue of the tables they read
+		   — sizes, keys, indexes and column types. Never a row of data, and
+		   never the arguments the statement ran with.
+		*/
+		SQL: `
+CREATE TABLE IF NOT EXISTS cronos_query_plans (
+  org         TEXT NOT NULL,
+  project     TEXT NOT NULL,
+  source      TEXT NOT NULL,
+  fingerprint TEXT NOT NULL,
+  read_at     TEXT NOT NULL,
+  body        TEXT NOT NULL,
+  PRIMARY KEY (org, project, source, fingerprint)
+);
+CREATE INDEX IF NOT EXISTS cronos_query_plans_by_age ON cronos_query_plans (read_at);`,
+	},
+	{
+		ID:   19,
+		Name: "applied fixes",
+		/*
+		   Fixes that were made, by Cronos or by hand, and what their
+		   statements ran in the hour before, to measure them against.
+
+		   One row per recommendation, replaced if it is made again. The body
+		   is the fix as JSON: its SQL, the projects and statements it was
+		   for, its status, and per-statement hourly counts. Never a row of
+		   data or a statement's arguments.
+		*/
+		SQL: `
+CREATE TABLE IF NOT EXISTS cronos_applied_fixes (
+  org        TEXT NOT NULL,
+  id         TEXT NOT NULL,
+  applied_at TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  PRIMARY KEY (org, id)
+);`,
+	},
+	{
+		ID:   20,
 		Name: "worker jobs",
 		/*
 		   Queries the platform asks a worker to run against a source only

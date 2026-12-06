@@ -1,0 +1,29 @@
+{
+  "query_block": {
+    "select_id": 1,
+    "cost_info": {
+      "query_cost": "3056.05"
+    },
+    "grouping_operation": {
+      "using_filesort": false,
+      "table": {
+        "table_name": "explain_orders",
+        "access_type": "ALL",
+        "rows_examined_per_scan": 30318,
+        "rows_produced_per_join": 3031,
+        "filtered": "10.00",
+        "cost_info": {
+          "read_cost": "2752.87",
+          "eval_cost": "303.18",
+          "prefix_cost": "3056.05",
+          "data_read_per_join": "189K"
+        },
+        "used_columns": [
+          "region",
+          "amount"
+        ],
+        "attached_condition": "(`shop`.`explain_orders`.`region` = 'EMEA')"
+      }
+    }
+  }
+}

@@ -213,7 +213,7 @@ func Serve(log *slog.Logger) error {
 	relay := relayOf(cfg, records)
 	// Before the connections open, so the first query any project runs is
 	// timed. Stopped last, so what it holds is flushed after the server is.
-	recorder, stopRecording := recording(records, log)
+	recorder, stopRecording := recording(records, cfg.ExplainSlow, log)
 	defer stopRecording()
 	for _, rt := range runtimes {
 		// A worker's process keeps each project's own secrets apart even when
@@ -304,6 +304,7 @@ func Serve(log *slog.Logger) error {
 	}
 	defer stopRelays()
 
+	advice := adviser(records, locations(runtimes), recorder)
 	handler := api.Routes(api.Deps{
 		Projects: projects, Signer: signer, EmbedSigner: embedSigner,
 		Origins: cfg.Origins, Log: log, ViewOnly: cfg.ViewOnly,
@@ -312,12 +313,18 @@ func Serve(log *slog.Logger) error {
 		Store:   defs,
 		Admin:   api.NewAdminKey(cfg.AdminKey, cfg.Org, cfg.Project),
 
-		Runs:      history(records),
-		Workload:  workloadReader(records),
-		Users:     users(records),
-		Shares:    sharingFor(records, embedSigner, projects, runtimes),
-		Roster:    roster(records),
-		Directory: directory(records),
+		Runs:       history(records),
+		Workload:   workloadReader(records),
+		Plans:      planReader(records),
+		Advice:     advising(advice),
+		Fixes:      fixing(advice),
+		Speeds:     speeding(advice),
+		Recommends: recommending(advice),
+		Advises:    advises(explains),
+		Users:      users(records),
+		Shares:     sharingFor(records, embedSigner, projects, runtimes),
+		Roster:     roster(records),
+		Directory:  directory(records),
 
 		Factors:      factors(records),
 		Platform:     platform(records),

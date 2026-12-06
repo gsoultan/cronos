@@ -35,14 +35,19 @@ describe('what the menu offers', () => {
 
   test('an editor and an admin get the project pages', () => {
     expect(labels(projectNav('editor'))).toEqual(['Reports', 'Data', 'Schedules', 'Project settings'])
-    expect(labels(projectNav('admin'))).toEqual(['Reports', 'Data', 'Schedules', 'Project settings'])
+    expect(labels(projectNav('admin', 'owner'))).toEqual(['Reports', 'Data', 'Schedules', 'Project settings'])
+  })
+
+  test("a project's admin reads its performance; an organisation's reads it from the organisation group", () => {
+    expect(labels(projectNav('admin', 'member'))).toEqual(['Reports', 'Data', 'Schedules', 'Performance', 'Project settings'])
+    expect(labels(projectNav('editor', 'member'))).not.toContain('Performance')
   })
 
   test('the organisation group is for its owners and admins only', () => {
     expect(orgNav('member')).toEqual([])
     expect(orgNav('')).toEqual([])
-    expect(labels(orgNav('admin'))).toEqual(['Projects', 'Settings'])
-    expect(labels(orgNav('owner'))).toEqual(['Projects', 'Settings'])
+    expect(labels(orgNav('admin'))).toEqual(['Projects', 'Performance', 'Settings'])
+    expect(labels(orgNav('owner'))).toEqual(['Projects', 'Performance', 'Settings'])
   })
 
   test('an entry stays lit on the pages it owns, and only those', () => {
