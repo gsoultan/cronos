@@ -64,6 +64,28 @@ spec:
           x: {field: period, grain: month}
           y: {field: actual, aggregate: sum}
 
+        # Each line of the P&L against its budget, in the order the P&L
+        # reads: what came in over and under, and whether that helped.
+        - kind: chart
+          chart: variance
+          title: Each line against budget
+          x: {field: line}
+          sort:
+            - {field: line_no}
+          metrics:
+            - {field: budget, aggregate: sum, label: Budget}
+            - {field: actual, aggregate: sum, label: Actual}
+
+        # Spend is a cost: over budget is the bad kind of gap.
+        - kind: chart
+          chart: variance
+          title: Department spend, over and under budget
+          x: {field: department}
+          better: lower
+          metrics:
+            - {field: spend_budget, aggregate: sum, label: Budget}
+            - {field: spend, aggregate: sum, label: Actual}
+
         # Spend against what each department was given, a row each.
         - kind: chart
           chart: bullet
@@ -141,6 +163,15 @@ spec:
           metrics:
             - {field: revenue, aggregate: sum, label: Actual, draw: bar}
             - {field: revenue_budget, aggregate: sum, label: Budget, draw: line}
+        - kind: chart
+          chart: variance
+          title: Each line against budget
+          x: {field: line}
+          sort:
+            - {field: line_no}
+          metrics:
+            - {field: budget, aggregate: sum, label: Budget}
+            - {field: actual, aggregate: sum, label: Actual}
         - kind: chart
           chart: bullet
           title: Department spend against budget

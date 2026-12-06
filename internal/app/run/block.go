@@ -95,6 +95,9 @@ type Block struct {
 	// two metrics' names, the one each row runs from first.
 	Dumbbells []Dumbbell `json:"dumbbells,omitempty"`
 	Ends      []string   `json:"ends,omitempty"`
+	// Variances are a variance chart's rows, each gap read along XAxis from
+	// nothing, and Ends the plan's and the actual's names, in that order.
+	Variances []Variance `json:"variances,omitempty"`
 	// Spans are a timeline's bars, read along XAxis, which is days.
 	Spans []Span `json:"spans,omitempty"`
 	// Today is the present day across a timeline, placed on XAxis in days,

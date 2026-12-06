@@ -46,6 +46,10 @@ group('switching a block to another kind', () => {
     expect(tile('dumbbell').metrics?.map((m) => m.field)).toEqual(['revenue', 'cost'])
   })
 
+  test('a variance opens with a plan and an actual', () => {
+    expect(tile('variance').metrics?.map((m) => m.field)).toEqual(['revenue', 'cost'])
+  })
+
   test('a timeline opens between two dates', () => {
     expect(tile('timeline')).toMatchObject({ startField: 'ordered', endField: 'shipped' })
   })

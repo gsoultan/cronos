@@ -554,6 +554,7 @@ The type is a closed set, checked when the report is stored:
 | `pareto` | `x` dimension, `y` measure | Columns largest first, and their running share |
 | `timeline` | `x` dimension, `start` + `end` dates | A bar per category between its dates |
 | `dumbbell` | `x` dimension, two `metrics` | Two dots a category joined by a line: from and to |
+| `variance` | `x` dimension, two `metrics`; `better:` | Each category's gap from its plan, as a bar from nothing |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -665,6 +666,30 @@ otherwise. It takes exactly two metrics and an `x`, and no `y` or `series`.
   metrics:
     - {field: sla_h, aggregate: avg, label: SLA}
     - {field: resolution_h, aggregate: avg, label: Took}
+```
+
+A `variance` draws each category of `x` as a bar from nothing to the gap
+between its two `metrics`: the plan first, then the actual measured against
+it. Over plan the bar runs right and under plan left, blue where the gap is
+good news and red where it is not, and past its end are the gap, signed and in
+the actual's format, and the gap as a share of the plan: "+$12.4k (+4.5%)". A
+plan of nothing has no share, and only the gap is written. Over plan is good
+news unless `better: lower` says otherwise, for a cost, whose rise over budget
+is the bad kind. The share is of the plan's size, so a ledger that keeps costs
+negative reads the same as one that keeps them positive. Rows come in the
+order the buckets sort, or `sort:` says — a P&L in the order it is read — and
+the scale under them is shared. It takes exactly two metrics and an `x`, and no
+`y` or `series`; `better:` is refused on any other chart.
+
+```yaml
+- kind: chart
+  chart: variance
+  title: Department spend against budget
+  x: {field: department}
+  better: lower
+  metrics:
+    - {field: spend_budget, aggregate: sum, label: Budget}
+    - {field: spend, aggregate: sum, label: Actual}
 ```
 
 A `stat` takes a `trend:` — a date and a period — and draws its number over

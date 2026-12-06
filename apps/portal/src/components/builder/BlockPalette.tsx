@@ -25,6 +25,7 @@ export const PALETTE: PaletteEntry[] = [
   { kind: 'column', label: 'Column chart', hint: 'Categories left to right', use: 'A handful of categories, or periods, side by side.', needs: ['1 measure', '1 category'], also: 'compare vertical' },
   { kind: 'combo', label: 'Bars + line', hint: 'Two measures together', use: 'Two measures on one chart: an amount and a rate.', needs: ['2 measures', '1 category'], also: 'combination dual axis' },
   { kind: 'dumbbell', label: 'Dumbbell', hint: 'Before against after', use: 'Before against after for each row: last year and this, plan and actual.', needs: ['2 measures', '1 category'], also: 'change gap compare' },
+  { kind: 'variance', label: 'Variance', hint: 'Over and under plan', use: 'How far each row came in over or under plan, and whether that is good.', needs: ['2 measures', '1 category'], also: 'budget actual plan deviation over under ibcs' },
   { kind: 'pareto', label: 'Pareto', hint: 'The few that make most of it', use: 'The few items that make most of the total, and the long tail.', needs: ['1 measure', '1 category'], also: '80/20 cumulative share ranking' },
   { kind: 'radar', label: 'Radar', hint: 'A profile across measures', use: 'One profile across several measures, to compare shapes.', needs: ['1 measure', '1 category'], also: 'spider web profile' },
   { kind: 'line', label: 'Line chart', hint: 'Change over time', use: 'How something changes over time.', needs: ['1 measure', '1 date'], also: 'trend time series over time' },
@@ -56,7 +57,7 @@ export const PALETTE: PaletteEntry[] = [
  */
 export const GROUPS: { name: string; kinds: TileKind[] }[] = [
   { name: 'Numbers', kinds: ['stat', 'gauge', 'bullet'] },
-  { name: 'Compare', kinds: ['bar', 'column', 'combo', 'dumbbell', 'pareto', 'radar'] },
+  { name: 'Compare', kinds: ['bar', 'column', 'combo', 'dumbbell', 'variance', 'pareto', 'radar'] },
   { name: 'Over time', kinds: ['line', 'area', 'waterfall', 'calendar', 'timeline'] },
   { name: 'Part of a whole', kinds: ['pie', 'donut', 'treemap', 'sunburst', 'funnel'] },
   { name: 'Spread and relation', kinds: ['scatter', 'bubble', 'histogram', 'boxplot', 'heatmap'] },
