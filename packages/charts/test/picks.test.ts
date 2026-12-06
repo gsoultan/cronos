@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { actionsFor, dateSpan, isAmongPicked, isPicked, valueOf } from '../src/picks'
+import { actionsFor, dateSpan, isAmongPicked, isPicked, rowsAsk, valueOf } from '../src/picks'
 import type { ChartPick } from '../src/types'
 
 /*
@@ -58,5 +58,21 @@ describe('what is marked', () => {
     const picks = [{ ...period, values: ['2026-03-01', '2026-03-31'] }, region]
     expect(isAmongPicked(picks, { x: 'Mar 2026', series: 'Asia' })).toBe(true)
     expect(isAmongPicked(picks, { x: 'Apr 2026', series: 'Asia' })).toBe(false)
+  })
+})
+
+describe('the rows a mark opens', () => {
+  const drill = { output: 'interactive', block: 4, on: ['x', 'series'] as ('x' | 'series')[] }
+  test('carry the labels the chart reads rows back from', () => {
+    expect(rowsAsk(drill, { x: 'Mar 2026', series: 'Online' }))
+      .toEqual({ output: 'interactive', block: 4, x: 'Mar 2026', series: 'Online' })
+  })
+  test('leave out a label on a dimension that does not drill', () => {
+    expect(rowsAsk({ ...drill, on: ['series'] }, { x: 'Mar 2026', series: 'Online' }))
+      .toEqual({ output: 'interactive', block: 4, series: 'Online' })
+  })
+  test('are nothing for a mark with no label to read back, or a chart that does not drill', () => {
+    expect(rowsAsk({ ...drill, on: ['series'] }, { x: 'Mar 2026' })).toBeNull()
+    expect(rowsAsk(undefined, { x: 'Mar 2026' })).toBeNull()
   })
 })

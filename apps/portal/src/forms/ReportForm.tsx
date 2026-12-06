@@ -4,7 +4,7 @@ import { usePublish } from '../lib/usePublish'
 import { PublishError } from '../components/form/PublishError'
 import { UnmodelledWarning } from '../components/form/UnmodelledWarning'
 import { useForm, useStore } from '@tanstack/react-form'
-import { Button, Select, Textarea, TextInput } from '@mantine/core'
+import { Button, SegmentedControl, Select, Textarea, TextInput } from '@mantine/core'
 import { Field, fieldError } from '../components/form/Field'
 import { IdentifierField } from '../components/form/IdentifierField'
 import { PALETTE } from '../components/builder/BlockPalette'
@@ -15,6 +15,8 @@ import { FiltersEditor } from '../components/builder/FiltersEditor'
 import { LayoutCanvas } from '../components/builder/LayoutCanvas'
 import { StartPanel } from '../components/builder/StartPanel'
 import { BlockInspector } from '../components/builder/BlockInspector'
+import { paperOf } from '../lib/paper'
+import { ReportPreview, type PreviewMedium } from '../components/builder/ReportPreview'
 import { BlockHeader } from '../components/builder/BlockHeader'
 import { build, convert, spanFor } from '../lib/blocks'
 import { OutputPicker } from './OutputPicker'
@@ -95,6 +97,10 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
   const [filters, setFilters] = useState<ReportFilter[]>(() => stored?.filters ?? [])
   const [outputs, setOutputs] = useState<string[]>(['interactive'])
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  /* Building or previewing. The draft stays in this form either way, so
+     switching back and forth loses nothing. */
+  const [previewing, setPreviewing] = useState(false)
+  const [medium, setMedium] = useState<PreviewMedium>('screen')
   /* Which half of a block's settings is showing. Kept across selections, so
      somebody restyling several blocks stays on Look. */
   const [part, setPart] = useState<'data' | 'look'>('data')
@@ -108,17 +114,23 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
       dataset: stored?.dataset ?? '',
     },
     onSubmit: async ({ value }) => {
-      const saved = await publish(withCarry(report({
-        name: value.name, slug: value.slug, description: value.description,
-        folder: value.folder, dataset: value.dataset, output: stored?.output,
-        // The builder's own vocabulary, translated in one place — see
-        // definitions.ts. A block that is a "bar" here is a chart there.
-        filters,
-        blocks: blocks.map(blockInput),
-      }), initial), initial?.version)
+      const saved = await publish(withCarry(report(inputOf(value)), initial), initial?.version)
       if (saved) onDone()
     },
   })
+
+  /* The report as the form holds it. One construction for the save and the
+     preview, so what is previewed is what would be published. */
+  function inputOf(value: typeof form.state.values): ReportInput {
+    return {
+      name: value.name, slug: value.slug, description: value.description,
+      folder: value.folder, dataset: value.dataset, output: stored?.output,
+      // The builder's own vocabulary, translated in one place — see
+      // definitions.ts. A block that is a "bar" here is a chart there.
+      filters,
+      blocks: blocks.map(blockInput),
+    }
+  }
 
   /* Subscribe, do not read. `form.state` is a snapshot: reading it in the
      render body does not re-render when a field changes, so the canvas would
@@ -132,6 +144,9 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
   const datasetFor = (b: Tile): Dataset =>
     datasets.find((d) => d.name === b.dataset) ?? dataset!
   const ready = values.name.trim() !== '' && !!dataset && blocks.length > 0
+  /* Leaving preview when the draft stops being one: a canvas emptied, or a
+     dataset unpicked, has nothing to draw. */
+  const showing = previewing && ready
 
   /* A suggestion arrives with its fields already chosen, laid over the
      kind's own defaults below. */
@@ -252,11 +267,26 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
           </div>
         )}
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <span className="text-small text-ink-secondary max-sm:hidden">
             {ready ? `${blocks.length} block${blocks.length === 1 ? '' : 's'}`
               : 'Name it, pick a dataset, add a block'}
           </span>
+          {/* Build and Preview are two views of one draft, not two places, so
+              a switch rather than a button that opens something. Preview
+              waits for something to draw. */}
+          <SegmentedControl size="sm" value={showing ? 'preview' : 'build'}
+            aria-label="Editor view" data-testid="editor-view"
+            onChange={(v) => {
+              // Nothing stays selected behind the preview: the canvas's
+              // Delete would otherwise remove a block nobody can see.
+              setSelectedId(null)
+              setPreviewing(v === 'preview')
+            }}
+            data={[
+              { value: 'build', label: 'Build' },
+              { value: 'preview', label: 'Preview', disabled: !ready },
+            ]} />
           <Button variant="default" onClick={onCancel}>Cancel</Button>
           <Button type="submit" disabled={!ready} loading={busy}>
             {stored ? 'Save report' : 'Create report'}
@@ -264,8 +294,14 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
         </div>
       </div>
 
+      {showing && (
+        <ReportPreview draft={withCarry(report(inputOf(values)), initial)}
+          paper={withCarry(paperOf(inputOf(values)), initial)} slug={values.slug}
+          medium={medium} onMedium={setMedium} />
+      )}
+
       {/* -- Editor --------------------------------------------------------- */}
-      <div className="flex min-h-0 flex-1 gap-3 max-lg:flex-col">
+      <div className={`min-h-0 flex-1 gap-3 max-lg:flex-col ${showing ? 'hidden' : 'flex'}`}>
         {dataset && (
           <BuildPanel onAdd={add} fields={fields} blocks={blocks} selectedId={selectedId}
             onSelect={setSelectedId} tab={buildTab} onTab={setBuildTab} />
