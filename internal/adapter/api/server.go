@@ -89,6 +89,9 @@ type Deps struct {
 	Fleet Fleet
 	// Snapshots is what a worker is sent for an organization it serves.
 	Snapshots Snapshotter
+	// ViewOnly is a worker's organization process: viewers sign in and read,
+	// and everything the platform manages is refused. See ViewOnly.
+	ViewOnly bool
 	// OrgProjects answers which projects an organization has, for an
 	// administrator entering one they are not a member of.
 	OrgProjects OrgProjects
@@ -624,6 +627,9 @@ func Routes(d Deps) http.Handler {
 	var handler http.Handler = mux
 	if d.Policies != nil {
 		handler = OnlyEnrolment(mux, author)
+	}
+	if d.ViewOnly {
+		handler = ViewOnly(handler)
 	}
 
 	// Outermost, so a panic in the CORS layer is caught too and every request
