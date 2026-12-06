@@ -8,7 +8,7 @@ function seed(kind: TileKind, visible: Field[]): Tile['metrics'] {
   if (!first) return []
   // A dumbbell runs from one measure to another, and the server refuses one
   // with a single metric: opened with one, it could never be saved as it was.
-  if (kind === 'dumbbell') {
+  if (kind === 'dumbbell' || kind === 'variance') {
     return [{ field: first, aggregate: 'sum' }, { field: measures[1]?.name ?? first, aggregate: 'sum' }]
   }
   if (kind !== 'combo') return [{ field: first, aggregate: 'sum' }]
@@ -114,7 +114,7 @@ const FAMILIES: TileKind[][] = [
   ['scatter', 'bubble'],
   ['histogram', 'boxplot'],
   ['heatmap', 'pivot', 'sankey', 'sunburst'],
-  ['combo', 'funnel', 'dumbbell'],
+  ['combo', 'funnel', 'dumbbell', 'variance'],
 ]
 
 /** The kinds a block can become without losing what it reads. */

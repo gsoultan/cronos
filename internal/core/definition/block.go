@@ -61,6 +61,10 @@ type Block struct {
 	// each row's target, ascending: `[0.6, 0.9]` shades below 60% darkest,
 	// then to 90%, then the rest. Empty takes those two.
 	Bands []float64 `json:"bands,omitempty" yaml:"bands,omitempty"`
+	// Better is which way a variance chart's gap is good news: higher, the
+	// default — revenue over plan — or lower, for a cost, whose rise over
+	// budget is the bad kind.
+	Better string `json:"better,omitempty" yaml:"better,omitempty"`
 	// Bins is about how many bins a histogram cuts its range into. They fall
 	// on round numbers, so the count is near this rather than exactly it;
 	// empty takes twelve.

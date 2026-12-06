@@ -211,8 +211,8 @@ func (b Block) validateChart(output string, i int) error {
 		return fmt.Errorf("%w: %s chart %d is a combo, which draws a list of metrics — "+
 			"set metrics rather than y", ErrInvalid, output, i)
 	}
-	if b.Chart == DumbbellChart {
-		return b.validateDumbbell(output, i)
+	if b.Chart.Pairs() {
+		return b.validatePair(output, i)
 	}
 	if b.X.Field == "" || b.Y.Field == "" {
 		return fmt.Errorf("%w: %s chart %d needs both x and y", ErrInvalid, output, i)
@@ -260,6 +260,12 @@ func (b Block) validateChartFields(output string, i int) error {
 	case (b.Start.Field != "" || b.End.Field != "") && b.Chart != TimelineChart:
 		return fmt.Errorf("%w: %s chart %d sets a start or an end, which only a timeline "+
 			"reads", ErrInvalid, output, i)
+	case b.Better != "" && b.Chart != VarianceChart:
+		return fmt.Errorf("%w: %s chart %d says which way is better, which only a variance "+
+			"chart reads", ErrInvalid, output, i)
+	case b.Better != "" && b.Better != "higher" && b.Better != "lower":
+		return fmt.Errorf("%w: %s chart %d says better is %q, want higher or lower",
+			ErrInvalid, output, i, b.Better)
 	case len(b.Bands) > 0 && b.Chart != BulletChart:
 		return fmt.Errorf("%w: %s chart %d sets bands, which shade a bullet chart's track "+
 			"and a %s chart has none", ErrInvalid, output, i, b.Chart)
@@ -319,8 +325,8 @@ func (b Block) validateMetrics(output string, i int) error {
 		return fmt.Errorf("%w: %s chart %d sets both y and metrics", ErrInvalid, output, i)
 	}
 	mixes := b.Chart.Mixes()
-	if b.Chart == DumbbellChart {
-		return b.validateDumbbell(output, i)
+	if b.Chart.Pairs() {
+		return b.validatePair(output, i)
 	}
 	if mixes && len(b.Metrics) < 2 {
 		return fmt.Errorf("%w: %s chart %d is a combo, which is two or more measures drawn "+

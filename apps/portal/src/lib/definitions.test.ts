@@ -3,6 +3,7 @@ import {
   blockInput, connectionFor, dataset, dataSource, passwordSecret, readDataset, readDataSource,
   readReport, readSchedule, report, schedule, tileOf, withCarry, type SourceInput,
 } from './definitions'
+import { paperOf } from './paper'
 import type { Field, Param } from './types'
 import { relayer } from './maps'
 
@@ -1270,6 +1271,27 @@ test("a paginated output's letterhead and footer survive the round trip", () => 
   expect(saved).toContain('Page {{ .page }} of {{ .pages }}')
 })
 
+/* The PDF preview prints the canvas's own blocks. A report that already
+   prints keeps its own output — its name, page and letterhead — so the
+   preview is that document and not a stand-in for it. */
+test('a report on paper is its blocks in a paginated output', () => {
+  const base = {
+    name: 'Invoices', slug: 'invoices', dataset: 'invoices',
+    blocks: [{ kind: 'table', title: 'Lines', columns: ['id', 'total'] }],
+  }
+  const fresh = readReport(paperOf(base)).input
+  expect(fresh.output?.renderer).toBe('paginated')
+  expect(fresh.blocks.map((b) => b.kind)).toEqual(['table'])
+
+  const statement = readReport(paperOf({
+    ...base,
+    output: { name: 'statement', renderer: 'paginated', page: { size: 'letter' }, header: { text: 'Acme' } },
+  })).input
+  expect(statement.output).toMatchObject({
+    name: 'statement', renderer: 'paginated', page: { size: 'letter' }, header: { text: 'Acme' },
+  })
+})
+
 /* The server seals a username as it seals a password, so a stored source reads
    both by name. The form must show neither reference as a username, and a
    source moved to a new host must keep reading the sealed one. */
@@ -1459,4 +1481,24 @@ test('a Synology Office source holds the link and a reference, and reads back as
   expect(yaml).not.toContain('endpoint:')
   expect(yaml).not.toContain('password')
   expect(readDataSource(yaml).input.kind).toBe('synology')
+})
+
+test('a variance writes its plan, its actual and which way is better, and reads them back', () => {
+  const input = {
+    name: 'P&L', slug: 'pnl', dataset: 'ledger',
+    blocks: [
+      { kind: 'variance', title: 'Spend against budget', groupBy: 'department', better: 'lower',
+        metrics: [{ field: 'spend_budget', aggregate: 'sum', label: 'Budget' }, { field: 'spend', aggregate: 'sum' }] },
+    ],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: variance')
+  expect(emitted).toContain('better: lower')
+  expect(emitted).not.toMatch(/\n\s+y:/)
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  const b = back.input.blocks[0]
+  expect(b?.kind).toBe('variance')
+  expect(b?.better).toBe('lower')
+  expect(b?.metrics?.map((m) => m.field)).toEqual(['spend_budget', 'spend'])
 })

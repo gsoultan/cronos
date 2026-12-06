@@ -68,6 +68,8 @@ func drawOn(c *document.Chart, b Block) {
 		printTimeline(c, b)
 	case b.Dumbbells != nil:
 		printDumbbell(c, b)
+	case b.Variances != nil:
+		printVariance(c, b)
 	case b.Bins != nil:
 		printBins(c, b)
 	case b.Boxes != nil:
