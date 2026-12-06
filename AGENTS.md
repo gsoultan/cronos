@@ -97,7 +97,8 @@ internal/
     driver/duckdb/       Federation. cgo, `-tags duckdb`        ✓
     driver/sheet/        A spreadsheet's tabs as typed tables   ✓
     driver/sheet/google/ Google Sheets, as a service account    ✓
-    driver/sheet/synology/ Synology Office, via its Spreadsheet API ✓
+    driver/sheet/synology/ Synology Office, via Drive or its Spreadsheet API ✓
+    driver/sheet/xlsx/   An .xlsx workbook read into typed tabs  ✓
     render/paginated/    Typst PDF                              ✓
     basemap/             Map tiles: OpenStreetMap, Mapbox, Google ✓
     render/spreadsheet/  XLSX, written by hand, read by openpyxl ✓
