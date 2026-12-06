@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/gsoultan/cronos/internal/adapter/driver/registry"
 	"github.com/gsoultan/cronos/internal/adapter/store/file"
 	sqlstore "github.com/gsoultan/cronos/internal/adapter/store/sql"
 	"github.com/gsoultan/cronos/internal/app/publish"
@@ -31,13 +32,10 @@ func definitionStore(ctx context.Context, cfg config.Server, repo *file.Reposito
 			nil, func() error { return nil }, nil
 	}
 
-	// pgx registers itself as "pgx". An operator writing "postgres" means the
-	// same thing and should not have to know which package was imported.
-	driver := cfg.StoreDriver
-	if driver == "postgres" {
-		driver = "pgx"
-	}
-	db, err := sql.Open(driver, waitable(cfg.StoreDriver, cfg.StoreDSN))
+	// The same mapping a datasource uses, so the store reads Postgres (and
+	// MySQL) through caduceus too, and an operator writing "postgres" never has
+	// to know which name the driver registered under.
+	db, err := sql.Open(registry.SQLDriver(cfg.StoreDriver), waitable(cfg.StoreDriver, cfg.StoreDSN))
 	if err != nil {
 		return nil, nil, nil, err
 	}

@@ -1,6 +1,6 @@
 import { Client } from './client'
 import { css, drawBlock, el, fill, filterBar, unaffectedNote } from '@cronos/charts'
-import type { Block, FilterDef, FilterValues, GeoMap, MapViewAsk, ReportPayload } from '@cronos/charts'
+import type { Block, FilterDef, FilterValues, GeoMap, MapViewAsk, MarkRows, ReportPayload, RowsAsk } from '@cronos/charts'
 
 /*
  * Nothing here runs at import time.
@@ -140,6 +140,7 @@ export class CronosReport extends Base {
       // A region clicked, or a map's view: set as if the filter bar had set
       // it, and told to the host page, which may keep its own controls.
       filter: (name, value) => this.#setFilter(name, value),
+      rows: (ask, signal) => this.#rows(ask, signal),
     })
     const note = unaffectedNote(b.coverage, filters)
     if (note) node.append(note)
@@ -156,6 +157,15 @@ export class CronosReport extends Base {
     const report = this.getAttribute('report')
     if (!endpoint || !token || !report) return Promise.reject(new Error('Not configured'))
     return new Client(endpoint, token).mapView(report, ask, this.#filters, signal)
+  }
+
+  /* The rows behind a mark, with this element's own token and filters. */
+  #rows(ask: RowsAsk, signal: AbortSignal): Promise<MarkRows> {
+    const endpoint = this.getAttribute('endpoint')
+    const token = this.getAttribute('token')
+    const report = this.getAttribute('report')
+    if (!endpoint || !token || !report) return Promise.reject(new Error('Not configured'))
+    return new Client(endpoint, token).rows(report, ask, this.#filters, signal)
   }
 
   #setFilter(name: string, value: FilterValues[string] | null) {

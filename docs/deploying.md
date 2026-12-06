@@ -964,6 +964,18 @@ and the audit records it as `report.preview`. A large map comes back as it
 opens and is not refined as it is zoomed: a draft has no name to ask for a view
 of.
 
+`POST /v1/preview/document` takes the same body and answers with the PDF the
+draft's paginated output would be — `application/pdf`, `no-store` — typeset by
+the renderer a schedule attaches with, so the preview is the document a
+schedule would deliver. `output` names the profile; without it, the first
+paginated one. The bar, the order of the checks and the audit are those of
+`/v1/preview`, and so is the row scope: the rows are read as the caller. Filters
+are ignored, because a delivered document is not filtered by its reader;
+`params` go through, and a report that needs one says which. A draft with no
+paginated output is `422`; a server built without a typesetter answers `501`.
+The builder's Preview uses both: the page a reader would open, with its filter
+bar, and the PDF of the same blocks.
+
 ## Dependencies
 
 `govulncheck` and `bun audit` run in CI and fail a build. govulncheck traces

@@ -1,6 +1,7 @@
 import { el } from './dom'
-import { actionsFor, anyPicked, isAmongPicked, type MarkOf } from './picks'
-import type { ChartBlock, DrawOptions } from './types'
+import { actionsFor, anyPicked, isAmongPicked, rowsAsk, type MarkOf } from './picks'
+import { tableBlock } from './blocks/table'
+import type { ChartBlock, DrawOptions, RowsAsk, RowsReader } from './types'
 
 /**
  * Says what a chart's mark stands for: its category, and the series it is a
@@ -29,29 +30,37 @@ function markOf(node: Element): MarkOf {
  * redrawn with them, and the chart comes back whole with what was picked
  * marked and the rest dimmed, the way a map shows the place it was clicked on.
  *
- * Without a host to ask, or a filter to set, a chart is exactly as it was.
+ * Where the server can read a mark back into rows, the menu also offers the
+ * rows behind it, shown in the chart's place with the way back to the chart.
+ *
+ * Without a host to ask, or anything to ask for, a chart is exactly as it was.
  */
 export function drillable(panel: HTMLElement, b: ChartBlock, opts: DrawOptions): HTMLElement {
-  const picks = b.picks ?? []
   const set = opts.filter
-  if (picks.length === 0 || !set) return panel
+  const picks = set ? b.picks ?? [] : []
+  const read = b.drill ? opts.rows : undefined
+  if (picks.length === 0 && !read) return panel
 
   panel.classList.add('drills')
   const menu = el('div', { class: 'drill-menu', part: 'menu', role: 'menu', hidden: '' })
   panel.append(menu)
   const close = () => menu.setAttribute('hidden', '')
+  const item = (text: string, then: () => void) => {
+    const node = el('button', { type: 'button', role: 'menuitem' }, text)
+    node.addEventListener('click', () => { close(); then() })
+    return node
+  }
   // The mark a menu opened over, so Escape hands focus back to it.
   let from: Element | null = null
 
   const open = (target: Element, cx: number, cy: number) => {
     from = target
-    const actions = actionsFor(picks, markOf(target))
-    if (actions.length === 0) return close()
-    menu.replaceChildren(...actions.map((a) => {
-      const item = el('button', { type: 'button', role: 'menuitem' }, a.text)
-      item.addEventListener('click', () => { close(); set(a.filter, a.value) })
-      return item
-    }))
+    const items = actionsFor(picks, markOf(target)).map((a) =>
+      item(a.text, () => set?.(a.filter, a.value)))
+    const ask = read && rowsAsk(b.drill, markOf(target))
+    if (read && ask) items.push(item('Show rows', () => showRows(panel, read, ask)))
+    if (items.length === 0) return close()
+    menu.replaceChildren(...items)
     menu.removeAttribute('hidden')
     const box = panel.getBoundingClientRect()
     const left = Math.min(cx - box.left, box.width - menu.offsetWidth - 4)
@@ -108,4 +117,41 @@ function paint(panel: HTMLElement, b: ChartBlock) {
       mark.setAttribute('aria-haspopup', 'menu')
     }
   }
+}
+
+/**
+ * The rows behind a mark, in the chart's place: the chart is hidden rather than
+ * thrown away, so Back is the chart as it was — where its legend was left, at
+ * the size it was drawn — and not a redraw.
+ *
+ * The rows are the first hundred at most, said so when there are more; a
+ * reader after the rest narrows the report, or opens a table on it.
+ */
+function showRows(panel: HTMLElement, read: RowsReader, ask: RowsAsk) {
+  panel.querySelector(':scope > .drill-rows')?.remove()
+  const run = new AbortController()
+  const back = el('button', { type: 'button', class: 'drill-back' }, '← Back to chart')
+  const said = el('p', { class: 'unaffected', role: 'status' }, 'Loading rows…')
+  const box = el('div', { class: 'drill-rows', part: 'rows' }, back, said)
+  back.addEventListener('click', () => {
+    run.abort()
+    box.remove()
+    panel.classList.remove('showing-rows')
+  })
+  panel.classList.add('showing-rows')
+  panel.append(box)
+  back.focus()
+
+  read(ask, run.signal).then((got) => {
+    if (run.signal.aborted) return
+    const table = tableBlock({ kind: 'table', title: `Rows behind ${got.title}`, columns: got.columns, rows: got.rows })
+    said.textContent = got.rows.length === 0
+      ? 'No rows behind this.'
+      : got.more ? `The first ${got.rows.length} rows.` : `${got.rows.length} ${got.rows.length === 1 ? 'row' : 'rows'}.`
+    box.append(...table.childNodes)
+    box.querySelector('h3')?.after(said)
+  }, (err: unknown) => {
+    if (run.signal.aborted) return
+    said.textContent = err instanceof Error ? err.message : 'The rows could not be loaded.'
+  })
 }
