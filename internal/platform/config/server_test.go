@@ -287,3 +287,17 @@ func TestAnEmptyVariableFallsBackToTheDefault(t *testing.T) {
 		t.Errorf("Driver is %q, want the default", s.Driver)
 	}
 }
+
+// Plan reading is on at half a second unless told otherwise, off when told
+// "off", and a typo leaves it at the default rather than reading every plan.
+func TestExplainSlowDefaultsToHalfASecond(t *testing.T) {
+	for raw, want := range map[string]time.Duration{
+		"": 500 * time.Millisecond, "2s": 2 * time.Second, "off": 0, "0": 0, "fast": 500 * time.Millisecond,
+	} {
+		signed(t)
+		t.Setenv("CRONOS_EXPLAIN_SLOW", raw)
+		if got := load(t).ExplainSlow; got != want {
+			t.Errorf("CRONOS_EXPLAIN_SLOW=%q: %v, want %v", raw, got, want)
+		}
+	}
+}

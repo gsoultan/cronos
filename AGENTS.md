@@ -81,6 +81,7 @@ internal/
     access/              Who may open which report              ✓
     identity/            Users and passwords (SSO is ee/)       ✓
     workload/            A query's shape, cost and hourly rollup ✓
+    advice/              Recommendations from timings and plans ✓
     translate/           SQL from one database's dialect to another's ✓
     tables/              A copied table's keys, indexes, partitions, DDL ✓
     worker/              A machine that serves projects at their own address ✓
@@ -103,6 +104,7 @@ internal/
     driver/registry/     One connection per datasource          ✓
     driver/sql/          Anything database/sql speaks           ✓
     driver/duckdb/       Federation. cgo, `-tags duckdb`        ✓
+    driver/explain/      How each database plans a statement    ✓
     driver/sheet/        A spreadsheet's tabs as typed tables   ✓
     driver/sheet/google/ Google Sheets, as a service account    ✓
     driver/sheet/synology/ Synology Office, via Drive or its Spreadsheet API ✓

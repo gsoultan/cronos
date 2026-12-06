@@ -75,6 +75,21 @@ const activityRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/ActivityPage'), 'ActivityPage'),
 })
 
+/** A search value that is a non-empty string, or nothing. */
+function text(v: unknown): string | undefined {
+  return typeof v === 'string' && v ? v : undefined
+}
+
+/* The organization's, not a project's: a database several projects read is
+   one place to fix, so the page lives above them. `project` narrows it and
+   `fix` opens one recommendation, so either can be linked to. */
+export const performanceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/org/performance',
+  validateSearch: (s: Record<string, unknown>) => ({ project: text(s.project), fix: text(s.fix) }),
+  component: lazyRouteComponent(() => import('./routes/PerformancePage'), 'PerformancePage'),
+})
+
 /* Editing is its own route rather than a panel, so a definition somebody is
    part-way through changing has a URL — which is what makes it linkable, and
    what makes the browser's back button mean "leave the editor". */
@@ -150,7 +165,7 @@ const schedulesRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   indexRoute, newReportRoute, reportRoute, settingsRoute, accountRoute,
-  dataRoute, schedulesRoute, activityRoute, sharedRoute, invitationRoute, resetRoute,
+  dataRoute, schedulesRoute, activityRoute, performanceRoute, sharedRoute, invitationRoute, resetRoute,
   editReportRoute, editDatasetRoute, editSourceRoute, moveSourceRoute, editScheduleRoute,
   orgProjectsRoute, orgSettingsRoute, platformRoute,
 ])

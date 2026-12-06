@@ -90,6 +90,9 @@ const (
 	// the question a privacy review asks of this one.
 	ActionExplain = "report.explain"
 	ActionResume  = "run.resume"
+	// A recommended fix made: by Cronos, which changed somebody's database,
+	// or by hand, which says somebody did. Recorded with its SQL.
+	ActionFixApply = "performance.fix.apply"
 )
 
 // Results. Two, because an audit that only records what succeeded answers the

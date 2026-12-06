@@ -12,7 +12,7 @@ VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 GO     := go
 
 .DEFAULT_GOAL := help
-.PHONY: help setup dev dev-web dev-api build check test xlsx-oracle duckdb pdf lint fmt boundary live objectstore azure ui shots image load release clean import dist
+.PHONY: help setup dev dev-web dev-api rls-sample build check test xlsx-oracle duckdb pdf lint fmt boundary live objectstore azure ui shots image load release clean import dist
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage: make <target>\n\n"} \
@@ -30,6 +30,9 @@ dev-web: ## Run the portal only
 
 dev-api: ## Run the API only
 	@./scripts/dev.sh --api
+
+rls-sample: ## The row-level security sample: seven people, one dashboard, each reading different rows
+	./scripts/rls-sample.sh
 
 build: ## Build both binaries and the portal
 	@# First, so cronosd carries the element it serves to host pages.
@@ -107,6 +110,7 @@ live: ## Drive the embed component and the portal against a real cronosd
 	@./scripts/live-frame.sh
 	@./scripts/live-integrations.sh
 	@./scripts/live-portal.sh
+	@./scripts/rls-sample.sh --check
 
 objectstore: ## Read a lake out of a real object store (MinIO, needs -tags duckdb)
 	@./scripts/live-objectstore.sh

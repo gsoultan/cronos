@@ -1,0 +1,55 @@
+apiVersion: cronos.dev/v1
+kind: Report
+metadata:
+  name: rls-claim-list
+  title: Expense claims
+  folder: Row-level security
+  description: Every claim the viewer may read, line by line, to export or print. The same rules as the dashboard, applied to a list.
+spec:
+  dataset: rls-expense-claims
+
+  filters:
+    - name: status
+      label: Status
+      type: enum
+      control: checkboxes
+      values: [Approved, Pending, Rejected]
+      bind:
+        rls-expense-claims: status
+    - name: submitted
+      label: Submitted
+      type: date
+      control: range
+      bind:
+        rls-expense-claims: submitted_on
+
+  outputs:
+    - name: interactive
+      renderer: interactive
+      layout:
+        - kind: stat
+          label: Claimed
+          value: {field: amount, aggregate: sum}
+        - kind: table
+          title: Claims
+          columns: [submitted_on, employee, location, organization, department, category, status, amount]
+          sort:
+            - {field: submitted_on, dir: desc}
+          pageSize: 50
+    - name: xlsx
+      renderer: spreadsheet
+      sheets:
+        - name: Claims
+          columns: [claim_id, submitted_on, employee, location, organization, department, category, status, amount]
+    - name: pdf
+      renderer: paginated
+      page: {size: a4, orientation: landscape, margins: 14mm}
+      layout:
+        - kind: stat
+          label: Claimed
+          value: {field: amount, aggregate: sum}
+        - kind: table
+          title: Claims
+          columns: [submitted_on, employee, location, organization, department, category, status, amount]
+          sort:
+            - {field: submitted_on, dir: desc}

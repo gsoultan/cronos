@@ -62,3 +62,13 @@ export function reportsIn(all: Report[], project: Project): Report[] {
   const names = byProject[project.id] ?? []
   return all.filter((r) => names.includes(r.name))
 }
+
+/**
+ * Who reads the performance pages: an owner or administrator of the
+ * organization, or an administrator of the project. The server decides the
+ * same way and refuses everybody else; this only keeps the entry out of a
+ * menu that would lead to a refusal.
+ */
+export function canReadPerformance(org: Organization, project: Project): boolean {
+  return org.role === 'owner' || org.role === 'admin' || project.role === 'admin'
+}

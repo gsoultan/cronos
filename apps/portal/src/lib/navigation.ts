@@ -10,7 +10,7 @@ export type Access = 'viewer' | 'editor' | 'admin'
 export interface NavEntry {
   to: string
   label: string
-  icon: 'reports' | 'data' | 'schedules' | 'settings' | 'projects'
+  icon: 'reports' | 'data' | 'schedules' | 'settings' | 'projects' | 'performance'
   /** Other paths the entry owns, so it stays lit there. */
   also?: string[]
 }
@@ -28,7 +28,7 @@ export interface NavEntry {
  * channels; the organisation's own settings are in its section, so the two are
  * not one page that made a project secret look like it reached every project.
  */
-export function projectNav(access: Access | null): NavEntry[] {
+export function projectNav(access: Access | null, orgRole = ''): NavEntry[] {
   const reports: NavEntry = { to: '/', label: 'Reports', icon: 'reports', also: ['/reports'] }
   if (access === null || access === 'viewer') return [reports]
   const out: NavEntry[] = [
@@ -36,6 +36,11 @@ export function projectNav(access: Access | null): NavEntry[] {
     { to: '/data', label: 'Data', icon: 'data' },
     { to: '/schedules', label: 'Schedules', icon: 'schedules', also: ['/activity'] },
   ]
+  // A project's administrator reads its performance; an organisation's reads
+  // every project's, from the organisation's group, so it is not offered twice.
+  if (access === 'admin' && !administersOrg(orgRole)) {
+    out.push({ to: '/org/performance', label: 'Performance', icon: 'performance' })
+  }
   out.push({ to: '/settings', label: 'Project settings', icon: 'settings' })
   return out
 }
@@ -47,11 +52,16 @@ export function projectNav(access: Access | null): NavEntry[] {
  * is absent rather than a heading over nothing.
  */
 export function orgNav(orgRole: string): NavEntry[] {
-  if (orgRole !== 'owner' && orgRole !== 'admin') return []
+  if (!administersOrg(orgRole)) return []
   return [
     { to: '/org/projects', label: 'Projects', icon: 'projects' },
+    { to: '/org/performance', label: 'Performance', icon: 'performance' },
     { to: '/org/settings', label: 'Settings', icon: 'settings' },
   ]
+}
+
+function administersOrg(orgRole: string): boolean {
+  return orgRole === 'owner' || orgRole === 'admin'
 }
 
 /** Whether `path` is inside an entry, so the entry is lit. */

@@ -13,7 +13,7 @@ import { SharePanel } from '../components/share/SharePanel'
 import { AccessPanel } from '../components/share/AccessPanel'
 import { useWorkspace } from '../lib/WorkspaceContext'
 import {
-  effectiveRole, type Organization, type Project,
+  canReadPerformance, effectiveRole, type Organization, type Project,
 } from '../lib/workspace'
 import type { Group } from '../lib/types'
 import { datasets, reports } from '../lib/mock'
@@ -28,6 +28,8 @@ import { useCatalog } from '../lib/useCatalog'
 import { LiveReport } from '../components/LiveReport'
 import { ReportFilters } from '../components/ReportFilters'
 import { ExplainPanel } from '../components/ExplainPanel'
+import { SpeedHint, SpeedPanel } from '../components/performance/SpeedPanel'
+import { useReportSpeed } from '../lib/usePerformance'
 
 const EMPTY: Group = { id: 'root', kind: 'group', join: 'and', children: [] }
 
@@ -180,6 +182,16 @@ function ServerReport({ name, filters, onFilter, query }: {
   /* One panel under the header at a time: both push the report down, and
      two open at once put the figures being asked about off the screen. */
   const [explaining, setExplaining] = useState(false)
+  /* How long it takes to open, for those who may read the project's
+     performance; one more panel under the header, one at a time. */
+  const readsSpeed = canReadPerformance(org, project)
+  const speed = useReportSpeed(name, readsSpeed)
+  const [speeding, setSpeeding] = useState(false)
+  const only = (panel: 'share' | 'explain' | 'speed') => {
+    setSharing((v) => panel === 'share' && !v)
+    setExplaining((v) => panel === 'explain' && !v)
+    setSpeeding((v) => panel === 'speed' && !v)
+  }
 
   /* The report's own outputs, not the three the format supports. Offering PDF
      for a report that has only an interactive profile produces a refusal from
@@ -228,9 +240,12 @@ function ServerReport({ name, filters, onFilter, query }: {
           <>
             {canExplain && (
               <Button variant="default" data-testid="explain-button"
-                onClick={() => { setExplaining((v) => !v); setSharing(false) }}>Ask AI</Button>
+                onClick={() => only('explain')}>Ask AI</Button>
             )}
-            <Button variant="default" onClick={() => { setSharing((v) => !v); setExplaining(false) }}
+            {readsSpeed && speed.data && (
+              <Button variant="default" data-testid="speed-button" onClick={() => only('speed')}>Speed</Button>
+            )}
+            <Button variant="default" onClick={() => only('share')}
               data-testid="share-button">Share</Button>
             <Button variant="default" renderRoot={(props) => (
               <Link to="/reports/$name/edit" params={{ name }} {...props} />
@@ -251,6 +266,12 @@ function ServerReport({ name, filters, onFilter, query }: {
                offering a control that can only say no. */
             access={administers(org, project)
               ? <AccessPanel report={name} canAdmin bare /> : undefined} />
+        </div>
+      )}
+      {speed.data && !speeding && <SpeedHint speed={speed.data} onOpen={() => only('speed')} />}
+      {speeding && speed.data && (
+        <div className="mb-6">
+          <SpeedPanel speed={speed.data} order={query.data.blocks.map((b) => b.title ?? '')} />
         </div>
       )}
       {explaining && (

@@ -1,0 +1,64 @@
+[
+  {
+    "Plan": {
+      "Node Type": "Expression",
+      "Node Id": "Expression_8",
+      "Description": "(Project names + Projection)",
+      "Plans": [
+        {
+          "Node Type": "Aggregating",
+          "Node Id": "Aggregating_4",
+          "Plans": [
+            {
+              "Node Type": "Expression",
+              "Node Id": "Expression_3",
+              "Description": "Before GROUP BY",
+              "Plans": [
+                {
+                  "Node Type": "Filter",
+                  "Node Id": "Filter_7",
+                  "Description": "(WHERE + Change column names to column identifiers)",
+                  "Plans": [
+                    {
+                      "Node Type": "ReadFromMergeTree",
+                      "Node Id": "ReadFromMergeTree_0",
+                      "Description": "shop.explain_orders",
+                      "Indexes": [
+                        {
+                          "Type": "MinMax",
+                          "Condition": "true",
+                          "Initial Parts": 8,
+                          "Selected Parts": 8,
+                          "Initial Granules": 34,
+                          "Selected Granules": 34
+                        },
+                        {
+                          "Type": "Partition",
+                          "Condition": "true",
+                          "Initial Parts": 8,
+                          "Selected Parts": 8,
+                          "Initial Granules": 34,
+                          "Selected Granules": 34
+                        },
+                        {
+                          "Type": "PrimaryKey",
+                          "Keys": ["customer_id"],
+                          "Condition": "(customer_id in [7, 7])",
+                          "Search Algorithm": "binary search",
+                          "Initial Parts": 8,
+                          "Selected Parts": 8,
+                          "Initial Granules": 34,
+                          "Selected Granules": 8
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

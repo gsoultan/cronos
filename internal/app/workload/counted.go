@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/gsoultan/cronos/internal/app/run"
+	"github.com/gsoultan/cronos/internal/core/query"
 	"github.com/gsoultan/cronos/internal/core/workload"
 )
 
@@ -19,6 +20,7 @@ import (
 type counted struct {
 	run.Rows
 	sample workload.Sample
+	plan   query.Plan
 	timed  *Timed
 	closed bool
 }
@@ -43,6 +45,6 @@ func (c *counted) Close() error {
 		c.sample.Failed = !c.sample.Capped
 		c.sample.TimedOut = timedOut(rerr)
 	}
-	c.timed.sink.Record(c.sample)
+	c.timed.report(c.sample, c.plan)
 	return err
 }

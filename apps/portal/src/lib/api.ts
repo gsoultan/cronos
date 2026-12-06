@@ -266,7 +266,11 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+/**
+ * One authenticated request. Exported for the fetchers that live beside a
+ * lazy page, so a page only some people open does not grow the first load.
+ */
+export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await send(path, init)
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
@@ -339,7 +343,7 @@ function provesACode(path: string): boolean {
  * report that does not exist, and its messages are written for a person.
  * Inventing one here would mean two vocabularies for the same failures.
  */
-async function serverMessage(res: Response): Promise<string> {
+export async function serverMessage(res: Response): Promise<string> {
   try {
     const body = (await res.json()) as { error?: string }
     if (body.error) return body.error
@@ -749,53 +753,6 @@ export function revokeShare(id: string) {
   return call<void>(`/v1/shares/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
-/**
- * Opens a share, and reads the report behind it.
- *
- * The only pair of calls in this file that send no session: whoever follows a
- * share link is not signed in and has no identity here. The link is exchanged
- * for a short-lived token pinned to one report, and that token — not the
- * session — is what reads it.
- */
-export async function openShare(id: string): Promise<{ token: string; report: string }> {
-  const base = apiBase()
-  if (!base) throw new ApiError(0, 'This portal is not connected to a server.')
-
-  const r = await fetch(`${base}/v1/shares/${encodeURIComponent(id)}/open`, { method: 'POST' })
-  if (!r.ok) throw new ApiError(r.status, await serverMessage(r))
-  return r.json() as Promise<{ token: string; report: string }>
-}
-
-/** Renders a shared report with the token that opening it returned. */
-export async function readShared(token: string, report: string): Promise<ReportView> {
-  const base = apiBase()
-  if (!base) throw new ApiError(0, 'This portal is not connected to a server.')
-
-  const r = await fetch(`${base}/v1/embed/reports/${encodeURIComponent(report)}`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: '{}',
-  })
-  if (!r.ok) throw new ApiError(r.status, await serverMessage(r))
-  return r.json() as Promise<ReportView>
-}
-
-/** The part of a shared report's large map in view, with the same token. */
-export async function readSharedMap(token: string, report: string, ask: MapViewAsk,
-  signal: AbortSignal): Promise<GeoMap> {
-  const base = apiBase()
-  if (!base) throw new ApiError(0, 'This portal is not connected to a server.')
-
-  const r = await fetch(`${base}/v1/embed/reports/${encodeURIComponent(report)}/map`, {
-    method: 'POST',
-    signal,
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: JSON.stringify(ask),
-  })
-  if (!r.ok) throw new ApiError(r.status, await serverMessage(r))
-  return r.json() as Promise<GeoMap>
-}
-
 /* ---------------------------------------------------------------------- *
  * Who has access.
  *
@@ -1161,83 +1118,6 @@ export async function setUp(first: {
   return out
 }
 
-/* -- Administering the deployment ------------------------------------------
- *
- * Every call below reaches across tenants and needs the platform permission.
- * A caller without it is answered 404 rather than 403, so a portal that shows
- * these to the wrong person shows them empty rather than an error that admits
- * the tier exists.
- *
- * None of them reads a project's data. Opening a report still needs membership
- * in that project — see docs/tenancy.md.
- */
-
-/** Which organisations and projects have people in them. */
-export function tenants() {
-  return call<{ tenants: Tenant[] }>('/v1/platform/tenants')
-}
-
-export interface Tenant {
-  org: string
-  project: string
-  people: number
-  disabled: number
-}
-
-/** Every account, in every project. */
-export function everyPerson() {
-  return call<{ people: Person[] }>('/v1/platform/people')
-}
-
-/**
- * Creates an account in any organisation and project.
- *
- * Onboarding a customer, which is the one change no project administrator can
- * make — `/v1/people` always creates into the caller's own project, and this
- * names where. The password is chosen rather than emailed: the person has no
- * account, no project and nobody to invite them yet.
- */
-export function addAnywhere(person: {
-  email: string; name: string; org: string; project: string
-  role: string; password: string
-}) {
-  return call<Person>('/v1/platform/people', {
-    method: 'POST',
-    body: JSON.stringify(person),
-  })
-}
-
-/** Moves somebody to another project, or turns their access off. */
-export function amendAnywhere(id: string, change: {
-  org?: string; project?: string; role?: string; disabled?: boolean
-}) {
-  return call<void>(`/v1/platform/people/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    body: JSON.stringify(change),
-  })
-}
-
-/** Who administers the deployment. */
-export function platformAdmins() {
-  return call<{ admins: Person[] }>('/v1/platform/admins')
-}
-
-export function grantPlatform(id: string) {
-  return call<void>(`/v1/platform/admins/${encodeURIComponent(id)}`, { method: 'POST' })
-}
-
-/**
- * Takes it away, and signs that account out.
- *
- * The permission is carried in their token, so it would otherwise outlive the
- * revocation by up to eight hours. The server ends their sessions in the same
- * transaction; refusing the last administrator is its own answer, because a
- * deployment with none cannot make another except from the command line.
- */
-export function revokePlatform(id: string) {
-  return call<void>(`/v1/platform/admins/${encodeURIComponent(id)}`, { method: 'DELETE' })
-}
-
 /**
  * Who this session belongs to.
  *
@@ -1591,4 +1471,134 @@ export function setSecret(name: string, value: string) {
 /** Removes a stored one. Whatever read it falls back to the deployment's own, or to nothing. */
 export function deleteSecret(name: string) {
   return call<void>(`/v1/secrets/${encodeURIComponent(name)}`, { method: 'DELETE' })
+}
+
+/* ---------------------------------------------------------------------- *
+ * Performance: what report queries cost, and what would make them cheaper.
+ * Organization owners and administrators read every project; a project
+ * administrator reads their own. Nobody else, a platform administrator
+ * included, is answered at all.
+ * ---------------------------------------------------------------------- */
+
+export interface WorkloadQuery {
+  fingerprint: string
+  project: string
+  source: string
+  driver: string
+  sql: string
+  reports: string[]
+  runs: number
+  failures: number
+  totalMs: number
+  p50Ms: number
+  p95Ms: number
+  maxMs: number
+  rowsPerRun: number
+}
+
+export interface Saving {
+  runsPerWeek: number
+  p95Ms: number
+  predictedMs: number
+  msPerWeek: number
+  estimated: boolean
+}
+
+export interface AdviceShare {
+  project: string
+  source: string
+  statements: string[]
+  reports: string[]
+  saving: Saving
+}
+
+export interface Recommendation {
+  id: string
+  kind: 'index' | 'rewrite' | 'statistics' | 'partition' | 'limit' | 'parts' | 'stagger'
+  severity: 'high' | 'medium' | 'low'
+  title: string
+  project: string
+  source: string
+  driver: string
+  table?: string
+  statements: string[]
+  reports: string[]
+  /** Driver, host and database — never credentials. */
+  database: string
+  projects: AdviceShare[]
+  /** Projects it also helps that this reader cannot see: a count, never names. */
+  otherProjects?: number
+  evidence: { name: string; passed: boolean; detail: string }[]
+  fix: { sql?: string; script?: boolean; online?: boolean; notes?: string[] }
+  saving: Saving
+  /** Cronos may run the fix here, for this reader. */
+  runnable?: boolean
+  /** A stagger's schedules, the reader's own, and when each would start. */
+  moves?: ScheduleMove[]
+}
+
+/** One schedule a stagger starts later. No `to` means move it by hand. */
+export interface ScheduleMove {
+  schedule: string
+  title?: string
+  cron: string
+  to?: string
+  timezone: string
+  byMinutes: number
+}
+
+/** How long one report takes to open, block by block, and what would help. */
+export interface ReportSpeed {
+  report: string
+  project: string
+  days: number
+  opens: number
+  /** Each block's p95 added up: blocks run one after another. */
+  p95Ms: number
+  predictedMs: number
+  blocks: { block: string; runs: number; p95Ms: number; predictedMs: number; fixes?: string[] }[]
+  fixes: { id: string; kind: Recommendation['kind']; severity: Recommendation['severity']; title: string; savingMs: number }[]
+}
+
+/** A fix that was made, and how its queries ran before and since. */
+export interface AppliedFix {
+  id: string
+  kind: Recommendation['kind']
+  title: string
+  database: string
+  sql: string
+  projects: AdviceShare[]
+  otherProjects?: number
+  how: 'cronos' | 'hand'
+  by: string
+  at: string
+  status: 'running' | 'applied' | 'failed'
+  error?: string
+  before: Saving
+  after?: { runs: number; p95Ms: number; msPerWeek: number }
+}
+
+export interface PlanNode {
+  depth: number
+  op: string
+  table?: string
+  index?: string
+  full?: boolean
+  rows?: number
+  cost?: number
+  condition?: string
+  partsRead?: number
+  partsTotal?: number
+  granulesRead?: number
+  granulesTotal?: number
+}
+
+export interface PlanReading {
+  project: string
+  source: string
+  driver: string
+  fingerprint: string
+  readAt: string
+  nodes: PlanNode[]
+  error?: string
 }

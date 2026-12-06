@@ -142,6 +142,17 @@ type Server struct {
 	*/
 	SchedulerTick time.Duration
 	/*
+	   ExplainSlow is how long a report's query takes before Cronos asks its
+	   database how it planned it. Half a second unless set; "off" turns plan
+	   reading off.
+
+	   Reading a plan never runs the query, and each statement is read at most
+	   every few hours, on one connection at a time — but it is still a
+	   statement Cronos sends that a report did not, and a deployment whose
+	   databases are watched for anything unexpected may want none.
+	*/
+	ExplainSlow time.Duration
+	/*
 	   MetricsAddr moves /v1/metrics to an address of its own.
 
 	   Empty serves it on the main listener, which is where it has always been
@@ -235,6 +246,7 @@ func Load() (Server, error) {
 		Scheduler:     os.Getenv("CRONOS_SCHEDULER") == "1",
 		ViewOnly:      os.Getenv("CRONOS_VIEW_ONLY") == "1",
 		SchedulerTick: duration("CRONOS_SCHEDULER_TICK"),
+		ExplainSlow:   explainSlow(os.Getenv("CRONOS_EXPLAIN_SLOW")),
 		MetricsAddr:   os.Getenv("CRONOS_METRICS_ADDR"),
 		Portal:        strings.TrimRight(os.Getenv("CRONOS_PORTAL_URL"), "/"),
 		// For an egress proxy that fronts Google, or a stand-in under test.
@@ -357,6 +369,22 @@ func (s SMTP) Configured() bool { return s.Host != "" && s.From != "" }
 
 // Configured reports whether there is enough to register the channel.
 func (s S3) Configured() bool { return s.AccessKey != "" && s.SecretKey != "" }
+
+// explainSlow reads CRONOS_EXPLAIN_SLOW: a duration, "off", or half a second
+// when unset or unreadable. Zero means off.
+func explainSlow(raw string) time.Duration {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "":
+		return 500 * time.Millisecond
+	case "off", "0":
+		return 0
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil || d < 0 {
+		return 500 * time.Millisecond
+	}
+	return d
+}
 
 // duration reads a Go duration from the environment, or zero.
 //

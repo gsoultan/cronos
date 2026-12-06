@@ -7,6 +7,7 @@ package boot
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	"github.com/gsoultan/cronos/internal/adapter/driver/registry"
@@ -42,12 +43,30 @@ type sources struct {
 	sink   appwl.Sink
 	where  appwl.Where
 	driver string
+	// dsn is the configured database's, read only to name where it is.
+	dsn string
 }
 
-// timeInto times every query this project runs into sink. driver names what
-// the configured database speaks, for the development path.
-func (s *sources) timeInto(sink appwl.Sink, where appwl.Where, driver string) {
-	s.sink, s.where, s.driver = sink, where, driver
+// timeInto times every query this project runs into sink. driver and dsn
+// are the configured database's, for the development path.
+func (s *sources) timeInto(sink appwl.Sink, where appwl.Where, driver, dsn string) {
+	s.sink, s.where, s.driver, s.dsn = sink, where, driver, dsn
+}
+
+/*
+location names the physical database a source, as describe named it, reads:
+driver, host and database, never credentials. Empty for a federation, which
+reads several, and for a source whose address is a secret, which is not read
+just to compare two of them.
+*/
+func (s *sources) location(source string) string {
+	switch {
+	case source == "default":
+		return registry.Locate(s.driver, s.dsn)
+	case strings.Contains(source, "+"):
+		return ""
+	}
+	return s.registry.Location(source)
 }
 
 /*
@@ -70,7 +89,7 @@ func (s *sources) Engine(ctx context.Context, ds definition.Dataset) (run.Engine
 		return e, err
 	}
 	source, driver := s.describe(ds, configured)
-	e.Executor = appwl.Wrap(e.Executor, s.sink, s.where, source, driver)
+	e.Executor = appwl.Wrap(planReading(e.Executor, driver), s.sink, s.where, source, driver)
 	return e, nil
 }
 
@@ -89,6 +108,21 @@ func (s *sources) describe(ds definition.Dataset, configured bool) (string, stri
 		refs = append(refs, r.Ref)
 	}
 	return strings.Join(refs, "+"), "duckdb"
+}
+
+// mayChange says a source, as describe named it, allows schema changes. The
+// configured database and a federation never do: neither has a definition
+// to say so in.
+func (s *sources) mayChange(source string) bool {
+	return source != "default" && !strings.Contains(source, "+") && s.registry.MayChange(source)
+}
+
+// change runs a fix's statement on a source that allows it.
+func (s *sources) change(ctx context.Context, source, statement string) error {
+	if !s.mayChange(source) {
+		return fmt.Errorf("%s does not allow schema changes", source)
+	}
+	return s.registry.Change(ctx, source, statement)
 }
 
 /*
