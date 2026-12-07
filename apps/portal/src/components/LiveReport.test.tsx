@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { bands, marksOf, placeOf, rowsOf } from './LiveReport'
+import { bands, longestFigure, marksOf, placeOf, rowsOf } from './LiveReport'
+import { size } from './StatTile'
 import { sectionsOf, tilesAcross } from './ReportLayout'
 import { placeOfTile } from '../lib/blocks'
 import type { Tile } from '../lib/types'
@@ -185,4 +186,12 @@ describe('a strip of figures runs the width of the report', () => {
     expect(tilesAcross(4, 700)).toBe(2)
     expect(tilesAcross(2, 358)).toBe(1)
   })
+})
+
+/* "154,652" was drawn at 48px as the report's first figure and "3" beside it
+   at 30: every figure is sized by the longest now, so they are one size. */
+test('every figure in a report is sized by the longest of them', () => {
+  expect(longestFigure(['154,652', undefined, '3'])).toBe('154,652')
+  expect(size(longestFigure(['154,652', '3'])!, true)).toBe(size('154,652', true))
+  expect(longestFigure([undefined])).toBeUndefined()
 })

@@ -21,11 +21,12 @@ import type { Field, Tile } from '../../lib/types'
  * of the report. Real rows are one query once typing settles, and a table
  * pages at the query.
  */
-export function BlockPreview({ block, fields, dataset, hero }: {
-  block: Tile; fields: Field[]; dataset: string; hero?: boolean
+export function BlockPreview({ block, fields, dataset, fit, onFigure }: {
+  block: Tile; fields: Field[]; dataset: string
+  fit?: string; onFigure?: (value: string | undefined) => void
 }) {
-  const sample = <SamplePreview block={block} fields={fields} hero={hero} />
-  return <ServerPreview block={block} dataset={dataset} fallback={sample} hero={hero} />
+  const sample = <SamplePreview block={block} fields={fields} />
+  return <ServerPreview block={block} dataset={dataset} fallback={sample} fit={fit} onFigure={onFigure} />
 }
 
 /**
@@ -37,7 +38,7 @@ export function BlockPreview({ block, fields, dataset, hero }: {
  * are the same `StatTile`, `ColumnChart`, `LineChart` and `DataTable` the
  * report renders, fed sample rows.
  */
-function SamplePreview({ block, fields, hero }: { block: Tile; fields: Field[]; hero?: boolean }) {
+function SamplePreview({ block, fields }: { block: Tile; fields: Field[] }) {
   const field = fields.find((f) => f.name === block.field)
   const group = fields.find((f) => f.name === block.groupBy)
 
@@ -60,7 +61,7 @@ function SamplePreview({ block, fields, hero }: { block: Tile; fields: Field[]; 
   switch (block.kind) {
     case 'stat':
       return (
-        <StatTile label={field?.label ?? block.title} hero={hero}
+        <StatTile label={field?.label ?? block.title} hero
           value={currency(Math.round(12_000 + jitter * 86_000))}
           delta={Math.round((jitter * 18 - 6) * 10) / 10} deltaPeriod="last month" />
       )

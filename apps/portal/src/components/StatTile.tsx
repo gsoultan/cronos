@@ -13,6 +13,12 @@ interface Props {
   trend?: number[]
   /** Exactly one tile per view may be the hero. */
   hero?: boolean
+  /**
+   * The longest figure among the tiles drawn beside this one. Sized by it
+   * rather than by its own value, so every figure in a report is one size:
+   * sized each by its own, "3" and "154,652" were two sizes side by side.
+   */
+  fit?: string
   /** The figure against its target, as the engine worked it out. */
   goal?: Goal
 }
@@ -23,13 +29,13 @@ interface Props {
  * on colour alone.
  */
 export function StatTile({
-  label, value, delta, deltaPeriod, upIsGood = true, trend, hero, goal,
+  label, value, delta, deltaPeriod, upIsGood = true, trend, hero, goal, fit,
 }: Props) {
   const good = delta === undefined || delta === 0 ? null : delta > 0 === upIsGood
 
   return (
-    /* flex-1 so a tile beside the hero is as tall as the hero, in the report's
-       strip and on the canvas, rather than ending above it. */
+    /* flex-1 so tiles in one strip are one height, in the report's strip
+       and on the canvas, whatever each holds below its figure. */
     <div className="flex-1 rounded-lg border border-line bg-surface p-4 shadow-card">
       <p className="mb-2 text-small text-ink-secondary">{label}</p>
       <div className="flex items-end justify-between gap-3">
@@ -37,7 +43,7 @@ export function StatTile({
             will not shrink below its content by default, and a hero figure is
             wide enough to reach past the card it lives in. */}
         <span className={`min-w-0 font-semibold leading-[1.1] tracking-tight text-ink
-                          ${size(value, hero)}`}>
+                          ${size(fit ?? value, hero)}`}>
           {value}
         </span>
         {trend && <Sparkline values={trend} />}

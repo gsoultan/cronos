@@ -25,12 +25,14 @@ const SETTLE_MS = 600
  * would refuse shows the server's own sentence, which says what to fix. Until
  * the first answer, and with no server at all, the fallback stands in.
  */
-export function ServerPreview({ block, dataset, fallback, hero }: {
+export function ServerPreview({ block, dataset, fallback, fit, onFigure }: {
   block: Tile
   dataset: string
   fallback: ReactNode
-  /** The report's first figure, which the report draws largest. */
-  hero?: boolean
+  /** The longest figure on the canvas, which every figure is sized by. */
+  fit?: string
+  /** A stat's figure, once drawn, so the canvas can size them all alike. */
+  onFigure?: (value: string | undefined) => void
 }) {
   const draft = useSettled(draftOf(block, dataset), SETTLE_MS)
   const live = connected() && dataset !== ''
@@ -46,6 +48,9 @@ export function ServerPreview({ block, dataset, fallback, hero }: {
     retry: false,
   })
 
+  const figure = drawn.data?.blocks[0]?.kind === 'stat' ? drawn.data.blocks[0].value : undefined
+  useEffect(() => { onFigure?.(figure) }, [figure, onFigure])
+
   if (!live) return fallback
   if (drawn.error) return <Refused title={block.title} message={drawn.error.message} />
   const first = drawn.data?.blocks[0]
@@ -55,7 +60,7 @@ export function ServerPreview({ block, dataset, fallback, hero }: {
      tile, at a different size. */
   return (
     <div data-testid="server-preview" className="grid min-w-0 grid-cols-1">
-      <ReportBlockView block={first} hero={hero} />
+      <ReportBlockView block={first} fit={fit} />
     </div>
   )
 }

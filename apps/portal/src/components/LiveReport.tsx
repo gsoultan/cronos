@@ -43,15 +43,28 @@ export function LiveReport({ view, applied = [], mapView, filter, rows }: {
   */
   applied?: string[]
 }) {
-  const first = view.blocks.findIndex((b) => b.kind === 'stat')
+  const fit = longestFigure(view.blocks.map((b) => (b.kind === 'stat' ? b.value : undefined)))
   return (
     <ReportLayout testId="live-report" items={view.blocks} place={placeOf}
       keyOf={(b, i) => b.title + i}
-      render={(b, i) => (
-        <ReportBlockView block={b} hero={i === first} view={view} applied={applied}
+      render={(b) => (
+        <ReportBlockView block={b} fit={fit} view={view} applied={applied}
           mapView={mapView} filter={filter} rows={rows} />
       )} />
   )
+}
+
+/**
+ * The longest of a report's figures, which sizes all of them.
+ *
+ * The first figure used to be the hero, at 48px, and every other at 30: a
+ * headline by position, which beside the next tile read as two type sizes for
+ * one kind of thing. Every figure is a headline now, at the size the longest
+ * of them fits.
+ */
+export function longestFigure(values: (string | undefined)[]): string | undefined {
+  return values.reduce<string | undefined>(
+    (most, v) => (v !== undefined && v.length > (most?.length ?? -1) ? v : most), undefined)
 }
 
 /** Where a block from the server sits in the report. See sectionsOf. */
@@ -73,10 +86,10 @@ export function rowsOf(blocks: ReportBlock[]): ReportBlock[][] {
  * this and nothing of its own: a stat tile drawn twice is two stat tiles, and
  * the one an author edits against would not be the one a reader is shown.
  */
-export function ReportBlockView({ block, hero, view, applied = [], mapView, filter, rows }: {
+export function ReportBlockView({ block, fit, view, applied = [], mapView, filter, rows }: {
   block: ReportBlock
-  /** The report's first figure, drawn largest. */
-  hero?: boolean
+  /** The longest figure in the report, which every figure is sized by. */
+  fit?: string
   /** For the filters a block does not read; none on the canvas. */
   view?: ReportView
   applied?: string[]
@@ -87,7 +100,7 @@ export function ReportBlockView({ block, hero, view, applied = [], mapView, filt
   if (block.kind === 'stat') {
     return (
       <div className="flex flex-col">
-        <StatTile label={block.title} value={block.value ?? '—'} hero={hero}
+        <StatTile label={block.title} value={block.value ?? '—'} hero fit={fit}
           goal={block.goal}
           trend={(block.trend?.length ?? 0) > 1 ? block.trend?.map((t) => t.value) : undefined} />
         {view && <Unaffected block={block} view={view} applied={applied} />}

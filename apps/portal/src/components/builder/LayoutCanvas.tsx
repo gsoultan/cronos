@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { Dataset, Tile } from '../../lib/types'
 import { BlockPreview } from './BlockPreview'
 import { ReportLayout } from '../ReportLayout'
+import { longestFigure } from '../LiveReport'
 import { placeOfTile } from '../../lib/blocks'
 import { KindThumb, PALETTE } from './BlockPalette'
 import { FIELD_DRAG } from './BuildPanel'
@@ -48,8 +49,12 @@ export function LayoutCanvas({
   blocks, dataset, datasetFor, selectedId, onSelect, onChange, onAddHere, onDropField,
   title, description, filters,
 }: Props) {
-  // The report's first figure is drawn largest, as the report draws it.
-  const firstStat = blocks.findIndex((b) => b.kind === 'stat')
+  /* Every figure is sized by the longest, as the report sizes them; each
+     block's figure arrives with its own preview. */
+  const [figures, setFigures] = useState<Record<string, string | undefined>>({})
+  const figure = useCallback((id: string, value: string | undefined) =>
+    setFigures((now) => (now[id] === value ? now : { ...now, [id]: value })), [])
+  const fit = longestFigure(blocks.filter((b) => b.kind === 'stat').map((b) => figures[b.id]))
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
 
@@ -149,7 +154,7 @@ export function LayoutCanvas({
                 landing on a chart tooltip or a table scroller. */}
             <div className="pointer-events-none grid min-w-0 grid-cols-1">
               <BlockPreview block={b} fields={datasetFor(b).fields} dataset={datasetFor(b).name}
-                hero={i === firstStat} />
+                fit={fit} onFigure={b.kind === 'stat' ? (v) => figure(b.id, v) : undefined} />
             </div>
             {/* A block reading somewhere other than the report default says so
                 on its face — otherwise a mixed report looks like one dataset
