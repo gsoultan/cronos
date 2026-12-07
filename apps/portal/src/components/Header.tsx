@@ -44,6 +44,7 @@ const SECTIONS: Record<string, string> = {
   activity: 'Schedules',
   settings: 'Project settings',
   account: 'Your account',
+  about: 'About cronos',
   org: 'Projects',
 }
 

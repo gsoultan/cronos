@@ -40,6 +40,8 @@ var viewable = []struct {
 	// Whether the person has a second factor; setting one up is on the
 	// platform, where it is kept.
 	{"/v1/auth/factor", "GET", true},
+	// Which build is answering, for the About page a viewer can open too.
+	{"/v1/about", "GET", true},
 	{"/v1/catalog", "GET", true},
 	{"/v1/reports/", "GET POST", false},
 	{"/v1/embed/", "GET POST OPTIONS", false},

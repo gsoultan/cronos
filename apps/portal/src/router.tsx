@@ -25,10 +25,23 @@ const newReportRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/NewReportPage'), 'NewReportPage'),
 })
 
+/* One loader for both pages the account menu opens, for the reason editPages
+   gives below: each import() writes its chunk's dependency list into the first
+   screen's bundle, and that bundle is at its budget. */
+const accountPages = () => import('./routes/AccountPage')
+
 const accountRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/account',
-  component: lazyRouteComponent(() => import('./routes/AccountPage'), 'AccountPage'),
+  component: lazyRouteComponent(accountPages, 'AccountPage'),
+})
+
+/* What cronos is, which build is answering, and whose it is. Opened from the
+   account menu, so it loads with the account's own page. */
+const aboutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/about',
+  component: lazyRouteComponent(accountPages, 'AboutPage'),
 })
 
 const settingsRoute = createRoute({
@@ -54,10 +67,12 @@ const sharedRoute = createRoute({
 /* Setting a password from an invitation. Reached by somebody with no account,
    so it sits beside the shared-report route on the near side of the sign-in
    check. */
+const passwordPages = () => import('./routes/PasswordPages')
+
 const invitationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/invitation',
-  component: lazyRouteComponent(() => import('./routes/InvitationPage'), 'InvitationPage'),
+  component: lazyRouteComponent(passwordPages, 'InvitationPage'),
 })
 
 /* Setting a new password from a link. Beside the invitation route and on the
@@ -66,7 +81,7 @@ const invitationRoute = createRoute({
 const resetRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reset',
-  component: lazyRouteComponent(() => import('./routes/ResetPage'), 'ResetPage'),
+  component: lazyRouteComponent(passwordPages, 'ResetPage'),
 })
 
 const activityRoute = createRoute({
@@ -171,7 +186,7 @@ const schedulesRoute = createRoute({
 })
 
 const routeTree = rootRoute.addChildren([
-  indexRoute, newReportRoute, reportRoute, settingsRoute, accountRoute,
+  indexRoute, newReportRoute, reportRoute, settingsRoute, accountRoute, aboutRoute,
   dataRoute, schedulesRoute, activityRoute, performanceRoute, sharedRoute, invitationRoute, resetRoute,
   editReportRoute, editDatasetRoute, editSourceRoute, moveSourceRoute, editScheduleRoute,
   orgProjectsRoute, orgPeopleRoute, orgSettingsRoute, platformRoute,
