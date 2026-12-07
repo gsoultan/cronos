@@ -1285,6 +1285,35 @@ against a fresh database left three unable to start, and not at some exotic
 migration: `CREATE TABLE IF NOT EXISTS` is not concurrency-safe in Postgres, so
 they collided on the very first statement.
 
+### A backup before every schema change
+
+A build that is about to change the schema copies the store first, however it
+arrived — the console, a package upgrade, a new image. Into
+`/var/lib/cronos/backups` (`CRONOS_BACKUP_DIR`, or `backups` under
+`CRONOS_STATE_DIR`), readable only by the cronos account, kept 30 days, the
+newest always kept. A start that changes nothing takes none.
+
+SQLite is copied with `VACUUM INTO`. Postgres needs `pg_dump` on the server
+(the `postgresql-client` package), and copies cronos's own tables only, in
+pg_dump's custom format, so it is a dump any Postgres operator can inspect. If
+the copy cannot be taken, the server says so in a warning and starts anyway:
+refusing would make a package upgrade an outage on a host without pg_dump.
+The in-app update is stricter and will not begin without one.
+
+```bash
+cronosd backup                                   # now, by hand
+sudo systemctl stop cronos                       # every server, then
+cronosd restore -confirm /var/lib/cronos/backups/cronos-backup-…-before-schema-21.dump
+# start the build that took it
+```
+
+`cronosd restore` reads the same environment as the server, refuses without
+`-confirm`, and is a shell command only — nothing over the web can ask for
+one. On Postgres it restores in a single transaction and then drops any cronos
+table the backup did not have, so tables a newer version added do not linger
+for the next update to adopt. On SQLite the file restored over is kept as
+`.before-restore`.
+
 ### Updating from the console
 
 Platform › Updates, for platform administrators, says which release this server

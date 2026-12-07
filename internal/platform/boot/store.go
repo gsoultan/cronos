@@ -56,6 +56,7 @@ func definitionStore(ctx context.Context, cfg config.Server, repo *file.Reposito
 	}
 
 	store := sqlstore.New(db, mark).ForDriver(cfg.StoreDriver)
+	backupBeforeMigrating(ctx, cfg, db, store, log)
 	if err := store.Migrate(ctx); err != nil {
 		db.Close()
 		return nil, nil, nil, fmt.Errorf("definition store: %w", err)

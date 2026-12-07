@@ -37,6 +37,16 @@ func main() {
 		return
 	}
 
+	// `cronosd backup` and `cronosd restore -confirm FILE`, from a shell on
+	// the server.
+	if flag.NArg() > 0 {
+		if err := boot.Command(flag.Args(), os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "cronosd:", err)
+			os.Exit(1)
+		}
+		return
+	}
+
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	if err := boot.Serve(log); err != nil {
 		log.Error("cronosd-ee stopped", "err", err)
