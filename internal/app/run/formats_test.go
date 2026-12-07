@@ -184,3 +184,19 @@ func TestAPlainFieldIsUnchanged(t *testing.T) {
 		t.Errorf("a plain field was rewritten: %+v", b.Series)
 	}
 }
+
+// A trend whose periods hold too few points for a line — a yearly trend over
+// two months of rows, or a monthly one filtered to a single month — is read
+// at a finer grain, so the tile draws the periods it was asked about.
+func TestATrendTooCoarseForItsRowsIsReadFiner(t *testing.T) {
+	b := drawFormatted(t, `- kind: stat
+  label: Revenue
+  value: {field: revenue, aggregate: sum}
+  trend: {field: month, grain: year}`)[0]
+	if len(b.Trend) != 2 {
+		t.Fatalf("trend %+v, want the two months the rows hold", b.Trend)
+	}
+	if b.Delta == nil || b.Delta.Dir != "up" {
+		t.Errorf("delta %+v, want February up on January", b.Delta)
+	}
+}

@@ -101,8 +101,8 @@ export function ReportBlockView({ block, fit, view, applied = [], mapView, filte
     return (
       <div className="flex flex-col">
         <StatTile label={block.title} value={block.value ?? '—'} hero fit={fit}
-          goal={block.goal}
-          trend={(block.trend?.length ?? 0) > 1 ? block.trend?.map((t) => t.value) : undefined} />
+          goal={block.goal} change={block.delta}
+          trend={(block.trend?.length ?? 0) > 1 ? block.trend : undefined} />
         {view && <Unaffected block={block} view={view} applied={applied} />}
       </div>
     )
