@@ -22,6 +22,14 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Butterfly charts.** `chart: butterfly` reads two `metrics` and draws each
+category of `x` as two bars back to back from a middle column of names, the
+first to the left and the second to the right on one scale, each with its
+figure: a population pyramid, leavers against hires, one region against
+another. The bars reach out from the middle as the chart comes into view; the
+PDF draws the same. Offered in the builder under Compare, and the demo's
+people report now shows who left and who was hired in each department.
+
 **Slope charts.** `chart: slope` takes an `x` (usually a date at a grain), a
 `series` and a `y`, and draws each series from its value in the first bucket
 to its value in the last: a line rising in blue or falling in red, with the

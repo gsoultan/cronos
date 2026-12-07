@@ -107,11 +107,15 @@ spec:
           series: {field: department}
           y: {field: active, aggregate: count}
 
+        # Who left each department this year against who joined it, back to
+        # back on one scale: where the team is shrinking and where it grows.
         - kind: chart
-          chart: bar
-          title: Leavers this year by department
+          chart: butterfly
+          title: Left and hired this year, by department
           x: {field: department}
-          y: {field: leaver, aggregate: count}
+          metrics:
+            - {field: leaver, aggregate: count, label: Left}
+            - {field: hire, aggregate: count, label: Hired}
 
         - kind: chart
           chart: sankey
@@ -165,6 +169,13 @@ spec:
           filter: status = 'Active'
           x: {field: level}
           y: {field: salary}
+        - kind: chart
+          chart: butterfly
+          title: Left and hired this year, by department
+          x: {field: department}
+          metrics:
+            - {field: leaver, aggregate: count, label: Left}
+            - {field: hire, aggregate: count, label: Hired}
         - kind: pivot
           title: Headcount by department and level
           filter: status = 'Active'

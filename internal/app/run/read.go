@@ -83,7 +83,7 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 		out.YAxis = &y
 	case blk.Chart == definition.TimelineChart:
 		out.Spans, out.XAxis, err = readTimeline(blk, rows)
-	case blk.Chart == definition.DumbbellChart:
+	case blk.Chart == definition.DumbbellChart || blk.Chart == definition.ButterflyChart:
 		out.Dumbbells, out.Ends, out.XAxis, err = readDumbbells(blk, rows)
 	case blk.Chart == definition.BumpChart:
 		if err = out.readSplit(blk, rows); err == nil {

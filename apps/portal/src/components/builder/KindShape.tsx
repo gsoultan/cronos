@@ -214,6 +214,15 @@ export function shape(kind: TileKind) {
         <rect key={i} x={x} y={8 + i * 11} width={w} height="7" rx="2" fill={s(i % 3 === 1 ? 2 : 1)} />
       ))
 
+    case 'butterfly':
+      // A column of names down the middle, a bar either side of it a row.
+      return ([[30, 22], [42, 36], [26, 44], [14, 30]] as const).map(([l, r], i) => (
+        <g key={i}>
+          <rect x={52 - l} y={8 + i * 14} width={l} height="10" rx="2" fill={s(1)} />
+          <rect x="68" y={8 + i * 14} width={r} height="10" rx="2" fill={s(2)} />
+        </g>
+      ))
+
     case 'slope':
       // Two rules, and a line a row between them: two rising, one falling.
       return (
