@@ -34,6 +34,10 @@ type Store struct {
 // Take the marker rather than sniff the driver: a caller already had to decide
 // which database this is in order to open it, and guessing here would be a
 // second place for that decision to be made differently.
+// DB is the connection the store uses, for what works on the database as a
+// whole rather than through the store: a backup.
+func (s *Store) DB() *sql.DB { return s.db }
+
 func New(db *sql.DB, mark func(n int) string) *Store {
 	return &Store{db: db, mark: mark, now: time.Now, driver: "sqlite"}
 }

@@ -82,11 +82,14 @@ ok('the platform console sits in the same shell',
   await page.locator('[data-testid=workspace-context]').count() === 1)
 ok('with its own entries in the sidebar',
   (await page.locator('[data-testid=nav-platform] a').allInnerTexts()).join('|') ===
-    'Organizations|People|Administrators|Workers')
+    'Organizations|People|Administrators|Workers|Updates')
 ok('and none of the project\'s', await page.locator('[data-testid=nav-project]').count() === 0)
 await page.click('[data-testid=nav-platform] a:has-text("Workers")')
 await page.waitForSelector('[data-testid=workers-page], [data-testid=platform-refused]')
 ok('the workers page has its place', new URL(page.url()).pathname === '/platform/workers')
+await page.click('[data-testid=nav-platform] a:has-text("Updates")')
+await page.waitForSelector('[data-testid=updates-page], [data-testid=platform-refused]')
+ok('the updates page has its place', new URL(page.url()).pathname === '/platform/updates')
 await page.click('[data-testid=workspace-trigger]')
 await page.locator('[data-testid=workspace-item]').first().click()
 await page.waitForSelector('[data-testid=nav-project]')

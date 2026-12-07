@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/gsoultan/cronos/internal/adapter/api"
+	"github.com/gsoultan/cronos/internal/adapter/backup"
 	"github.com/gsoultan/cronos/internal/adapter/release/cosign"
 	"github.com/gsoultan/cronos/internal/adapter/release/feed"
 	sqlstore "github.com/gsoultan/cronos/internal/adapter/store/sql"
@@ -23,6 +24,9 @@ import (
 
 // checkEvery is how often a server looks for a newer release by itself.
 const checkEvery = 24 * time.Hour
+
+// beatEvery is how often a server reports in and does its part of a rollout.
+var beatEvery = 5 * time.Second
 
 /*
 updatesFor builds the update use case, and starts the daily check.
@@ -55,11 +59,17 @@ func updatesFor(cfg config.Server, records *sqlstore.Store, log *slog.Logger) (a
 	if cfg.Update.Off() {
 		source = offFeed{}
 	}
+	if cfg.Update.Probation > 0 {
+		update.ProbationFor = cfg.Update.Probation
+	}
 	svc := update.New(source, verify, records, build.Version(), log)
+	h := newHost(cfg.Update.State)
+	svc.Installing(records, h, takes{backups(cfg, records.DB())})
 	ctx, stop := context.WithCancel(context.Background())
 	if !cfg.Update.Off() {
 		go svc.Watch(ctx, checkEvery)
 	}
+	go svc.Run(ctx, beatEvery, h.state)
 	return svc, stop, nil
 }
 
@@ -72,4 +82,17 @@ func (offFeed) Releases(context.Context) ([]release.Release, error) {
 
 func (offFeed) Fetch(context.Context, string, int64) ([]byte, error) {
 	return nil, errors.New("checking is turned off")
+}
+
+// takes is the backup store as the rollout uses it: the path is all it keeps.
+type takes struct{ b *backup.Store }
+
+func (t takes) Ready() error { return t.b.Ready() }
+
+func (t takes) Take(ctx context.Context, label string) (string, error) {
+	f, err := t.b.Take(ctx, label)
+	if err == nil {
+		_ = t.b.Prune(backup.Keep)
+	}
+	return f.Path, err
 }

@@ -13,4 +13,11 @@ type Status struct {
 	Check   Check          `json:"check"`
 	Policy  release.Policy `json:"policy"`
 	History []Event        `json:"history"`
+	// CanInstall is false where this server can only check: no store to
+	// coordinate through, or updates turned off.
+	CanInstall bool `json:"canInstall"`
+	// Rollout is the last update started, running or ended.
+	Rollout *Rollout `json:"rollout,omitempty"`
+	// Servers are those that reported in recently.
+	Servers []Instance `json:"servers"`
 }

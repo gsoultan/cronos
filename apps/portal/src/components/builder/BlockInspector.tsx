@@ -78,14 +78,6 @@ const BASEMAPS: { value: BasemapChoice; label: string }[] = [
 
 const is = (kinds: Tile['kind'][], kind: Tile['kind']) => kinds.includes(kind)
 
-/** Twelve columns, expressed as the four splits anyone actually wants. */
-const WIDTHS = [
-  { span: 3, label: 'Quarter', bars: 1 },
-  { span: 6, label: 'Half', bars: 2 },
-  { span: 9, label: 'Three quarters', bars: 3 },
-  { span: 12, label: 'Full', bars: 4 },
-]
-
 /**
  * Moving a block to another dataset re-seeds its fields from the new one rather
  * than clearing them. The old choices are genuinely invalid — they named columns
@@ -430,26 +422,6 @@ function BlockLook({ block, measures, onChange }: {
           <TextInput value={block.title} onChange={(e) => onChange({ title: e.currentTarget.value })} />
         </Field>
 
-        {/* A picture of the width, not a number of columns. Nobody thinks
-            "span 9"; they think "three quarters of the row". */}
-        <Field label="Width">
-          <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Width">
-            {WIDTHS.map((w) => (
-              <button key={w.span} type="button" role="radio" aria-checked={block.span === w.span}
-                title={w.label} onClick={() => onChange({ span: w.span })}
-                className={`grid cursor-pointer gap-1 rounded-md border p-2 hover:border-accent
-                  ${block.span === w.span ? 'border-accent bg-accent-wash' : 'border-line'}`}>
-                <span aria-hidden className="flex h-3 gap-px">
-                  {[0, 1, 2, 3].map((i) => (
-                    <span key={i} className={`flex-1 rounded-[1px] ${
-                      i < w.bars ? 'bg-accent' : 'bg-grid'}`} />
-                  ))}
-                </span>
-                <span className="text-micro leading-tight text-ink-secondary">{w.label}</span>
-              </button>
-            ))}
-          </div>
-        </Field>
 
         {is(STACKABLE, block.kind) && block.series && (
           <Field label="Series drawn">

@@ -6,6 +6,7 @@ import { Organizations } from '../../components/platform/Organizations'
 import { People } from '../../components/platform/People'
 import { Administrators } from '../../components/platform/Administrators'
 import { Workers } from '../../components/platform/Workers'
+import { Updates } from '../../components/platform/Updates'
 import { connected } from '../../lib/api'
 import { platformSelf } from '../../lib/platformSelf'
 
@@ -14,6 +15,7 @@ const PAGES = {
   people: People,
   administrators: Administrators,
   workers: Workers,
+  updates: Updates,
 } as const
 
 /**

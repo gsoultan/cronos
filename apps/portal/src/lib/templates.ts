@@ -64,11 +64,11 @@ export const TEMPLATES: Template[] = [
     icon: '☰',
     outputs: ['interactive'],
     build: (d) => [
-      block(d, 'stat', 'Total', { span: 6 }),
-      block(d, 'stat', 'Count', { span: 6, aggregate: 'count' }),
-      block(d, 'pareto', 'The few that make most of it', { groupBy: category(d), span: 12 }),
+      block(d, 'stat', 'Total'),
+      block(d, 'stat', 'Count', { aggregate: 'count' }),
+      block(d, 'pareto', 'The few that make most of it', { groupBy: category(d) }),
       block(d, 'bar', 'Ranked', { groupBy: category(d) }),
-      block(d, 'donut', 'Share', { groupBy: category(d), span: 6 }),
+      block(d, 'donut', 'Share', { groupBy: category(d) }),
     ],
   },
   {
@@ -78,8 +78,8 @@ export const TEMPLATES: Template[] = [
     icon: '◔',
     outputs: ['interactive'],
     build: (d) => [
-      block(d, 'gauge', 'Against target', { span: 6 }),
-      block(d, 'stat', 'Total', { span: 6 }),
+      block(d, 'gauge', 'Against target'),
+      block(d, 'stat', 'Total'),
       block(d, 'bullet', 'Each against its target', { groupBy: category(d) }),
       block(d, 'dumbbell', 'From one to the other', { groupBy: category(d) }),
     ],
@@ -91,8 +91,8 @@ export const TEMPLATES: Template[] = [
     icon: '▧',
     outputs: ['interactive', 'xlsx'],
     build: (d) => [
-      block(d, 'treemap', 'What it is made of', { groupBy: category(d), span: 6 }),
-      block(d, 'heatmap', 'Where it is concentrated', { span: 6 }),
+      block(d, 'treemap', 'What it is made of', { groupBy: category(d) }),
+      block(d, 'heatmap', 'Where it is concentrated'),
       block(d, 'pivot', 'In detail'),
     ],
   },
@@ -103,8 +103,8 @@ export const TEMPLATES: Template[] = [
     icon: '▤',
     outputs: ['interactive', 'pdf'],
     build: (d) => [
-      { kind: 'stat', title: 'Total due', span: 4, field: measure(d), aggregate: 'sum' },
-      { kind: 'table', title: 'Detail', span: 12, columns: visible(d).slice(0, 6).map((f) => f.name) },
+      { kind: 'stat', title: 'Total due', field: measure(d), aggregate: 'sum' },
+      { kind: 'table', title: 'Detail', columns: visible(d).slice(0, 6).map((f) => f.name) },
     ],
   },
   {
@@ -114,7 +114,7 @@ export const TEMPLATES: Template[] = [
     icon: '⤓',
     outputs: ['interactive', 'xlsx'],
     build: (d) => [
-      { kind: 'table', title: 'All rows', span: 12, columns: visible(d).map((f) => f.name) },
+      { kind: 'table', title: 'All rows', columns: visible(d).map((f) => f.name) },
     ],
   },
 ]

@@ -451,14 +451,14 @@ export interface ReportBlockInput {
 }
 
 /**
- * A block as the canvas holds it: what was read from the file, less the id
- * and span the canvas gives it.
+ * A block as the canvas holds it: what was read from the file, less the id the
+ * canvas gives it.
  *
  * Beside `blockInput`, which is its way back, because the two are one trip
  * and a field has to be named in both to survive it. This lived in the form,
  * out of sight of the other half and of any test.
  */
-export function tileOf(b: ReportBlockInput): Omit<Tile, 'id' | 'span'> {
+export function tileOf(b: ReportBlockInput): Omit<Tile, 'id'> {
   return {
     kind: b.kind as TileKind, title: b.title ?? '', dataset: b.dataset,
     field: b.field, groupBy: b.groupBy, grain: b.grain,

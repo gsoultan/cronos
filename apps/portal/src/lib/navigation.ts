@@ -11,7 +11,7 @@ export interface NavEntry {
   to: string
   label: string
   icon: 'reports' | 'data' | 'schedules' | 'settings' | 'projects' | 'user' | 'performance'
-    | 'shield' | 'server'
+    | 'shield' | 'server' | 'activity'
   /** Other paths the entry owns, so it stays lit there. */
   also?: string[]
   /** Lit on its own path only, not on the paths below it. */
@@ -77,6 +77,7 @@ export function platformNav(): NavEntry[] {
     { to: '/platform/people', label: 'People', icon: 'user' },
     { to: '/platform/administrators', label: 'Administrators', icon: 'shield' },
     { to: '/platform/workers', label: 'Workers', icon: 'server' },
+    { to: '/platform/updates', label: 'Updates', icon: 'activity' },
   ]
 }
 

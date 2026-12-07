@@ -93,7 +93,7 @@ for (const b of ['Add Number', 'Add Number', 'Add Bar chart', 'Add Line chart', 
   await page.click(`button[aria-label="${b}"]`)
   await page.waitForTimeout(150)
 }
-await page.click('[data-testid=layout-canvas] > div >> nth=2')   // select the bar chart
+await page.click('[data-testid=canvas-block] >> nth=2')   // select the bar chart
 await page.waitForTimeout(600)
 await shot('12-report-editor')
 
