@@ -22,6 +22,12 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Platform › Updates in the portal.** A third entry in the platform console:
+the running release, Check for updates, the newest proven release with Install
+(your password again), an update in progress server by server, the servers
+that reported in, what installs by itself and when, and the history. A release
+an update stopped on is offered as "Try again" rather than Install.
+
 **Automatic updates, and workers that follow.** The update policy now acts:
 inside its window the servers install what it allows (bug-fix releases by
 default) by themselves, never retrying a release that failed. Workers move to
