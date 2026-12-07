@@ -227,6 +227,7 @@ And what should be:
 | `CRONOS_WEBHOOK_SECRET`, `CRONOS_WEBHOOK_HOSTS` | A signing secret of 32 bytes or more and the comma-separated hosts documents may be posted to. Both, or startup refuses. See Delivering by webhook. |
 | `CRONOS_UPDATE_FEED` | Where Platform › Updates looks for newer releases. GitHub's releases by default; a URL on your own network answering the same JSON for a mirror; `off` to never look. See Updating from the console. |
 | `CRONOS_UPDATE_KEY` | For a mirror that re-signs releases: its cosign public key, as PEM or the path of a file holding it. Replaces the release workflow's signature rather than adding to it. |
+| `CRONOS_UPDATE_PROBATION` | e.g. `30s`. How long a server must stay up on a new release before Install moves the next one; two minutes by default. |
 | `CRONOS_AI_API_KEY` | Lets readers ask what a report means, answered by a language model. Off without it. With `CRONOS_AI_MODEL` (`claude-opus-5-5` by default) and optionally `CRONOS_AI_PROVIDER` and `CRONOS_AI_BASE_URL`. See [Explaining reports](explaining.md) for exactly what is sent. |
 | `CRONOS_PORTAL_URL` | Where the portal is served, for links in email. Without it, invitations are not offered — there would be nothing to put in the link. |
 | `CRONOS_SCHEDULER=1` | Arms schedules. Off by default. Safe to set on every replica — see Running several. |
@@ -1345,6 +1346,47 @@ SHA256SUMS.cosign.bundle SHA256SUMS`), give the servers the public half as
 itself is never trusted: a changed archive fails its checksum and a changed
 checksum file fails the signature. `scripts/live-update.sh` runs both, against
 GitHub and against a mirror serving a tampered `SHA256SUMS`.
+
+### Installing an update
+
+**Install** on Platform › Updates moves every server to the release the last
+check proved, one at a time. It asks for your password again: it restarts every
+server the deployment has. Before anything changes it checks the signature once
+more and that a backup can be taken, and it refuses while another update is
+running.
+
+Then, server by server, oldest first:
+
+1. The first one backs the store up (see A backup before every schema change).
+2. It downloads its archive, checks it against the signed `SHA256SUMS`, unpacks
+   `cronosd` into `/var/lib/cronos/releases/<version>/` and asks it its version.
+   A mismatch stops here, and the server carries on as it was.
+3. It drains like a stop does — in-flight reports finish — and becomes the new
+   build in the same process. The PID does not change, so systemd sees nothing
+   stop, and signed-in people stay signed in.
+4. The new build runs on probation for two minutes
+   (`CRONOS_UPDATE_PROBATION`). Only once it has served that long does the
+   next server go.
+
+The package's own binary stays where it was. On every start it hands over to
+the release named in `/var/lib/cronos/releases/current`, unless the package is
+the newer of the two — an `apt upgrade` past it wins, and the staged release is
+forgotten.
+
+**When the new build cannot start**, and has not changed the schema yet, it
+goes back to the build it came from by itself, and the update stops: the page
+says which server, and why, and no other server is touched. That release is
+marked failed and is not tried again by itself. A build that starts and then
+keeps dying is given three starts. If the new build has already migrated the
+store, it cannot go back — the previous build would refuse the newer schema —
+so it stays and says so loudly; restoring the backup the update took is the way
+back, and the page names it.
+
+A server in a container cannot replace its own binary. It is listed as
+**deploy**, and the update waits for whatever deploys it to bring it up on the
+new release. `scripts/live-update.sh` runs all of this against two servers on
+one store: an update that goes through, and one built to fail where a migration
+would, which goes back.
 
 ### A rolling deploy
 

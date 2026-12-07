@@ -513,13 +513,17 @@ func Routes(d Deps) http.Handler {
 			}
 		}
 		if d.Updates != nil {
-			updates := NewUpdatesAPI(d.Updates, author, d.Log)
+			accounts, _ := d.Users.(Confirmer)
+			updates := NewUpdatesAPI(d.Updates, author, accounts, d.Log)
 			for _, path := range []string{
 				"/v1/platform/updates", "/v1/platform/updates/check",
 				"/v1/platform/updates/policy",
 			} {
 				mux.Handle(path, updates)
 			}
+			// Throttled like a sign-in: it takes a password.
+			mux.Handle("/v1/platform/updates/apply", limited(updates,
+				NewLimit(signInRate, signInBurst), "Too many attempts. Try again in a minute."))
 		}
 		if d.Fleet != nil {
 			workers := NewWorkersAPI(d.Fleet, author, d.Log)

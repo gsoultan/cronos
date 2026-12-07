@@ -28,6 +28,10 @@ import (
 )
 
 func main() {
+	// A newer release this server installed takes over here, before anything
+	// is read: it is the one that should read it.
+	boot.Launch("cronosd-ee", "cronos-ee")
+
 	// The same flag as cronosd, and it says "ee" so the two are told apart in
 	// a paste. Which of them is running decides whether SSO exists at all.
 	wanted := flag.Bool("version", false, "print the build and exit")
@@ -48,7 +52,7 @@ func main() {
 	}
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	if err := boot.Serve(log); err != nil {
+	if err := boot.Run(log); err != nil {
 		log.Error("cronosd-ee stopped", "err", err)
 		os.Exit(1)
 	}

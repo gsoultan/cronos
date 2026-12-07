@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 /*
@@ -29,15 +30,22 @@ type Update struct {
 	State string
 	// Backups is where a backup goes: CRONOS_BACKUP_DIR, else State/backups.
 	Backups string
+	// Probation is how long a server must stay up on a new release before
+	// the next one is moved: CRONOS_UPDATE_PROBATION, else two minutes.
+	Probation time.Duration
 }
 
 // Off says the deployment never checks.
 func (u Update) Off() bool { return strings.EqualFold(u.Feed, "off") }
 
+// StateDir is Update.State, for a caller that runs before the configuration
+// is loaded — or because it could not be.
+func StateDir() string { return env("CRONOS_STATE_DIR", filepath.Dir(Path())) }
+
 func updateFrom() Update {
-	u := Update{Feed: strings.TrimSpace(os.Getenv("CRONOS_UPDATE_FEED")),
-		State: env("CRONOS_STATE_DIR", filepath.Dir(Path()))}
+	u := Update{Feed: strings.TrimSpace(os.Getenv("CRONOS_UPDATE_FEED")), State: StateDir()}
 	u.Backups = env("CRONOS_BACKUP_DIR", filepath.Join(u.State, "backups"))
+	u.Probation, _ = time.ParseDuration(os.Getenv("CRONOS_UPDATE_PROBATION"))
 	key := os.Getenv("CRONOS_UPDATE_KEY")
 	switch {
 	case key == "":

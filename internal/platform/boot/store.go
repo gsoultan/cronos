@@ -57,9 +57,17 @@ func definitionStore(ctx context.Context, cfg config.Server, repo *file.Reposito
 
 	store := sqlstore.New(db, mark).ForDriver(cfg.StoreDriver)
 	backupBeforeMigrating(ctx, cfg, db, store, log)
+	before, _ := store.SchemaVersion(ctx)
+	if brokenOnPurpose != "" {
+		db.Close()
+		return nil, nil, nil, fmt.Errorf("definition store: %s", brokenOnPurpose)
+	}
 	if err := store.Migrate(ctx); err != nil {
 		db.Close()
 		return nil, nil, nil, fmt.Errorf("definition store: %w", err)
+	}
+	if at, err := store.SchemaVersion(ctx); err == nil && at != before && before != 0 {
+		schemaMoved.Store(true)
 	}
 	log.Info("definition store", "kind", "database", "driver", cfg.StoreDriver, "history", true)
 	return store, store, db.Close, nil

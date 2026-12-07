@@ -22,8 +22,9 @@ type Release struct {
 	Notes string `json:"notes"`
 	// Page is where a person reads it.
 	Page string `json:"page"`
-	// Assets maps a file's name to where it is downloaded from.
-	Assets map[string]string `json:"-"`
+	// Assets maps a file's name to where it is downloaded from. Kept with the
+	// check, because installing downloads from the addresses the check proved.
+	Assets map[string]string `json:"assets,omitempty"`
 }
 
 // The two files every installable release carries.

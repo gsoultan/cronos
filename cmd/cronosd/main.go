@@ -26,6 +26,10 @@ import (
 )
 
 func main() {
+	// A newer release this server installed takes over here, before anything
+	// is read: it is the one that should read it.
+	boot.Launch("cronosd", "cronos")
+
 	/*
 	   `cronosd -version`, before anything else.
 
@@ -52,7 +56,7 @@ func main() {
 	}
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	if err := boot.Serve(log); err != nil {
+	if err := boot.Run(log); err != nil {
 		log.Error("cronosd stopped", "err", err)
 		os.Exit(1)
 	}

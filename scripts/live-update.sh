@@ -6,12 +6,13 @@
 # signature. This checks the thing a person relies on: a server built as an
 # older release asks GitHub, finds the newest signed release, proves its
 # signature, and offers it — and a mirror that serves a tampered checksum
-# file is named, not offered.
+# file is named, not offered. Then two servers install a release from a mirror
+# one at a time, and go back by themselves from one that cannot start.
 #
 #   ./scripts/live-update.sh
 #
 # STORE_DSN=postgres://... runs it against an empty Postgres database instead
-# of SQLite. Needs go, curl, python3 and a network that reaches GitHub. Leaves
+# of SQLite. Needs go, curl, python3, openssl and a network that reaches GitHub. Leaves
 # nothing behind but what it wrote to that database.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -24,6 +25,7 @@ work=$(mktemp -d)
 cleanup() {
 	[ -n "${server:-}" ] && { kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; }
 	[ -n "${mirror:-}" ] && { kill "$mirror" 2>/dev/null || true; }
+	for pid in ${first:-} ${second:-}; do kill "$pid" 2>/dev/null || true; done
 	rm -rf "$work" || true
 	return 0
 }
@@ -162,5 +164,131 @@ code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: applicat
 [ "$code" = 200 ] || die "after the restore the account from before cannot sign in ($code)"
 ok "cronosd restore -confirm puts it back: the old build starts and the account signs in"
 stop
+
+say "Install an update across two servers, and go back from one that cannot start"
+# Three releases built here, served by a mirror that signs SHA256SUMS with its
+# own key (CRONOS_UPDATE_KEY): 2.0.90 runs, 2.0.91 is the update, 2.0.92
+# fails where a migration would, before changing anything.
+ldf=github.com/gsoultan/cronos/internal/platform
+for v in 2.0.90 2.0.91; do
+	go build -ldflags "-X $ldf/build.version=$v" -o "$work/rel/$v/cronosd" ./cmd/cronosd || die "build $v"
+done
+go build -ldflags "-X $ldf/build.version=2.0.92 -X '$ldf/boot.brokenOnPurpose=migration 99 failed: built broken on purpose'" \
+	-o "$work/rel/2.0.92/cronosd" ./cmd/cronosd || die "build 2.0.92"
+openssl ecparam -name prime256v1 -genkey -noout -out "$work/mirror.key" 2>/dev/null || die "key"
+openssl ec -in "$work/mirror.key" -pubout -out "$work/mirror.pub" 2>/dev/null || die "key"
+publish() { # version...: the mirror lists these releases, newest last
+	local list=""
+	for v in "$@"; do
+		local d="$work/mirror/v$v" a="cronos_${v}_linux_amd64.tar.gz"
+		mkdir -p "$d"
+		tar -czf "$d/$a" -C "$work/rel/$v" cronosd
+		(cd "$d" && sha256sum "$a" >SHA256SUMS)
+		printf '{"base64Signature":"%s"}' \
+			"$(openssl dgst -sha256 -sign "$work/mirror.key" "$d/SHA256SUMS" | base64 -w0)" >"$d/SHA256SUMS.cosign.bundle"
+		list="{\"tag_name\":\"v$v\",\"published_at\":\"2026-12-01T00:00:00Z\",\"body\":\"v$v\",\"assets\":[
+		  {\"name\":\"SHA256SUMS\",\"browser_download_url\":\"v$v/SHA256SUMS\"},
+		  {\"name\":\"SHA256SUMS.cosign.bundle\",\"browser_download_url\":\"v$v/SHA256SUMS.cosign.bundle\"},
+		  {\"name\":\"$a\",\"browser_download_url\":\"v$v/$a\"}]}${list:+,$list}"
+	done
+	echo "[$list]" >"$work/mirror/releases.json"
+}
+publish 2.0.91
+
+# Two servers on one store, each with its own state directory: what a pair
+# behind a load balancer looks like. Their PIDs must survive the update — the
+# service manager sees nothing stop.
+two="$work/two.db"
+[ -n "${STORE_DSN:-}" ] && two="$STORE_DSN"
+twodsn="file:$two"
+[ -n "${STORE_DSN:-}" ] && twodsn="$STORE_DSN"
+printf '%s\n%s\n' "$PW" "$PW" | "$work/cronos-user" -driver "$driver" -dsn "$twodsn" \
+	-email owner2@example.com -org acme -project main -role admin -platform >/dev/null 2>&1 || true
+pair() { # name port
+	CRONOS_STORE_DRIVER=$driver CRONOS_STORE_DSN="$twodsn" \
+		CRONOS_SIGNING_KEY=update-signing-key-0123456789abcdef CRONOS_DEFINITIONS=examples \
+		CRONOS_UPDATE_FEED="http://127.0.0.1:$MPORT/releases.json" CRONOS_UPDATE_KEY="$work/mirror.pub" \
+		CRONOS_UPDATE_PROBATION=6s CRONOS_STATE_DIR="$work/state-$1" \
+		CRONOS_ADDR="127.0.0.1:$2" "$work/rel/2.0.90/cronosd" >"$work/$1.log" 2>&1 &
+	echo $!
+}
+APORT=$((PORT + 2)) BPORT=$((PORT + 3))
+first=$(pair a "$APORT")
+sleep 1
+second=$(pair b "$BPORT")
+for p in $APORT $BPORT; do
+	for _ in $(seq 50); do curl -sf "http://127.0.0.1:$p/v1/health" >/dev/null && break; sleep 0.2; done
+done
+A="http://127.0.0.1:$APORT"
+tok=$(curl -sf -X POST -H 'content-type: application/json' \
+	-d "{\"email\":\"owner2@example.com\",\"password\":\"$PW\"}" "$A/v1/auth/login" | json 'd["token"]') || die "login"
+sleep 6 # both report in
+check=$(curl -sf -X POST -H "Authorization: Bearer $tok" "$A/v1/platform/updates/check") || die "check"
+[ "$(echo "$check" | json 'd.get("offer",{}).get("version","") + str(d["verified"])')" = v2.0.91True ] ||
+	die "the mirror's release was not offered as verified: $check"
+ok "2.0.90 is offered 2.0.91, signed with the mirror's key"
+
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $tok" \
+	"$A/v1/platform/updates/apply" -d '{"version":"v2.0.91","password":"not-it"}')
+[ "$code" = 403 ] || die "an install with the wrong password ($code)"
+ok "Install with the wrong password is refused"
+install() { # version
+	local out
+	out=$(curl -s -w '\n%{http_code}' -X POST -H "Authorization: Bearer $tok" "$A/v1/platform/updates/apply" \
+		-d "{\"version\":\"$1\",\"password\":\"$PW\"}")
+	[ "$(echo "$out" | tail -1)" = 202 ] || die "install $1: $out"
+}
+install v2.0.91
+
+wait_rollout() { # phase
+	local st
+	for _ in $(seq 120); do
+		st=$(curl -s -H "Authorization: Bearer $tok" "$A/v1/platform/updates" || true)
+		[ "$(echo "$st" | json 'd.get("rollout",{}).get("phase","")' 2>/dev/null)" = "$1" ] && { echo "$st"; return; }
+		sleep 1
+	done
+	echo "$st" >&2
+	die "the rollout did not reach $1"
+}
+st=$(wait_rollout finished)
+echo "  $(echo "$st" | json '", ".join("server "+s["instance"][:6]+" "+s["state"] for s in d["rollout"]["steps"])')"
+[ "$(echo "$st" | json 'sorted(i["version"] for i in d["servers"])')" = "['2.0.91', '2.0.91']" ] ||
+	die "not every server is on 2.0.91: $(echo "$st" | json 'd["servers"]')"
+kill -0 "$first" && kill -0 "$second" || die "a server's process ended instead of becoming the new build"
+for n in a b; do
+	pid=$first; [ $n = b ] && pid=$second
+	[ "$(readlink "/proc/$pid/exe")" = "$work/state-$n/releases/v2.0.91/cronosd" ] ||
+		die "$n's process is $(readlink "/proc/$pid/exe")"
+done
+grep -q 'handing over to the new release' "$work/a.log" || die "a did not hand over"
+[ "$(ls "$work"/state-a/backups/ "$work"/state-b/backups/ 2>/dev/null | grep -c before-v2.0.91)" = 1 ] ||
+	die "the rollout did not take exactly one backup"
+ok "both servers moved one at a time, same PIDs, one backup taken, the sign-in from before still works"
+[ "$(echo "$st" | json 'd["history"][0]["outcome"]')" = done ] || die "history: $(echo "$st" | json 'd["history"]')"
+ok "the history says done"
+
+publish 2.0.91 2.0.92
+check=$(curl -sf -X POST -H "Authorization: Bearer $tok" "$A/v1/platform/updates/check") || die "check"
+[ "$(echo "$check" | json 'd.get("offer",{}).get("version","")')" = v2.0.92 ] || die "2.0.92 not offered: $check"
+install v2.0.92
+st=$(wait_rollout halted)
+echo "  halted: $(echo "$st" | json 'd["rollout"]["detail"]')"
+echo "$st" | json 'd["rollout"]["detail"]' | grep -q 'migration 99 failed' || die "the reason was lost"
+[ "$(echo "$st" | json 'sorted(i["version"] for i in d["servers"])')" = "['2.0.91', '2.0.91']" ] ||
+	die "a server is not back on 2.0.91: $(echo "$st" | json 'd["servers"]')"
+[ "$(echo "$st" | json 'sum(1 for s in d["rollout"]["steps"] if s["state"] == "waiting")')" = 1 ] ||
+	die "the second server was moved after the first failed"
+kill -0 "$first" && kill -0 "$second" || die "a server is down after going back"
+ok "the server that tried 2.0.92 went back to 2.0.91 by itself; the other was never touched"
+[ "$(echo "$st" | json 'd["history"][0]["outcome"]')" = failed ] || die "history: $(echo "$st" | json 'd["history"]')"
+ok "the history says failed, with why"
+kill "$first"; wait "$first" 2>/dev/null || true
+first=$(pair a "$APORT")
+for _ in $(seq 50); do curl -sf "$A/v1/health" >/dev/null && break; sleep 0.2; done
+exe=$(readlink "/proc/$first/exe")
+[ "$exe" = "$work/state-a/releases/v2.0.91/cronosd" ] || die "after a restart a runs $exe"
+for pid in $first $second; do kill "$pid"; wait "$pid" 2>/dev/null || true; done
+first= second=
+ok "restarted, it stays on 2.0.91 and does not try 2.0.92 again by itself"
 
 say "All checks passed."

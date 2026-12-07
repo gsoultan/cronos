@@ -60,6 +60,7 @@ const (
 	ActionPlatformRevoke  = "platform.admin.revoke"
 	ActionUpdateCheck     = "platform.update.check"
 	ActionUpdatePolicy    = "platform.update.policy"
+	ActionUpdateApply     = "platform.update.apply"
 	ActionSetup           = "platform.setup"
 	ActionPolicySet       = "project.policy.set"
 	ActionSecretSet       = "project.secret.set"

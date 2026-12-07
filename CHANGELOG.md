@@ -22,6 +22,15 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Install an update from Platform › Updates.** Install, with your password,
+moves every server to the checked release one at a time: back up, download,
+verify, restart in place (same PID; nobody is signed out), two minutes on
+probation, then the next. A release that cannot start goes back to the previous
+one by itself and stops the update. Servers in containers are listed as
+waiting for a deploy. Staged releases live under `/var/lib/cronos/releases`;
+a package upgrade past them wins. `CRONOS_UPDATE_PROBATION` shortens or
+lengthens the probation.
+
 **A backup before every schema change, and `cronosd backup` / `cronosd
 restore`.** A build about to migrate the store copies it first into
 `/var/lib/cronos/backups` (`CRONOS_BACKUP_DIR`), kept 30 days. Postgres stores
