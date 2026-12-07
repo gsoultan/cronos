@@ -20,6 +20,7 @@ import { dumbbellBlock } from './blocks/dumbbell'
 import { varianceBlock } from './blocks/variance'
 import { divergingBlock } from './blocks/diverging'
 import { bumpBlock } from './blocks/bump'
+import { slopeBlock } from './blocks/slope'
 import { mekkoBlock } from './blocks/mekko'
 import { waffleBlock } from './blocks/waffle'
 import { treeBlock } from './blocks/hierarchy'
@@ -153,6 +154,8 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return mekkoBlock(b)
     case 'bump':
       return bumpBlock(b)
+    case 'slope':
+      return slopeBlock(b)
     default:
       return unsupported(`${b.chart} charts need a newer viewer`)
   }

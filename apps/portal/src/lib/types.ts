@@ -82,12 +82,12 @@ export type TileKind =
   | 'combo' | 'funnel' | 'waterfall' | 'heatmap' | 'gauge' | 'treemap'
   | 'radar' | 'bullet' | 'histogram' | 'boxplot' | 'sankey' | 'sunburst' | 'calendar' | 'pareto' | 'timeline'
   | 'dumbbell' | 'variance' | 'diverging' | 'bump' | 'control' | 'cohort' | 'marimekko' | 'waffle' | 'tree' | 'candlestick'
-  | 'lollipop'
+  | 'lollipop' | 'slope'
 
 /** The tiles that bucket a dimension and fold a measure. */
 export const CATEGORICAL: TileKind[] = [
   'bar', 'column', 'line', 'area', 'pie', 'donut', 'waterfall', 'heatmap', 'treemap', 'radar',
-  'sankey', 'sunburst', 'calendar', 'pareto', 'pivot', 'diverging', 'bump', 'control', 'cohort', 'marimekko', 'waffle', 'tree', 'lollipop',
+  'sankey', 'sunburst', 'calendar', 'pareto', 'pivot', 'diverging', 'bump', 'control', 'cohort', 'marimekko', 'waffle', 'tree', 'lollipop', 'slope',
 ]
 
 /** The tiles that read a list of measures rather than one. */
@@ -99,7 +99,7 @@ export const GRIDDED: TileKind[] = ['heatmap', 'pivot']
 /** The tiles whose series is a second dimension rather than an optional
  *  split: a heatmap's other axis, where a sankey's flows go, and the ring a
  *  sunburst's parts sit in. */
-export const PAIRED: TileKind[] = ['heatmap', 'sankey', 'sunburst', 'pivot', 'diverging', 'bump', 'cohort', 'marimekko', 'tree']
+export const PAIRED: TileKind[] = ['heatmap', 'sankey', 'sunburst', 'pivot', 'diverging', 'bump', 'cohort', 'marimekko', 'tree', 'slope']
 
 /** The tiles that fold the whole set to one number. */
 export const FOLDED: TileKind[] = ['gauge']
@@ -117,7 +117,7 @@ export const PLOTS: TileKind[] = ['scatter', 'bubble']
 /** The tiles that can draw more than one series at once. */
 export const MULTI_SERIES: TileKind[] = [
   'bar', 'column', 'line', 'area', 'scatter', 'bubble', 'heatmap', 'treemap', 'radar',
-  'sankey', 'sunburst', 'pivot', 'timeline', 'diverging', 'bump', 'cohort', 'marimekko', 'tree', 'lollipop',
+  'sankey', 'sunburst', 'pivot', 'timeline', 'diverging', 'bump', 'cohort', 'marimekko', 'tree', 'lollipop', 'slope',
 ]
 
 /** The tiles a series dimension stacks on rather than drawing beside. */

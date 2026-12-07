@@ -546,7 +546,7 @@ const CHARTS: Record<string, string> = {
   radar: 'radar', bullet: 'bullet', histogram: 'histogram', boxplot: 'boxplot',
   sankey: 'sankey', sunburst: 'sunburst', calendar: 'calendar', pareto: 'pareto', timeline: 'timeline',
   dumbbell: 'dumbbell', variance: 'variance', diverging: 'diverging', bump: 'bump', control: 'control', cohort: 'cohort', marimekko: 'marimekko', waffle: 'waffle', tree: 'tree',
-  candlestick: 'candlestick', lollipop: 'lollipop',
+  candlestick: 'candlestick', lollipop: 'lollipop', slope: 'slope',
 }
 
 /** The chart types whose horizontal axis is a measure rather than a bucket. */

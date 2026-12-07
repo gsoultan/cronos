@@ -38,6 +38,7 @@ export const PALETTE: PaletteEntry[] = [
   { kind: 'waffle', label: 'Waffle', hint: 'A hundred squares to count', use: 'Parts of a whole as squares out of a hundred: easier to count than a pie.', needs: ['1 measure', '1 category'], also: 'share percent grid squares part of whole pictogram' },
   { kind: 'marimekko', label: 'Marimekko', hint: 'Who holds how much of what', use: 'A market map: each segment as wide as its size, split by who holds it.', needs: ['1 measure', '2 categories'], also: 'mekko market map mosaic variable width stacked share' },
   { kind: 'bump', label: 'Bump chart', hint: 'Who led when', use: 'How a ranking changes over time: who led each month, and who overtook whom.', needs: ['1 measure', '1 date', '1 category'], also: 'rank ranking league leaderboard position over time' },
+  { kind: 'slope', label: 'Slope chart', hint: 'Who grew, who shrank', use: 'Each item from the first period to the last: who grew, who shrank, and by how much.', needs: ['1 measure', '1 date', '1 category'], also: 'before after change growth decline two periods year over year compare' },
   { kind: 'waterfall', label: 'Waterfall', hint: 'What moved a total', use: 'What moved a total up and down, step by step.', needs: ['1 measure', '1 category'], also: 'bridge variance change' },
   { kind: 'calendar', label: 'Calendar', hint: 'Day by day, a year at a time', use: 'Day-by-day patterns across a year: busy days, quiet weeks.', needs: ['1 measure', '1 date'], also: 'daily heatmap year' },
   { kind: 'candlestick', label: 'Candlestick', hint: 'How far a price travelled each period', use: 'A price each period: where it opened and closed, and its high and low between.', needs: ['4 measures', '1 date'], also: 'ohlc stock price open high low close finance trading' },
@@ -67,7 +68,7 @@ export const PALETTE: PaletteEntry[] = [
 export const GROUPS: { name: string; kinds: TileKind[] }[] = [
   { name: 'Numbers', kinds: ['stat', 'gauge', 'bullet'] },
   { name: 'Compare', kinds: ['bar', 'lollipop', 'column', 'combo', 'dumbbell', 'variance', 'diverging', 'pareto', 'radar'] },
-  { name: 'Over time', kinds: ['line', 'area', 'control', 'cohort', 'bump', 'waterfall', 'calendar', 'timeline', 'candlestick'] },
+  { name: 'Over time', kinds: ['line', 'area', 'control', 'cohort', 'bump', 'slope', 'waterfall', 'calendar', 'timeline', 'candlestick'] },
   { name: 'Part of a whole', kinds: ['pie', 'donut', 'waffle', 'treemap', 'sunburst', 'marimekko', 'funnel'] },
   { name: 'Spread and relation', kinds: ['scatter', 'bubble', 'histogram', 'boxplot', 'heatmap'] },
   { name: 'Maps and flows', kinds: ['map', 'sankey', 'tree'] },

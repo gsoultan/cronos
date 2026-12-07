@@ -214,6 +214,22 @@ export function shape(kind: TileKind) {
         <rect key={i} x={x} y={8 + i * 11} width={w} height="7" rx="2" fill={s(i % 3 === 1 ? 2 : 1)} />
       ))
 
+    case 'slope':
+      // Two rules, and a line a row between them: two rising, one falling.
+      return (
+        <>
+          <line x1="22" x2="22" y1="6" y2="64" stroke="var(--color-line)" strokeWidth="1.5" />
+          <line x1="98" x2="98" y1="6" y2="64" stroke="var(--color-line)" strokeWidth="1.5" />
+          {([[46, 14, 1], [34, 40, 0], [56, 30, 1]] as const).map(([a, b, up], i) => (
+            <g key={i} stroke={up ? 'var(--cr-up, #2a78d6)' : 'var(--cr-down, #e34948)'} fill={up ? 'var(--cr-up, #2a78d6)' : 'var(--cr-down, #e34948)'}>
+              <line x1="22" x2="98" y1={a} y2={b} strokeWidth="2.5" strokeLinecap="round" />
+              <circle cx="22" cy={a} r="4" stroke="none" />
+              <circle cx="98" cy={b} r="4" stroke="none" />
+            </g>
+          ))}
+        </>
+      )
+
     case 'lollipop':
       // A stem a row from the left, each ending in a dot.
       return [96, 74, 54, 34].map((w, i) => (
