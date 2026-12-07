@@ -922,6 +922,13 @@ project, and a source reached this way cannot be joined with another source in
 one dataset. When the worker is offline or no longer serves the project, Test
 on the platform says so by name.
 
+**Schedules run on the platform, once.** A worker's processes never arm a
+scheduler, so a statement is never delivered twice by two machines that both
+serve the project. A schedule whose report reads a source only a worker
+reaches runs on the platform like any other and reads through that worker; if
+the worker is offline at that moment the run fails, is retried as its
+`onFailure` says, and alerts.
+
 The password can stay on the worker. Set the secret on the platform as usual,
 or leave it unset there and give the worker a file instead, at
 `$CRONOS_SECRETS_DIR/<org>/<project>/<name>`: each organization's process reads
