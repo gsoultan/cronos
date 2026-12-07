@@ -118,8 +118,10 @@ ok('a chart is not a white card on a dark page', card !== 'rgb(255, 255, 255)')
    scrolling them left the headings behind and every column was labelled with
    its neighbour's name. Driven by the wheel over the rows, because that is the
    gesture that moved the rows alone; and asserted to have moved, or two
-   columns that never scrolled would pass as two that scrolled together. */
-await layout.setViewportSize({ width: 390, height: 900 })
+   columns that never scrolled would pass as two that scrolled together.
+   At 300px: this three-column table fits a 390px phone now, columns being
+   allowed to narrow, so there it has nothing to scroll. */
+await layout.setViewportSize({ width: 300, height: 900 })
 await layout.waitForTimeout(300)
 const heading = layout.getByTestId('table-head').first().getByText(/^customer$/i)
 const cell = layout.getByTestId('table-rows').first().getByText('Aurora Freight', { exact: true })
@@ -449,17 +451,20 @@ await page.locator('[data-testid=canvas-block]').first().waitFor({ timeout: 2000
 ok('nothing in this report is beyond the editor',
   await page.locator('[data-testid=unmodelled-warning]').count() === 0)
 
-/* The canvas draws each block as the server would publish it: two stats, a
-   bar chart and a pivot of this project's invoices, not a sample of what a
-   stat or a bar chart looks like. Only a map was, and every other chart was a sketch that
-   could not say what the report would — the table stays a sample, its columns
-   being the whole of what an author chooses. */
+/* The canvas draws each block as the server would publish it, with the
+   report page's own block view: two stats, a bar chart, a pivot and a table
+   of this project's invoices, not a sample of what a stat or a table looks
+   like. A sample table put company names in a City column under a tile
+   counting three customers. */
 await page.locator('[data-testid=server-preview] [part=bar]').first().waitFor({ timeout: 20000 })
-ok('the canvas draws its charts and stats from the server',
-  await page.locator('[data-testid=server-preview]').count() === 4
-  && await page.locator('[data-testid=server-preview] [part=stat]').count() === 2)
-ok('a pivot is drawn crossed, as the table the server sends',
-  (await page.locator('[data-testid=server-preview] [part=table]').innerText()).includes('154,651.50'))
+const previews = page.locator('[data-testid=server-preview]')
+for (let i = 0; i < 100 && await previews.count() < 5; i++) await page.waitForTimeout(200)
+ok('the canvas draws its charts, stats and table from the server',
+  await previews.count() === 5
+  && (await previews.filter({ hasText: 'Total billed' }).count()) === 1
+  && (await previews.filter({ hasText: 'Outstanding' }).count()) === 1)
+ok('a pivot is drawn crossed, as the report draws the table the server sends',
+  (await previews.filter({ hasText: 'Billed by status and month' }).innerText()).includes('154,651.50'))
 ok('and none of them is one the server would refuse',
   await page.locator('[data-testid=preview-refused]').count() === 0)
 
@@ -467,12 +472,12 @@ ok('and none of them is one the server would refuse',
    invoices every way there is, so its canvas is the one place a chart the
    builder writes differently from the file shows: a funnel of rows was written
    without its y, and its preview was the server refusing it — as a save would
-   have been. One preview per block that is not the table, and none refused. */
+   have been. One preview per block, and none refused. */
 await page.goto(`${B}/reports/billing-shapes/edit`, { waitUntil: 'domcontentloaded' })
 await page.locator('[data-testid=canvas-block]').first().waitFor({ timeout: 20000 })
 const drawn = page.locator('[data-testid=server-preview]')
 const refusals = page.locator('[data-testid=preview-refused]')
-const every = await page.locator('[data-testid=canvas-block]').count() - 1
+const every = await page.locator('[data-testid=canvas-block]').count()
 for (let i = 0; i < 100 && await drawn.count() + await refusals.count() < every; i++) await page.waitForTimeout(200)
 ok(`every chart there is previews from the server (${await drawn.count()} of ${every})`,
   every >= 18 && await drawn.count() === every)
