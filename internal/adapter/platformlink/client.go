@@ -76,12 +76,42 @@ func (c *Client) Enroll(ctx context.Context, token string) (worker.Worker, strin
 }
 
 // Hello checks in and returns what the platform says this worker serves.
-func (c *Client) Hello(ctx context.Context) (worker.Worker, error) {
+//
+// release is the release the platform wants its workers on, or "" while it
+// has none to give: a platform that is not a release, or one mid-update.
+func (c *Client) Hello(ctx context.Context) (me worker.Worker, release string, err error) {
 	var out struct {
-		Worker worker.Worker `json:"worker"`
+		Worker  worker.Worker `json:"worker"`
+		Release string        `json:"release"`
 	}
-	_, err := c.do(ctx, http.MethodPost, "/v1/worker/hello", nil, nil, &out)
-	return out.Worker, err
+	_, err = c.do(ctx, http.MethodPost, "/v1/worker/hello", nil, nil, &out)
+	return out.Worker, out.Release, err
+}
+
+// releaseLimit bounds a release file: an archive is about 30 MB.
+const releaseLimit = 512 << 20
+
+// ReleaseFile downloads one file of that release through the platform.
+func (c *Client) ReleaseFile(ctx context.Context, name string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/v1/worker/release/"+url.PathEscape(name), nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Cronos-Worker-Version", c.version)
+	req.Header.Set("Authorization", "Bearer "+c.key)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, c.read(resp, &struct{}{})
+	}
+	b, err := io.ReadAll(io.LimitReader(resp.Body, releaseLimit+1))
+	if err == nil && len(b) > releaseLimit {
+		err = fmt.Errorf("platformlink: %s is implausibly large", name)
+	}
+	return b, err
 }
 
 // Snapshot fetches one organization. changed is false, and the snapshot

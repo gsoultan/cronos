@@ -22,6 +22,29 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Platform › Updates in the portal.** A third entry in the platform console:
+the running release, Check for updates, the newest proven release with Install
+(your password again), an update in progress server by server, the servers
+that reported in, what installs by itself and when, and the history. A release
+an update stopped on is offered as "Try again" rather than Install.
+
+**Automatic updates, and workers that follow.** The update policy now acts:
+inside its window the servers install what it allows (bug-fix releases by
+default) by themselves, never retrying a release that failed. Workers move to
+the platform's release on their own, fetching it through the platform and
+checking its signature themselves; set `CRONOS_UPDATE_KEY` on workers too if
+the platform uses a mirror key. A deployment that wants nothing installed by
+itself sets the policy to Manual.
+
+**Install an update from Platform › Updates.** Install, with your password,
+moves every server to the checked release one at a time: back up, download,
+verify, restart in place (same PID; nobody is signed out), two minutes on
+probation, then the next. A release that cannot start goes back to the previous
+one by itself and stops the update. Servers in containers are listed as
+waiting for a deploy. Staged releases live under `/var/lib/cronos/releases`;
+a package upgrade past them wins. `CRONOS_UPDATE_PROBATION` shortens or
+lengthens the probation. One migration adds one table.
+
 **A backup before every schema change, and `cronosd backup` / `cronosd
 restore`.** A build about to migrate the store copies it first into
 `/var/lib/cronos/backups` (`CRONOS_BACKUP_DIR`), kept 30 days. Postgres stores

@@ -14,10 +14,11 @@ const TONE: Record<string, string> = {
   Offline: 'bg-critical/15 text-delta-bad',
 }
 
-export function StatusPill({ value }: { value: string }) {
+/** like: a status above whose colour this one takes, for a label of its own. */
+export function StatusPill({ value, like }: { value: string; like?: string }) {
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2 py-px text-micro
-                      font-medium ${TONE[value] ?? 'bg-sunken text-ink-secondary'}`}>
+                      font-medium ${TONE[like ?? value] ?? 'bg-sunken text-ink-secondary'}`}>
       {value}
     </span>
   )

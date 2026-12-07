@@ -528,5 +528,15 @@ func listen(addr string, h http.Handler, log *slog.Logger) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 		return srv.Shutdown(ctx)
+	case backup := <-restarts:
+		// The same drain, then main execs the new build in this process's
+		// place: same PID, so the service manager sees nothing stop.
+		log.Info("draining to restart into the new release")
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		if err := srv.Shutdown(ctx); err != nil {
+			return err
+		}
+		return errRestart{backup: backup}
 	}
 }
