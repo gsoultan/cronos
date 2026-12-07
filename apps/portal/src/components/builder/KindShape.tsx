@@ -214,6 +214,18 @@ export function shape(kind: TileKind) {
         <rect key={i} x={x} y={8 + i * 11} width={w} height="7" rx="2" fill={s(i % 3 === 1 ? 2 : 1)} />
       ))
 
+    case 'radial':
+      // Three rings swept from twelve o'clock, the outermost furthest.
+      return ([[28, 1, 0.75], [20, 2, 0.55], [12, 3, 0.38]] as const).map(([r, k, f]) => {
+        const a = f * 2 * Math.PI
+        return (
+          <g key={k} fill="none" strokeWidth="5" strokeLinecap="round">
+            <circle cx="60" cy="35" r={r} stroke="var(--color-line)" opacity="0.5" />
+            <path d={`M60 ${35 - r}A${r} ${r} 0 ${f > 0.5 ? 1 : 0} 1 ${60 + r * Math.sin(a)} ${35 - r * Math.cos(a)}`} stroke={s(k)} />
+          </g>
+        )
+      })
+
     case 'butterfly':
       // A column of names down the middle, a bar either side of it a row.
       return ([[30, 22], [42, 36], [26, 44], [14, 30]] as const).map(([l, r], i) => (

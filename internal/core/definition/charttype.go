@@ -131,6 +131,11 @@ const (
 	// second to the right, on one scale: men and women by age band, this
 	// region against that one — a population pyramid, a tornado.
 	ButterflyChart ChartType = "butterfly"
+	// RadialChart draws each category of x as a ring, the largest outermost,
+	// its arc swept from twelve o'clock as far as its value against the
+	// largest's three quarters of a turn: a handful of categories at a
+	// glance, for a dashboard's front page.
+	RadialChart ChartType = "radial"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -141,7 +146,7 @@ var chartTypes = []ChartType{
 	RadarChart, BulletChart, HistogramChart, BoxplotChart, SankeyChart, SunburstChart,
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
 	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
-	WaffleChart, TreeChart, CandlestickChart, LollipopChart, SlopeChart, ButterflyChart,
+	WaffleChart, TreeChart, CandlestickChart, LollipopChart, SlopeChart, ButterflyChart, RadialChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -161,7 +166,7 @@ func (c ChartType) Categorical() bool {
 	case BarChart, ColumnChart, LineChart, AreaChart, PieChart, DonutChart,
 		WaterfallChart, TreemapChart, HeatmapChart, RadarChart, SankeyChart, SunburstChart,
 		CalendarChart, ParetoChart, DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
-		WaffleChart, TreeChart, LollipopChart, SlopeChart:
+		WaffleChart, TreeChart, LollipopChart, SlopeChart, RadialChart:
 		return true
 	}
 	return false
@@ -219,9 +224,10 @@ func (c ChartType) Ordinal() bool { return c == FunnelChart || c == TreemapChart
 // Ranked reports whether the chart's categories are read largest first
 // whatever they are: a funnel and a treemap for their shape, a Pareto chart
 // because its running share only means something added up that way, and a
-// lollipop because a ranking is what it is drawn for.
+// lollipop because a ranking is what it is drawn for, and a radial bar chart
+// because its largest ring is the outermost.
 func (c ChartType) Ranked() bool {
-	return c.Ordinal() || c == ParetoChart || c == LollipopChart
+	return c.Ordinal() || c == ParetoChart || c == LollipopChart || c == RadialChart
 }
 
 // Diverging reports whether the chart's marks have a sign, so they take two

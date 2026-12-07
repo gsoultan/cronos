@@ -280,6 +280,8 @@ td.shaded { border-bottom-color: var(--cr-surface, #fff); font-weight: 550 }
 .candle.gap-good { color: var(--cr-up) }
 .candle.gap-bad { color: var(--cr-down) }
 .dumbbell-link { stroke: var(--cr-line); stroke-width: 3; stroke-linecap: round }
+.radial-track { fill: none; stroke: var(--cr-line); stroke-opacity: 0.5; stroke-linecap: round }
+.radial { stroke-linecap: round }
 .dumbbell-from { fill: var(--cr-surface); stroke: var(--cr-ink-muted); stroke-width: 2 }
 .dumbbell-to { stroke: var(--cr-surface); stroke-width: 1.5 }
 .swatch.from-swatch { background: var(--cr-surface) !important; box-shadow: inset 0 0 0 2px var(--cr-ink-muted) }

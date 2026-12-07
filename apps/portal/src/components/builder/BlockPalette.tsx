@@ -44,6 +44,7 @@ export const PALETTE: PaletteEntry[] = [
   { kind: 'calendar', label: 'Calendar', hint: 'Day by day, a year at a time', use: 'Day-by-day patterns across a year: busy days, quiet weeks.', needs: ['1 measure', '1 date'], also: 'daily heatmap year' },
   { kind: 'candlestick', label: 'Candlestick', hint: 'How far a price travelled each period', use: 'A price each period: where it opened and closed, and its high and low between.', needs: ['4 measures', '1 date'], also: 'ohlc stock price open high low close finance trading' },
   { kind: 'timeline', label: 'Timeline', hint: 'What runs when: a plan or a roadmap', use: 'Plans and projects: what runs when, and what overlaps.', needs: ['a start date', 'an end date'], also: 'gantt roadmap schedule plan' },
+  { kind: 'radial', label: 'Radial bars', hint: 'A handful, as rings', use: 'A handful of categories as rings, the largest outermost: a front-page view of a few figures.', needs: ['1 measure', '1 category'], also: 'radial bar ring circular progress round compare' },
   { kind: 'pie', label: 'Pie chart', hint: 'Parts of a whole', use: 'Shares of one total, best with two to five slices.', needs: ['1 measure', '1 category'], also: 'share percent proportion part of whole' },
   { kind: 'donut', label: 'Donut chart', hint: 'Parts of a whole', use: 'Shares of one total, with room for the total in the middle.', needs: ['1 measure', '1 category'], also: 'share percent proportion ring' },
   { kind: 'treemap', label: 'Treemap', hint: 'Parts within parts', use: 'Many shares at once, nested by group.', needs: ['1 measure', '1 category'], also: 'share hierarchy nested' },
@@ -68,7 +69,7 @@ export const PALETTE: PaletteEntry[] = [
  */
 export const GROUPS: { name: string; kinds: TileKind[] }[] = [
   { name: 'Numbers', kinds: ['stat', 'gauge', 'bullet'] },
-  { name: 'Compare', kinds: ['bar', 'lollipop', 'column', 'combo', 'dumbbell', 'butterfly', 'variance', 'diverging', 'pareto', 'radar'] },
+  { name: 'Compare', kinds: ['bar', 'lollipop', 'column', 'combo', 'dumbbell', 'butterfly', 'variance', 'diverging', 'pareto', 'radar', 'radial'] },
   { name: 'Over time', kinds: ['line', 'area', 'control', 'cohort', 'bump', 'slope', 'waterfall', 'calendar', 'timeline', 'candlestick'] },
   { name: 'Part of a whole', kinds: ['pie', 'donut', 'waffle', 'treemap', 'sunburst', 'marimekko', 'funnel'] },
   { name: 'Spread and relation', kinds: ['scatter', 'bubble', 'histogram', 'boxplot', 'heatmap'] },

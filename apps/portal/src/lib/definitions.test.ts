@@ -1666,6 +1666,18 @@ test('a butterfly writes its two sides and reads them back', () => {
   expect(back.input.blocks[0]).toMatchObject({ kind: 'butterfly', groupBy: 'category', metrics: [{ field: 'revenue' }, { field: 'cost' }] })
 })
 
+test('a radial chart writes its category and reads it back', () => {
+  const input = {
+    name: 'Rings', slug: 'rings', dataset: 'sales',
+    blocks: [{ kind: 'radial', title: 'Revenue by channel', groupBy: 'channel', field: 'revenue', aggregate: 'sum' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: radial')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'radial', groupBy: 'channel' })
+})
+
 test('a tree writes its parent and reads it back', () => {
   const input = {
     name: 'Org', slug: 'org', dataset: 'teams',
