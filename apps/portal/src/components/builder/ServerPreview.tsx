@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ServerChart } from '../ServerChart'
+import { ReportBlockView } from '../LiveReport'
 import { connected, previewReport } from '../../lib/api'
 import { draftOf } from '../../lib/definitions'
 import type { Tile } from '../../lib/types'
@@ -25,10 +25,12 @@ const SETTLE_MS = 600
  * would refuse shows the server's own sentence, which says what to fix. Until
  * the first answer, and with no server at all, the fallback stands in.
  */
-export function ServerPreview({ block, dataset, fallback }: {
+export function ServerPreview({ block, dataset, fallback, hero }: {
   block: Tile
   dataset: string
   fallback: ReactNode
+  /** The report's first figure, which the report draws largest. */
+  hero?: boolean
 }) {
   const draft = useSettled(draftOf(block, dataset), SETTLE_MS)
   const live = connected() && dataset !== ''
@@ -48,7 +50,14 @@ export function ServerPreview({ block, dataset, fallback }: {
   if (drawn.error) return <Refused title={block.title} message={drawn.error.message} />
   const first = drawn.data?.blocks[0]
   if (!first) return fallback
-  return <div data-testid="server-preview"><ServerChart block={first} /></div>
+  /* Drawn by the report's own block view, not a chart beside it: a stat
+     here was the chart package's figure, a different card from the report's
+     tile, at a different size. */
+  return (
+    <div data-testid="server-preview" className="grid min-w-0 grid-cols-1">
+      <ReportBlockView block={first} hero={hero} />
+    </div>
+  )
 }
 
 /** Why the server would not draw it, where the block would be. */

@@ -126,8 +126,6 @@ export interface Tile {
   id: string
   kind: TileKind
   title: string
-  /** Grid span out of 12. */
-  span: number
   /**
    * Overrides the report's dataset for this block alone. Undefined means the
    * report default. This is what lets one report combine invoices and

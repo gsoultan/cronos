@@ -28,7 +28,9 @@ export function StatTile({
   const good = delta === undefined || delta === 0 ? null : delta > 0 === upIsGood
 
   return (
-    <div className="rounded-lg border border-line bg-surface p-4 shadow-card">
+    /* flex-1 so a tile beside the hero is as tall as the hero, in the report's
+       strip and on the canvas, rather than ending above it. */
+    <div className="flex-1 rounded-lg border border-line bg-surface p-4 shadow-card">
       <p className="mb-2 text-small text-ink-secondary">{label}</p>
       <div className="flex items-end justify-between gap-3">
         {/* min-w-0 so the number cannot push its own tile open. A flex child

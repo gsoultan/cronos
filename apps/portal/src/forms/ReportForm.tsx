@@ -13,12 +13,15 @@ import { record, redo, start, undo, type History } from '../lib/history'
 import { forField } from '../lib/suggest'
 import { FiltersEditor } from '../components/builder/FiltersEditor'
 import { LayoutCanvas } from '../components/builder/LayoutCanvas'
+import { CanvasFilters } from '../components/builder/CanvasFilters'
+import { ReportFrame, type Device } from '../components/builder/ReportFrame'
+import { useMeasure } from '../lib/useMeasure'
 import { StartPanel } from '../components/builder/StartPanel'
 import { BlockInspector } from '../components/builder/BlockInspector'
 import { paperOf } from '../lib/paper'
 import { ReportPreview, type PreviewMedium } from '../components/builder/ReportPreview'
 import { BlockHeader } from '../components/builder/BlockHeader'
-import { build, convert, spanFor } from '../lib/blocks'
+import { build, convert } from '../lib/blocks'
 import { OutputPicker } from './OutputPicker'
 import { useDatasets } from '../lib/useDatasets'
 import type { Dataset, ReportFilter, Tile, TileKind } from '../lib/types'
@@ -52,7 +55,7 @@ const KINDS = new Set<string>(PALETTE.map((p) => p.kind))
 function tiles(blocks: ReportInput['blocks']): Tile[] {
   return blocks.map((b) => {
     const kind = (KINDS.has(b.kind) ? b.kind : 'bar') as TileKind
-    return { ...tileOf(b), id: nextId(), kind, span: spanFor(kind) }
+    return { ...tileOf(b), id: nextId(), kind }
   })
 }
 
@@ -100,6 +103,11 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
   /* Building or previewing. The draft stays in this form either way, so
      switching back and forth loses nothing. */
   const [previewing, setPreviewing] = useState(false)
+  /* The reader the canvas and the preview are drawn for. */
+  const [device, setDevice] = useState<Device>('desktop')
+  /* The editor's width, which is the preview's: the canvas lays the report out
+     at it, less the frame's border, and draws it to fit. */
+  const [editor, editorWidth] = useMeasure<HTMLDivElement>()
   const [medium, setMedium] = useState<PreviewMedium>('screen')
   /* Which half of a block's settings is showing. Kept across selections, so
      somebody restyling several blocks stays on Look. */
@@ -275,6 +283,10 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
           {/* Build and Preview are two views of one draft, not two places, so
               a switch rather than a button that opens something. Preview
               waits for something to draw. */}
+          {/* Not offered on a phone, where the editor is already one. */}
+          <SegmentedControl size="sm" value={device} aria-label="Drawn for" data-testid="editor-device"
+            className="max-lg:hidden" onChange={(v) => setDevice(v as Device)}
+            data={[{ value: 'desktop', label: 'Desktop' }, { value: 'phone', label: 'Phone' }]} />
           <SegmentedControl size="sm" value={showing ? 'preview' : 'build'}
             aria-label="Editor view" data-testid="editor-view"
             onChange={(v) => {
@@ -297,21 +309,27 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
       {showing && (
         <ReportPreview draft={withCarry(report(inputOf(values)), initial)}
           paper={withCarry(paperOf(inputOf(values)), initial)} slug={values.slug}
-          medium={medium} onMedium={setMedium} />
+          medium={medium} onMedium={setMedium} device={device} />
       )}
 
       {/* -- Editor --------------------------------------------------------- */}
-      <div className={`min-h-0 flex-1 gap-3 max-lg:flex-col ${showing ? 'hidden' : 'flex'}`}>
+      <div ref={editor} className={`min-h-0 flex-1 gap-3 max-lg:flex-col ${showing ? 'hidden' : 'flex'}`}>
         {dataset && (
           <BuildPanel onAdd={add} fields={fields} blocks={blocks} selectedId={selectedId}
             onSelect={setSelectedId} tab={buildTab} onTab={setBuildTab} />
         )}
 
-        <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-surface p-1">
+        {/* The preview's frame, so the canvas is the page it previews. */}
+        <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-plane">
           {dataset && (blocks.length > 0 || blank) ? (
-            <LayoutCanvas blocks={blocks} dataset={dataset} datasetFor={datasetFor}
-              selectedId={selectedId} onSelect={setSelectedId} onChange={setBlocks}
-              onAddHere={addHere} onDropField={dropField} />
+            <ReportFrame width={editorWidth - 2} device={device}>
+              <LayoutCanvas blocks={blocks} dataset={dataset} datasetFor={datasetFor}
+                selectedId={selectedId} onSelect={setSelectedId} onChange={setBlocks}
+                onAddHere={addHere} onDropField={dropField}
+                title={values.name.trim() || values.slug} description={values.description.trim()}
+                filters={filters.length > 0 && ready
+                  ? <CanvasFilters draft={withCarry(report(inputOf(values)), initial)} /> : null} />
+            </ReportFrame>
           ) : (
             <StartPanel named={values.name.trim() !== ''} datasets={datasets} dataset={dataset}
               onDataset={(name) => form.setFieldValue('dataset', name)}

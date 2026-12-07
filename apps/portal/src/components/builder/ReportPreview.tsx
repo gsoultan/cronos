@@ -6,6 +6,7 @@ import { ReportFilters } from '../ReportFilters'
 import { previewReport, type RunFilters } from '../../lib/api'
 import { previewDocument } from '../../lib/previewDocument'
 import { useSettled } from './ServerPreview'
+import { ReportFrame, type Device } from './ReportFrame'
 
 export type PreviewMedium = 'screen' | 'pdf'
 
@@ -21,6 +22,8 @@ interface Props {
   slug: string
   medium: PreviewMedium
   onMedium: (m: PreviewMedium) => void
+  /** On screen, for a desktop or a phone: the canvas's choice, kept. */
+  device: Device
 }
 
 /**
@@ -36,7 +39,7 @@ interface Props {
  * so neither shows a row the published report would not show them. Nothing is
  * saved by looking.
  */
-export function ReportPreview({ draft: typed, paper: typedPaper, slug, medium, onMedium }: Props) {
+export function ReportPreview({ draft: typed, paper: typedPaper, slug, medium, onMedium, device }: Props) {
   /* The toolbar stays live while previewing, so a title being typed is not a
      render a keystroke. */
   const draft = useSettled(typed, SETTLE_MS)
@@ -70,7 +73,7 @@ export function ReportPreview({ draft: typed, paper: typedPaper, slug, medium, o
           </Button>
         )}
       </div>
-      {medium === 'screen' ? <OnScreen draft={draft} />
+      {medium === 'screen' ? <OnScreen draft={draft} device={device} />
         : doc.error ? <Refused message={doc.error.message} />
           : url ? <OnPaper url={url} filename={filename} />
             : <Waiting what="Typesetting the PDF…" />}
@@ -79,7 +82,7 @@ export function ReportPreview({ draft: typed, paper: typedPaper, slug, medium, o
 }
 
 /** The report page, as a reader would open it. */
-function OnScreen({ draft }: { draft: string }) {
+function OnScreen({ draft, device }: { draft: string; device: Device }) {
   const [filters, setFilters] = useState<RunFilters>({})
   const view = useQuery({
     // The draft and the filters are the key, so returning to a layout already
@@ -96,25 +99,28 @@ function OnScreen({ draft }: { draft: string }) {
   if (!view.data) return <Waiting what="Drawing the report…" />
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className={`mx-auto max-w-[1600px] px-8 py-8 transition-opacity
-                       ${view.isFetching ? 'opacity-60' : ''}`} aria-busy={view.isFetching}>
-        {/* The report page's heading, at the report page's size: the title is
-            what a reader reads first, so it is previewed as they will see it. */}
-        <header className="mb-6">
-          <h1 className="text-display font-semibold tracking-tight text-ink">{view.data.title}</h1>
-          {view.data.description && (
-            <p className="mt-2 max-w-[60ch] text-ink-secondary">{view.data.description}</p>
-          )}
-        </header>
-        <ReportFilters filters={view.data.filters ?? []} value={filters} onApply={setFilters} />
-        <LiveReport view={view.data} applied={Object.keys(filters)}
-          filter={(key, v) => {
-            const next = { ...filters }
-            if (v) next[key] = v as RunFilters[string]
-            else delete next[key]
-            setFilters(next)
-          }} />
-      </div>
+      <ReportFrame width={0} device={device}>
+        {/* The frame pads it, as it pads the canvas. */}
+        <div style={{ maxWidth: 1536 }} className={`mx-auto transition-opacity
+                         ${view.isFetching ? 'opacity-60' : ''}`} aria-busy={view.isFetching}>
+          {/* The report page's heading, at the report page's size: the title is
+              what a reader reads first, so it is previewed as they will see it. */}
+          <header className="mb-6">
+            <h1 className="text-display font-semibold tracking-tight text-ink">{view.data.title}</h1>
+            {view.data.description && (
+              <p className="mt-2 max-w-[60ch] text-ink-secondary">{view.data.description}</p>
+            )}
+          </header>
+          <ReportFilters filters={view.data.filters ?? []} value={filters} onApply={setFilters} />
+          <LiveReport view={view.data} applied={Object.keys(filters)}
+            filter={(key, v) => {
+              const next = { ...filters }
+              if (v) next[key] = v as RunFilters[string]
+              else delete next[key]
+              setFilters(next)
+            }} />
+        </div>
+      </ReportFrame>
     </div>
   )
 }

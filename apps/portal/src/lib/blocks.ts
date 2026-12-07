@@ -1,4 +1,5 @@
 import { detectMap } from './maps'
+import type { Place } from '../components/ReportLayout'
 import { CATEGORICAL, METERED, MULTI_SERIES, PAIRED, PLOTS, type Field, type Tile, type TileKind } from './types'
 
 /** The measures a metered kind opens with. */
@@ -44,16 +45,19 @@ function pivotAxes(visible: Field[]): Partial<Tile> {
 }
 
 /**
- * How wide a block opens.
+ * Where a block sits in the report it is part of: what the report page does
+ * with the server's block (`placeOf` in LiveReport), read from the block as
+ * the canvas holds it, so the canvas lays it out before the server answers.
  *
- * A number, a pie and a donut are read as one figure and tile at a quarter; a
- * table wants the full row; everything that has an axis needs width for it.
+ * Small multiples only where the draft writes them: a split by series on a
+ * line, an area or a column, unstacked — `facet` on anything else is dropped
+ * on the way to the server, and the block shares its row.
  */
-export function spanFor(kind: TileKind): number {
-  if (kind === 'stat' || kind === 'gauge') return 3
-  if (kind === 'pie' || kind === 'donut') return 4
-  if (kind === 'table' || kind === 'pivot' || kind === 'map' || kind === 'treemap' || kind === 'heatmap' || kind === 'cohort' || kind === 'tree') return 12
-  return 6
+export function placeOfTile(block: Pick<Tile, 'kind' | 'facet' | 'series' | 'stacked'>): Place {
+  if (block.kind === 'stat') return 'stat'
+  if (block.kind === 'table') return 'alone'
+  if (block.facet && block.series && !block.stacked && ['line', 'area', 'column'].includes(block.kind)) return 'alone'
+  return 'shared'
 }
 
 /**
@@ -68,7 +72,6 @@ export function build(kind: TileKind, title: string, fields: Field[]): Omit<Tile
   return {
     kind,
     title,
-    span: spanFor(kind),
     // A histogram counts rows unless told otherwise, and bins the number
     // it keeps where a plot keeps its horizontal measure, below.
     field: kind === 'histogram' ? undefined : measure,
@@ -155,14 +158,14 @@ export function alternatives(block: Tile, fields: Field[]): TileKind[] {
  *
  * Within a family everything carries over. Across families the block is built
  * again for the new kind, keeping only what means the same thing to both —
- * its title, width, dataset and narrowing, and its measure or grouping where
+ * its title, dataset and narrowing, and its measure or grouping where
  * the new kind reads one — so a switch never leaves fields the new kind would
  * refuse.
  */
 export function convert(block: Tile, kind: TileKind, title: string, fields: Field[]): Tile {
   const fresh = build(kind, title, fields)
   const kept: Partial<Tile> = {
-    id: block.id, title: block.title, span: block.span, dataset: block.dataset, filter: block.filter,
+    id: block.id, title: block.title, dataset: block.dataset, filter: block.filter,
   }
   if (kin(block.kind).includes(kind)) {
     // Kind-specific settings that mean nothing to the new kind are dropped

@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { bands, marksOf, rowsOf } from './LiveReport'
+import { bands, marksOf, placeOf, rowsOf } from './LiveReport'
+import { sectionsOf } from './ReportLayout'
+import { placeOfTile } from '../lib/blocks'
+import type { Tile } from '../lib/types'
 import { monthLabel } from '../lib/format'
 
 /*
@@ -132,5 +135,41 @@ test('a table\'s bars and sparklines reach the columns that carry them', () => {
   expect(marks).toEqual({
     c1: { bars: [1, -0.5], spark: undefined, shades: undefined },
     c2: { bars: undefined, spark: [[0, 1], [1, 0]], shades: undefined },
+  })
+})
+
+describe('the canvas and the report lay out one report one way', () => {
+  const stat = (title: string) => ({ kind: 'stat', title, value: '1' }) as never
+  const titles = (items: { title: string }[][]) => items.map((r) => r.map((b) => b.title))
+
+  /* The customers report the builder drew three across: two stats and a bar
+     chart on one twelve-column row, where the report put the chart on a row
+     of its own under the stats. */
+  test('figures share a strip and the chart after them opens a row', () => {
+    const report = sectionsOf([stat('Billed'), stat('Customers'), chart('By customer'), table('Customers')], placeOf)
+    expect(report.map((s) => s.stats)).toEqual([true, false, false])
+    expect(titles(report.map((s) => s.items))).toEqual([['Billed', 'Customers'], ['By customer'], ['Customers']])
+
+    const tiles: Tile[] = [
+      { id: '1', kind: 'stat', title: 'Billed' }, { id: '2', kind: 'stat', title: 'Customers' },
+      { id: '3', kind: 'bar', title: 'By customer' }, { id: '4', kind: 'table', title: 'Customers' },
+    ]
+    const canvas = sectionsOf(tiles, placeOfTile)
+    expect(canvas.map((s) => s.stats)).toEqual(report.map((s) => s.stats))
+    expect(titles(canvas.map((s) => s.items))).toEqual(titles(report.map((s) => s.items)))
+  })
+
+  test('a figure placed under a chart stays under it', () => {
+    const out = sectionsOf([stat('a'), chart('c'), stat('b')], placeOf)
+    expect(titles(out.map((s) => s.items))).toEqual([['a'], ['c'], ['b']])
+  })
+
+  test('small multiples take a row on both, and only where the draft writes them', () => {
+    const faceted: Tile = { id: 'f', kind: 'line', title: 'f', series: 'region', facet: true }
+    expect(placeOfTile(faceted)).toBe('alone')
+    expect(placeOf({ ...(chart('f') as object), facets: [] } as never)).toBe('alone')
+    // Stacked, the file drops the split: the block shares its row.
+    expect(placeOfTile({ ...faceted, stacked: true })).toBe('shared')
+    expect(placeOfTile({ ...faceted, kind: 'bar' })).toBe('shared')
   })
 })

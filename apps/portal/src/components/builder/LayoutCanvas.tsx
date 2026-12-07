@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Dataset, Tile } from '../../lib/types'
 import { BlockPreview } from './BlockPreview'
+import { ReportLayout } from '../ReportLayout'
+import { placeOfTile } from '../../lib/blocks'
 import { KindThumb, PALETTE } from './BlockPalette'
 import { FIELD_DRAG } from './BuildPanel'
 
@@ -17,15 +19,26 @@ interface Props {
   onAddHere?: () => void
   /** A field dragged from the Fields list and let go over the canvas. */
   onDropField?: (field: string) => void
+  /** The report's title and description, headed as the report page heads them. */
+  title?: string
+  description?: string
+  /** The report's filter bar, between its heading and its blocks. */
+  filters?: React.ReactNode
 }
 
 /**
- * The canvas: what the report will look like, at the size it will look like it.
+ * The canvas: the report, as it will look, with handles on it.
+ *
+ * Laid out by the report's own `ReportLayout` and drawn by its own block view,
+ * on the report page's background and under its heading. It had a twelve-column
+ * grid of its own, and widths an author could set that were never saved: the
+ * report grouped its blocks by another rule, so a canvas of two stats and a
+ * chart three across opened as a report with the chart on a row of its own.
+ * Whatever is on the canvas now is what Preview shows, at every width.
  *
  * Config lives in the inspector, not on the block. A card carrying its own form
- * is twice the height of the thing it is previewing, which makes a twelve-column
- * layout impossible to judge — the point of seeing two half-width charts side by
- * side is lost if each one is buried under four dropdowns.
+ * is twice the height of the thing it is previewing, and the layout cannot be
+ * judged under four dropdowns a block.
  *
  * Blocks are selected by clicking, moved by dragging or by the keyboard, and
  * removed with Delete. The canvas background deselects, so there is always a way
@@ -33,7 +46,10 @@ interface Props {
  */
 export function LayoutCanvas({
   blocks, dataset, datasetFor, selectedId, onSelect, onChange, onAddHere, onDropField,
+  title, description, filters,
 }: Props) {
+  // The report's first figure is drawn largest, as the report draws it.
+  const firstStat = blocks.findIndex((b) => b.kind === 'stat')
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
 
@@ -97,13 +113,23 @@ export function LayoutCanvas({
         const field = e.dataTransfer.getData(FIELD_DRAG)
         if (field && onDropField) { e.preventDefault(); onDropField(field) }
       }}
-      className="grid min-h-full auto-rows-min grid-cols-4 content-start gap-4 rounded-lg
-                 bg-plane p-4 md:grid-cols-12">
-      {blocks.map((b, i) => {
+      // The report page's 1600px, less its padding.
+      style={{ maxWidth: 1536 }}
+      className="mx-auto grid w-full content-start gap-4">
+      {/* The report's heading, as the report page draws it: a canvas without
+          it starts higher up the page than the report it is building. */}
+      {(title || description) && (
+        <header onClick={() => onSelect(null)} data-testid="canvas-heading" className="mb-2">
+          <h1 className="text-display font-semibold tracking-tight text-ink">{title}</h1>
+          {description && <p className="mt-2 max-w-[60ch] text-ink-secondary">{description}</p>}
+        </header>
+      )}
+      {filters}
+      <ReportLayout items={blocks} place={placeOfTile} keyOf={(b) => b.id}
+        render={(b, i) => {
         const selected = b.id === selectedId
         return (
-          <div key={b.id} data-testid="canvas-block" data-block-id={b.id}
-            style={{ gridColumn: `span ${b.span}` }}
+          <div data-testid="canvas-block" data-block-id={b.id}
             draggable
             onDragStart={() => setDragging(b.id)}
             onDragEnd={() => { setDragging(null); setOver(null) }}
@@ -114,17 +140,17 @@ export function LayoutCanvas({
               drop(b.id); setDragging(null); setOver(null)
             }}
             onClick={() => onSelect(b.id)}
-            className={`group relative col-span-full min-w-0 rounded-lg md:[grid-column:inherit]
+            className={`group relative grid min-w-0 grid-cols-1 rounded-lg
               ${dragging === b.id ? 'opacity-40' : ''}
               ${over === b.id && dragging !== b.id ? 'ring-2 ring-accent' : ''}
               ${selected ? 'ring-2 ring-accent' : 'hover:ring-1 hover:ring-baseline'}`}>
 
             {/* The preview is inert: clicks select the block rather than
                 landing on a chart tooltip or a table scroller. */}
-            <div className="pointer-events-none">
-              <BlockPreview block={b} fields={datasetFor(b).fields} dataset={datasetFor(b).name} />
+            <div className="pointer-events-none grid min-w-0 grid-cols-1">
+              <BlockPreview block={b} fields={datasetFor(b).fields} dataset={datasetFor(b).name}
+                hero={i === firstStat} />
             </div>
-
             {/* A block reading somewhere other than the report default says so
                 on its face — otherwise a mixed report looks like one dataset
                 and reads wrong. */}
@@ -145,12 +171,6 @@ export function LayoutCanvas({
                 <KindThumb kind={b.kind} w={24} h={14} />
                 {PALETTE.find((p) => p.kind === b.kind)?.label}
               </span>
-              {selected && WIDTHS.map(([span, label, name]) => (
-                <ToolButton key={span} label={`${name} width`} pressed={b.span === span}
-                  onClick={() => onChange(blocks.map((x) => (x.id === b.id ? { ...x, span } : x)))}>
-                  {label}
-                </ToolButton>
-              ))}
               <span className="cursor-grab px-1 text-ink-muted select-none"
                 title="Drag to reorder" aria-hidden>⠿</span>
               <ToolButton label="Move earlier" disabled={i === 0}
@@ -173,10 +193,10 @@ export function LayoutCanvas({
             </div>
           </div>
         )
-      })}
+      }} />
       {onAddHere && (
         <button type="button" onClick={onAddHere} data-testid="add-here"
-          className="col-span-full flex h-14 cursor-pointer items-center justify-center gap-2 rounded-lg
+          className="flex h-14 cursor-pointer items-center justify-center gap-2 rounded-lg
                      border border-dashed border-baseline text-small text-ink-secondary
                      hover:border-accent hover:text-ink">
           <span aria-hidden className="text-lead">+</span> Add a block
@@ -187,19 +207,15 @@ export function LayoutCanvas({
   )
 }
 
-/** The widths a block can take from its toolbar, as the inspector names them. */
-const WIDTHS: [number, string, string][] = [[3, '¼', 'Quarter'], [6, '½', 'Half'], [12, 'Full', 'Full']]
-
 function ToolButton({
-  label, disabled, pressed, onClick, children,
-}: { label: string; disabled?: boolean; pressed?: boolean; onClick: () => void; children: React.ReactNode }) {
+  label, disabled, onClick, children,
+}: { label: string; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" title={label} aria-label={label} disabled={disabled} aria-pressed={pressed}
+    <button type="button" title={label} aria-label={label} disabled={disabled}
       onClick={(e) => { e.stopPropagation(); onClick() }}
       className={`grid h-6 cursor-pointer place-items-center rounded-sm px-1 text-small
                  text-ink-secondary hover:bg-hover hover:text-ink
-                 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent
-                 ${pressed ? 'bg-accent-wash text-ink' : ''}`}>
+                 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent`}>
       {children}
     </button>
   )

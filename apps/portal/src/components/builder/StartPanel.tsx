@@ -1,4 +1,6 @@
 import type { Dataset } from '../../lib/types'
+import { placeOfTile } from '../../lib/blocks'
+import { sectionsOf } from '../ReportLayout'
 import { TEMPLATES, type Template } from '../../lib/templates'
 import { KindThumb } from './BlockPalette'
 
@@ -100,15 +102,22 @@ export function StartPanel({ named, datasets, dataset, onDataset, onTemplate, on
   )
 }
 
-/** The template's blocks as a tiny canvas: each at its width, drawn as its kind. */
+/**
+ * The template's blocks as a tiny report: grouped as the report groups them,
+ * each drawn as its kind — figures in a strip, a table on a line of its own,
+ * charts sharing one.
+ */
 function Miniature({ template, dataset }: { template: Template; dataset: Dataset }) {
-  const blocks = template.build(dataset)
+  const sections = sectionsOf(template.build(dataset), placeOfTile)
   return (
-    <span className="grid grid-cols-12 gap-1 rounded-md bg-sunken p-1.5" aria-hidden>
-      {blocks.map((b, i) => (
-        <span key={i} className="grid place-items-center rounded-sm bg-surface py-1"
-          style={{ gridColumn: `span ${b.span}` }}>
-          <KindThumb kind={b.kind} w={b.span >= 6 ? 56 : 32} h={b.span >= 6 ? 32 : 20} />
+    <span className="grid gap-1 rounded-md bg-sunken p-1.5" aria-hidden>
+      {sections.map((s, i) => (
+        <span key={i} className={s.stats ? 'grid grid-cols-4 gap-1' : 'flex gap-1'}>
+          {s.items.map((b, j) => (
+            <span key={j} className="grid flex-1 place-items-center rounded-sm bg-surface py-1">
+              <KindThumb kind={b.kind} w={s.stats ? 32 : 56} h={s.stats ? 20 : 32} />
+            </span>
+          ))}
         </span>
       ))}
     </span>
