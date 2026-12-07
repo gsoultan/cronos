@@ -6,6 +6,7 @@
 package backup
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -23,7 +24,7 @@ Run with every cronos server stopped, from `cronosd restore`: a server still
 running would keep writing to tables while they are replaced, and its memory
 of what it read would disagree with the database it now has.
 
-Postgres: pg_restore --clean in a single transaction, so a restore that fails
+Postgres: the dump --clean, replayed by psql in a single transaction, so a restore that fails
 half-way changes nothing. Then every cronos table the backup does not contain
 is dropped. That second step matters: a backup from before an update does not
 have the tables the update added, and --clean only drops what the dump holds,
@@ -46,15 +47,59 @@ func (s *Store) Restore(ctx context.Context, from string) error {
 		if err != nil {
 			return err
 		}
-		cmd := exec.CommandContext(ctx, "pg_restore", "--no-owner", "--exit-on-error",
-			"--clean", "--if-exists", "--single-transaction", "--dbname="+pgDatabase(s.dsn), from)
-		cmd.Env = append(os.Environ(), pgEnv(s.dsn)...)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			return fmt.Errorf("pg_restore: %v: %s", err, strings.TrimSpace(string(out)))
+		if err := s.replay(ctx, from); err != nil {
+			return err
 		}
 		return s.dropOthers(ctx, kept)
 	}
 	return ErrUnsupported
+}
+
+/*
+replay turns the dump into SQL with pg_restore and runs it through psql in one
+transaction, rather than letting pg_restore talk to the database itself.
+
+Because the tools are often newer than the server — a host's postgresql-client
+follows the distribution, the database does not — and a newer pg_dump writes
+settings an older server has never heard of (pg_dump 17 begins with SET
+transaction_timeout, which Postgres 16 refuses, and with it the whole
+restore). Those lines only tune the session the restore runs in, so the ones
+the server does not know are left out and everything else runs as dumped.
+*/
+func (s *Store) replay(ctx context.Context, from string) error {
+	script, err := exec.CommandContext(ctx, "pg_restore", "--no-owner", "--clean", "--if-exists",
+		"--file=-", from).Output()
+	if err != nil {
+		return fmt.Errorf("pg_restore: %w", err)
+	}
+	var kept bytes.Buffer
+	for _, line := range bytes.SplitAfter(script, []byte("\n")) {
+		if newerThanServer(line) {
+			continue
+		}
+		kept.Write(line)
+	}
+	cmd := exec.CommandContext(ctx, "psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "--single-transaction",
+		"--dbname="+pgDatabase(s.dsn))
+	cmd.Env = append(os.Environ(), pgEnv(s.dsn)...)
+	cmd.Stdin = &kept
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("restore: %v: %s", err, strings.TrimSpace(string(out)))
+	}
+	return nil
+}
+
+// sessionOnly are settings a newer pg_dump writes for its own session that an
+// older server rejects.
+var sessionOnly = [][]byte{[]byte("SET transaction_timeout")}
+
+func newerThanServer(line []byte) bool {
+	for _, p := range sessionOnly {
+		if bytes.HasPrefix(line, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // tablesIn lists the tables a dump holds, from pg_restore's table of contents.
