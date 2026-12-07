@@ -35,7 +35,25 @@ export function mantineBase(): Plugin {
       }
       // The layered file opens with `@layer mantine {` and closes at EOF, so
       // slicing mid-file leaves the block open. Close it.
-      return `${css.slice(0, cut)}\n}\n`
+      return `${withoutUnusedPalettes(css.slice(0, cut))}\n}\n`
     },
   }
+}
+
+/*
+ * The palettes no control here is drawn in, taken out of the static base.
+ *
+ * The base declares every Mantine palette, ten steps and a dozen variants
+ * each, for both schemes: 24 KB of the first screen's CSS, most of it
+ * colours this portal never names (it uses gray, dark, red and its own
+ * accent; blue is Mantine's default primary, which the theme replaces).
+ * MantineProvider writes the theme's variables at runtime anyway, every
+ * palette included, so a control that did ask for teal would still get it.
+ * What this saves is the second, static copy. React 19.3 grew the first
+ * screen by 28 KB, and this is what pays for it.
+ */
+const UNUSED = /--mantine-color-(?:blue|cyan|grape|green|indigo|lime|orange|pink|teal|violet|yellow)-[\w-]+\s*:[^;}]*;?/g
+
+export function withoutUnusedPalettes(css: string): string {
+  return css.replace(UNUSED, '')
 }

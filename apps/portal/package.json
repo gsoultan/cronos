@@ -27,28 +27,28 @@
     "walk": "node e2e/walk.mjs"
   },
   "dependencies": {
-    "@mantine/core": "^9.5.1",
-    "@mantine/dates": "^9.5.1",
-    "@mantine/hooks": "^9.5.1",
+    "@mantine/core": "^9.9.0",
+    "@mantine/dates": "^9.9.0",
+    "@mantine/hooks": "^9.9.0",
     "@tanstack/react-form": "^1.33.4",
     "@tanstack/react-query": "^5.101.4",
     "@tanstack/react-router": "^1.170.25",
     "@tanstack/react-virtual": "^3.14.9",
     "dayjs": "^1.11.21",
     "qrcode-generator": "^2.0.4",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "^1.3.14",
     "@types/node": "^26.4.0",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.0.5",
     "oxlint": "^1.78.0",
     "playwright": "^1.62.1",
-    "tailwindcss": "^4.3.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.2.4",
     "vite-plugin-pwa": "^1.3.0"
