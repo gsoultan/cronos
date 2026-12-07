@@ -11,6 +11,9 @@ import {
   profile, removeFactor, rename,
 } from '../lib/api'
 
+// Loaded by the same route loader as this page: see accountPages in router.tsx.
+export { AboutPage } from './AboutPage'
+
 const CARD = 'mb-4 overflow-hidden rounded-lg border border-line bg-surface shadow-card'
 const HEAD = 'flex flex-wrap items-center justify-between gap-4 border-b border-line p-4'
 

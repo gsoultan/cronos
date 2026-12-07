@@ -744,8 +744,23 @@ CREATE TABLE IF NOT EXISTS cronos_instances (
   how        TEXT NOT NULL,
   started_at TEXT NOT NULL,
   seen_at    TEXT NOT NULL,
-  state      TEXT NOT NULL,
-  detail     TEXT NOT NULL DEFAULT ''
+  state      TEXT NOT NULL
+);`,
+	},
+	{
+		ID:   22,
+		Name: "why a server went back",
+		/*
+		   A new release that cannot start goes back to the one before it,
+		   and the server it went back to says why in its heartbeat — that
+		   reason is what stops the rollout and what the console shows. Its
+		   own table rather than a column on cronos_instances, for the reason
+		   migration 4 gives.
+		*/
+		SQL: `
+CREATE TABLE IF NOT EXISTS cronos_instance_details (
+  id     TEXT PRIMARY KEY,
+  detail TEXT NOT NULL
 );`,
 	},
 }
