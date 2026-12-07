@@ -35,7 +35,25 @@ export function mantineBase(): Plugin {
       }
       // The layered file opens with `@layer mantine {` and closes at EOF, so
       // slicing mid-file leaves the block open. Close it.
-      return `${css.slice(0, cut)}\n}\n`
+      return `${withoutUnusedPalettes(css.slice(0, cut))}\n}\n`
     },
   }
+}
+
+/*
+ * The palettes no control here is drawn in, taken out of the static base.
+ *
+ * The base declares every Mantine palette, ten steps and a dozen variants
+ * each, for both schemes: 24 KB of the first screen's CSS, most of it
+ * colours this portal never names. It draws in gray, dark and red, and in
+ * its own accent, which MantineProvider writes at runtime; those stay, because
+ * the provider writes only what differs from Mantine's defaults and a red
+ * button reads red from this static copy. A control asking for teal would
+ * render uncoloured, which scripts/live-switcher-check.mjs would not catch,
+ * so a new colour means taking it out of this list.
+ */
+const UNUSED = /--mantine-color-(?:blue|cyan|grape|green|indigo|lime|orange|pink|teal|violet|yellow)-[\w-]+\s*:[^;}]*;?/g
+
+export function withoutUnusedPalettes(css: string): string {
+  return css.replace(UNUSED, '')
 }
