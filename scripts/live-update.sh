@@ -54,11 +54,11 @@ start() { # [feed]
 }
 stop() { kill "$server"; wait "$server" 2>/dev/null || true; server=; }
 
-start
 printf '%s\n%s\n' "$PW" "$PW" | "$work/cronos-user" -driver "$driver" -dsn "$store" \
 	-email owner@example.com -org acme -project main -role admin -platform >/dev/null || die "user"
 printf '%s\n%s\n' "$PW" "$PW" | "$work/cronos-user" -driver "$driver" -dsn "$store" \
 	-email admin@example.com -org acme -project main -role admin >/dev/null || die "user"
+start
 login() { curl -sf -X POST -H 'content-type: application/json' \
 	-d "{\"email\":\"$1\",\"password\":\"$PW\"}" "$API/v1/auth/login" | json 'd["token"]'; }
 owner=$(login owner@example.com)
@@ -118,5 +118,51 @@ stop; start off
 check=$(curl -sf -X POST -H "Authorization: Bearer $owner" "$API/v1/platform/updates/check")
 echo "$check" | grep -q 'turned off' || die "CRONOS_UPDATE_FEED=off still checked: $check"
 ok "CRONOS_UPDATE_FEED=off checks nothing and says why"
+stop
+
+say "A schema change, backed up first and undone by a restore"
+# The old build is the commit before the updates migration: a schema behind
+# this one, whichever branch this runs on.
+added=$(git log --reverse --format=%H -S cronos_update_state -- internal/adapter/store/sql/migrate.go | head -1)
+tree="$work/old-checkout"
+git worktree add -q --detach "$tree" "$added^" || die "worktree"
+(cd "$tree" && go build -o "$work/cronosd-old" ./cmd/cronosd &&
+	go build -o "$work/cronos-user-old" ./cmd/cronos-user) || die "old build"
+git worktree remove --force "$tree"
+fresh="$work/fresh.db"
+oldstart() {
+	CRONOS_STORE_DRIVER=sqlite CRONOS_STORE_DSN="file:$fresh" \
+		CRONOS_SIGNING_KEY=update-signing-key-0123456789abcdef CRONOS_DEFINITIONS=examples \
+		CRONOS_STATE_DIR="$work/state" CRONOS_ADDR="127.0.0.1:$PORT" "$1" >"$work/server.log" 2>&1 &
+	server=$!
+	for _ in $(seq 50); do curl -sf "$API/v1/health" >/dev/null && return; sleep 0.2; done
+	die "$1 did not start"
+}
+printf '%s\n%s\n' "$PW" "$PW" | "$work/cronos-user-old" -driver sqlite -dsn "file:$fresh" \
+	-email before@example.com -org acme -project main -role admin >/dev/null || die "user"
+oldstart "$work/cronosd-old"
+stop
+oldstart "$work/cronosd"
+grep -q 'schema change: backed up first' "$work/server.log" || die "the new build migrated without a backup"
+taken=$(ls "$work/state/backups"/cronos-backup-*before-schema-* | head -1)
+ok "the new build backed the store up before migrating: $(basename "$taken")"
+stop
+if CRONOS_STORE_DRIVER=sqlite CRONOS_STORE_DSN="file:$fresh" CRONOS_SIGNING_KEY=update-signing-key-0123456789abcdef \
+	CRONOS_DEFINITIONS=examples CRONOS_ADDR="127.0.0.1:$PORT" timeout 20 "$work/cronosd-old" >"$work/server.log" 2>&1; then
+	die "the old build opened a database a newer one migrated"
+fi
+grep -q 'migrated by a newer cronos' "$work/server.log" || die "the old build failed for another reason"
+ok "the old build refuses the migrated database, as it should"
+said=$(CRONOS_STORE_DRIVER=sqlite CRONOS_STORE_DSN="file:$fresh" CRONOS_STATE_DIR="$work/state" \
+	"$work/cronosd" restore "$taken" 2>&1 || true)
+echo "$said" | grep -q 'Stop every cronos server' || die "restore ran without -confirm: $said"
+CRONOS_STORE_DRIVER=sqlite CRONOS_STORE_DSN="file:$fresh" CRONOS_STATE_DIR="$work/state" \
+	"$work/cronosd" restore -confirm "$taken" >/dev/null || die "restore"
+oldstart "$work/cronosd-old"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' \
+	-d "{\"email\":\"before@example.com\",\"password\":\"$PW\"}" "$API/v1/auth/login")
+[ "$code" = 200 ] || die "after the restore the account from before cannot sign in ($code)"
+ok "cronosd restore -confirm puts it back: the old build starts and the account signs in"
+stop
 
 say "All checks passed."

@@ -35,6 +35,13 @@ routes are unchanged.
 **Portal on React 19.3, Mantine 9.9, Tailwind CSS 4.3.5 and TypeScript 7.0.2.**
 No configuration changes.
 
+**A backup before every schema change, and `cronosd backup` / `cronosd
+restore`.** A build about to migrate the store copies it first into
+`/var/lib/cronos/backups` (`CRONOS_BACKUP_DIR`), kept 30 days. Postgres stores
+need `pg_dump` on the server — install `postgresql-client`; without it the
+server warns and starts unbacked. `cronosd restore -confirm FILE`, with every
+server stopped, puts a backup back.
+
 **Platform › Updates: check for a newer cronos.** Platform administrators see
 which release the server runs and whether a newer one is out, checked once a
 day and on demand. A release is offered only after its signature is proven

@@ -7,6 +7,7 @@ package config
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -21,13 +22,22 @@ key; empty trusts the release workflow's keyless signature and nothing else.
 type Update struct {
 	Feed string
 	Key  []byte
+	// State is where this server keeps what it writes for itself: staged
+	// releases and backups. CRONOS_STATE_DIR, else the directory the
+	// configuration file lives in — /var/lib/cronos for a package install,
+	// which is the unit's StateDirectory and the one place it may write.
+	State string
+	// Backups is where a backup goes: CRONOS_BACKUP_DIR, else State/backups.
+	Backups string
 }
 
 // Off says the deployment never checks.
 func (u Update) Off() bool { return strings.EqualFold(u.Feed, "off") }
 
 func updateFrom() Update {
-	u := Update{Feed: strings.TrimSpace(os.Getenv("CRONOS_UPDATE_FEED"))}
+	u := Update{Feed: strings.TrimSpace(os.Getenv("CRONOS_UPDATE_FEED")),
+		State: env("CRONOS_STATE_DIR", filepath.Dir(Path()))}
+	u.Backups = env("CRONOS_BACKUP_DIR", filepath.Join(u.State, "backups"))
 	key := os.Getenv("CRONOS_UPDATE_KEY")
 	switch {
 	case key == "":
