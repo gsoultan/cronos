@@ -20,6 +20,7 @@ Like cronosd, it must not reach github.com/gsoultan/cronos/ee.
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -27,10 +28,17 @@ import (
 
 	"github.com/gsoultan/cronos/internal/platform/boot"
 	"github.com/gsoultan/cronos/internal/platform/build"
+	"github.com/gsoultan/cronos/internal/platform/selfupdate"
 	"github.com/gsoultan/cronos/internal/platform/workerd"
 )
 
 func main() {
+	// The release this worker installed from its platform takes over here.
+	// Not for `serve`: an organization's process is started by the worker
+	// with the binary the worker already is.
+	if len(os.Args) == 1 {
+		selfupdate.Launch(workerd.Layout(workerDir()), workerd.Binary, build.Version())
+	}
 	wanted := flag.Bool("version", false, "print the build and exit")
 	flag.Parse()
 	if *wanted {
@@ -49,8 +57,22 @@ func main() {
 	if err == nil {
 		err = workerd.Run(cfg, log)
 	}
+	if errors.Is(err, workerd.ErrRestart) {
+		err = selfupdate.Relaunch()
+	} else if err != nil && selfupdate.OnProbation() {
+		log.Error("the new release did not start; going back to the previous one", "err", err)
+		selfupdate.Return(workerd.Layout(workerDir()), build.Version(), err.Error())
+	}
 	if err != nil {
 		log.Error("cronos-worker stopped", "err", err)
 		os.Exit(1)
 	}
+}
+
+// workerDir is CRONOS_WORKER_DIR, read before the configuration is.
+func workerDir() string {
+	if d := os.Getenv("CRONOS_WORKER_DIR"); d != "" {
+		return d
+	}
+	return "/var/lib/cronos-worker"
 }

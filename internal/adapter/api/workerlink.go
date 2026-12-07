@@ -7,6 +7,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -16,6 +17,8 @@ import (
 	"time"
 
 	"github.com/gsoultan/cronos/internal/app/fleet"
+	"github.com/gsoultan/cronos/internal/app/update"
+	"github.com/gsoultan/cronos/internal/core/release"
 	"github.com/gsoultan/cronos/internal/core/worker"
 )
 
@@ -36,6 +39,7 @@ is asked is still one somebody can lean on.
 
 // WorkerLink serves /v1/worker.
 type WorkerLink struct {
+	rel   WorkerReleases
 	fleet Fleet
 	snaps Snapshotter
 	jobs  Relayer
@@ -51,6 +55,15 @@ func (h *WorkerLink) WithSnapshots(s Snapshotter) *WorkerLink { h.snaps = s; ret
 // WithJobs lets workers run queries for sources only they reach.
 func (h *WorkerLink) WithJobs(j Relayer) *WorkerLink { h.jobs = j; return h }
 
+// WorkerReleases is the release workers follow, and its files.
+type WorkerReleases interface {
+	ForWorkers(ctx context.Context) (release.Release, bool)
+	WorkerFile(ctx context.Context, name string) ([]byte, error)
+}
+
+// WithReleases lets workers update themselves to the platform's release.
+func (h *WorkerLink) WithReleases(r WorkerReleases) *WorkerLink { h.rel = r; return h }
+
 // ServeHTTP dispatches by path.
 func (h *WorkerLink) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
@@ -58,6 +71,8 @@ func (h *WorkerLink) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.enroll(w, r)
 	case r.URL.Path == "/v1/worker/hello" && r.Method == http.MethodPost:
 		h.hello(w, r)
+	case strings.HasPrefix(r.URL.Path, "/v1/worker/release/") && r.Method == http.MethodGet && h.rel != nil:
+		h.releaseFile(w, r)
 	case r.URL.Path == "/v1/worker/snapshot" && r.Method == http.MethodGet && h.snaps != nil:
 		h.snapshot(w, r)
 	case r.URL.Path == "/v1/worker/jobs" && r.Method == http.MethodGet && h.jobs != nil:
@@ -99,7 +114,34 @@ func (h *WorkerLink) hello(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	send(w, http.StatusOK, map[string]any{"worker": wk})
+	out := map[string]any{"worker": wk}
+	// Which release to run, when the platform has settled on one. A worker
+	// on it already does nothing; an older one fetches it below.
+	if h.rel != nil {
+		if rel, ok := h.rel.ForWorkers(r.Context()); ok {
+			out["release"] = rel.Version.String()
+		}
+	}
+	send(w, http.StatusOK, out)
+}
+
+// releaseFile hands a worker one file of the release it is told to run.
+func (h *WorkerLink) releaseFile(w http.ResponseWriter, r *http.Request) {
+	if _, ok := h.Worker(w, r); !ok {
+		return
+	}
+	b, err := h.rel.WorkerFile(r.Context(), strings.TrimPrefix(r.URL.Path, "/v1/worker/release/"))
+	if errors.Is(err, update.ErrNoFile) {
+		fail(w, http.StatusNotFound, "The release has no such file.")
+		return
+	}
+	if err != nil {
+		h.log.Error("could not fetch a release file for a worker", "err", err)
+		fail(w, http.StatusBadGateway, "Could not fetch the release.")
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	_, _ = w.Write(b)
 }
 
 /*

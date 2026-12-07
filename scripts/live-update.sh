@@ -25,7 +25,7 @@ work=$(mktemp -d)
 cleanup() {
 	[ -n "${server:-}" ] && { kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; }
 	[ -n "${mirror:-}" ] && { kill "$mirror" 2>/dev/null || true; }
-	for pid in ${first:-} ${second:-}; do kill "$pid" 2>/dev/null || true; done
+	for pid in ${first:-} ${second:-} ${wpid:-}; do kill "$pid" 2>/dev/null || true; done
 	rm -rf "$work" || true
 	return 0
 }
@@ -172,8 +172,9 @@ say "Install an update across two servers, and go back from one that cannot star
 # own key (CRONOS_UPDATE_KEY): 2.0.90 runs, 2.0.91 is the update, 2.0.92
 # fails where a migration would, before changing anything.
 ldf=github.com/gsoultan/cronos/internal/platform
-for v in 2.0.90 2.0.91; do
+for v in 2.0.90 2.0.91 2.0.93; do
 	go build -ldflags "-X $ldf/build.version=$v" -o "$work/rel/$v/cronosd" ./cmd/cronosd || die "build $v"
+	go build -ldflags "-X $ldf/build.version=$v" -o "$work/rel/$v/cronos-worker" ./cmd/cronos-worker || die "build $v"
 done
 go build -ldflags "-X $ldf/build.version=2.0.92 -X '$ldf/boot.brokenOnPurpose=migration 99 failed: built broken on purpose'" \
 	-o "$work/rel/2.0.92/cronosd" ./cmd/cronosd || die "build 2.0.92"
@@ -184,7 +185,7 @@ publish() { # version...: the mirror lists these releases, newest last
 	for v in "$@"; do
 		local d="$work/mirror/v$v" a="cronos_${v}_linux_amd64.tar.gz"
 		mkdir -p "$d"
-		tar -czf "$d/$a" -C "$work/rel/$v" cronosd
+		tar -czf "$d/$a" -C "$work/rel/$v" $(ls "$work/rel/$v")
 		(cd "$d" && sha256sum "$a" >SHA256SUMS)
 		printf '{"base64Signature":"%s"}' \
 			"$(openssl dgst -sha256 -sign "$work/mirror.key" "$d/SHA256SUMS" | base64 -w0)" >"$d/SHA256SUMS.cosign.bundle"
@@ -292,5 +293,46 @@ exe=$(readlink "/proc/$first/exe")
 for pid in $first $second; do kill "$pid"; wait "$pid" 2>/dev/null || true; done
 first= second=
 ok "restarted, it stays on 2.0.91 and does not try 2.0.92 again by itself"
+
+say "Automatic updates in the window, and a worker that follows the platform"
+publish 2.0.91 2.0.92 2.0.93
+first=$(pair a "$APORT")
+second=$(pair b "$BPORT")
+for p in $APORT $BPORT; do
+	for _ in $(seq 50); do curl -sf "http://127.0.0.1:$p/v1/health" >/dev/null && break; sleep 0.2; done
+done
+added=$(curl -sf -X POST -H "Authorization: Bearer $tok" "$A/v1/platform/workers" \
+	-d '{"name":"follower","serves":[{"org":"acme","project":"main"}]}') || die "add worker"
+CRONOS_PLATFORM="$A" CRONOS_ENROLL="$(echo "$added" | json 'd["enrollToken"]')" CRONOS_WORKER_DIR="$work/worker" \
+	CRONOS_UPDATE_KEY="$work/mirror.pub" CRONOS_ADDR="127.0.0.1:$((PORT + 4))" CRONOS_SYNC_EVERY=2s \
+	"$work/rel/2.0.90/cronos-worker" >"$work/worker.log" 2>&1 &
+wpid=$!
+worker_on() { # version
+	for _ in $(seq 90); do
+		[ "$(curl -s -H "Authorization: Bearer $tok" "$A/v1/platform/workers" |
+			json '[w.get("version","") for w in d["workers"] if w["name"] == "follower"][0]' 2>/dev/null)" = "$1" ] && return
+		sleep 1
+	done
+	tail -20 "$work/worker.log" >&2
+	die "the worker did not reach $1"
+}
+worker_on 2.0.91
+[ "$(readlink "/proc/$wpid/exe")" = "$work/worker/releases/v2.0.91/cronos-worker" ] ||
+	die "the worker runs $(readlink "/proc/$wpid/exe")"
+ok "a 2.0.90 worker moved itself to the platform's 2.0.91, fetched through the platform, same PID"
+
+curl -sf -X POST -H "Authorization: Bearer $tok" "$A/v1/platform/updates/check" >/dev/null || die "check"
+curl -sf -X PUT -H "Authorization: Bearer $tok" "$A/v1/platform/updates/policy" \
+	-d "{\"mode\":\"patches\",\"from\":$((10#$(date -u +%H))),\"hours\":2,\"zone\":\"UTC\"}" >/dev/null || die "policy"
+st=$(wait_rollout finished)
+[ "$(echo "$st" | json 'd["rollout"]["target"] + " " + d["rollout"]["by"]')" = "v2.0.93 automatic" ] ||
+	die "not the automatic update to 2.0.93: $(echo "$st" | json 'd["rollout"]')"
+[ "$(echo "$st" | json 'sorted(i["version"] for i in d["servers"])')" = "['2.0.93', '2.0.93']" ] ||
+	die "not every server is on 2.0.93: $(echo "$st" | json 'd["servers"]')"
+ok "inside the window, \"bug fixes only\" installed 2.0.93 by itself"
+worker_on 2.0.93
+ok "and the worker followed the platform to 2.0.93"
+for pid in $first $second $wpid; do kill "$pid"; wait "$pid" 2>/dev/null || true; done
+first= second= wpid=
 
 say "All checks passed."

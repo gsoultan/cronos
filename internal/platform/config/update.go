@@ -46,19 +46,24 @@ func updateFrom() Update {
 	u := Update{Feed: strings.TrimSpace(os.Getenv("CRONOS_UPDATE_FEED")), State: StateDir()}
 	u.Backups = env("CRONOS_BACKUP_DIR", filepath.Join(u.State, "backups"))
 	u.Probation, _ = time.ParseDuration(os.Getenv("CRONOS_UPDATE_PROBATION"))
+	u.Key = UpdateKey()
+	return u
+}
+
+// UpdateKey is CRONOS_UPDATE_KEY: the PEM itself, or read from the path it
+// names. Read at load so a typo stops the process at startup, like every other
+// configuration mistake, rather than at the first check. Shared with the
+// worker, which proves the releases it installs the same way.
+func UpdateKey() []byte {
 	key := os.Getenv("CRONOS_UPDATE_KEY")
 	switch {
 	case key == "":
+		return nil
 	case strings.Contains(key, "-----BEGIN"):
-		u.Key = []byte(key)
-	default:
-		// A path. Read at load so a typo stops the server at startup, like
-		// every other configuration mistake, rather than at the first check.
-		if b, err := os.ReadFile(key); err == nil {
-			u.Key = b
-		} else {
-			u.Key = []byte("unreadable: " + key)
-		}
+		return []byte(key)
 	}
-	return u
+	if b, err := os.ReadFile(key); err == nil {
+		return b
+	}
+	return []byte("unreadable: " + key)
 }
