@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/gsoultan/cronos/internal/core/release"
@@ -22,12 +23,22 @@ const proofLimit = 1 << 20
 
 // Service is the update use case.
 type Service struct {
-	feed    Feed
-	verify  Verifier
-	store   Store
-	running string
-	log     *slog.Logger
-	now     func() time.Time
+	rollouts Rollouts
+	apply    Applier
+	backups  Backups
+	feed     Feed
+	verify   Verifier
+	store    Store
+	running  string
+	log      *slog.Logger
+	now      func() time.Time
+	// lastAuto is when automatic last looked, so it looks once a minute
+	// rather than on every heartbeat.
+	lastAuto time.Time
+	// The release workers are given, and when it was looked up.
+	mu        sync.Mutex
+	workers   release.Release
+	workersAt time.Time
 }
 
 // New wires the service. running is the build's version, as build.Version
@@ -141,7 +152,26 @@ func (s *Service) Status(ctx context.Context) (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	return Status{Running: s.running, Check: c, Policy: p, History: h}, nil
+	out := Status{Running: s.running, Check: c, Policy: p, History: h, CanInstall: s.rollouts != nil}
+	if s.rollouts == nil {
+		return out, nil
+	}
+	if r, _, ok, err := s.rollouts.Rollout(ctx); err != nil {
+		return Status{}, err
+	} else if ok {
+		out.Rollout = &r
+	}
+	all, err := s.rollouts.Instances(ctx)
+	if err != nil {
+		return Status{}, err
+	}
+	now := s.now()
+	for _, i := range all {
+		if i.Alive(now) {
+			out.Servers = append(out.Servers, i)
+		}
+	}
+	return out, nil
 }
 
 /*

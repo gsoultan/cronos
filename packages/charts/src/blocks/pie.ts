@@ -38,7 +38,7 @@ export function pieBlock(b: ChartBlock, donut: boolean): HTMLElement {
   series.forEach((s, i) => {
     const sweep = (s.value / total) * Math.PI * 2
     const mid = from + sweep / 2
-    const share = `${Math.round((s.value / total) * 1000) / 10}%`
+    const share = shareOf(s.value, total)
     const slice = svg('path', {
       class: 'slice', part: 'slice',
       d: arc(SIZE / 2, SIZE / 2, inner, R, from + pad / 2, from + Math.max(sweep - pad / 2, pad / 2 + 1e-4)),
@@ -80,4 +80,13 @@ export function pieBlock(b: ChartBlock, donut: boolean): HTMLElement {
       `${left} ${left === 1 ? 'value' : 'values'} of nothing or less left out: a share cannot be less than none.`))
   }
   return panel
+}
+
+/**
+ * A slice's share, to one decimal on every slice, so the column of shares in
+ * the legend lines up. Rounded to the tenth instead, a slice of exactly a
+ * tenth read "10%" under "38.9%", a digit short in a column of figures.
+ */
+export function shareOf(part: number, whole: number): string {
+  return `${((part / whole) * 100).toFixed(1)}%`
 }

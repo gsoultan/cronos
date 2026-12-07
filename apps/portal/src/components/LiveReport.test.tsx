@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { bands, marksOf, rowsOf } from './LiveReport'
+import { bands, longestFigure, marksOf, placeOf, rowsOf } from './LiveReport'
+import { size } from './StatTile'
+import { sectionsOf, tilesAcross } from './ReportLayout'
+import { placeOfTile } from '../lib/blocks'
+import type { Tile } from '../lib/types'
 import { monthLabel } from '../lib/format'
 
 /*
@@ -133,4 +137,61 @@ test('a table\'s bars and sparklines reach the columns that carry them', () => {
     c1: { bars: [1, -0.5], spark: undefined, shades: undefined },
     c2: { bars: undefined, spark: [[0, 1], [1, 0]], shades: undefined },
   })
+})
+
+describe('the canvas and the report lay out one report one way', () => {
+  const stat = (title: string) => ({ kind: 'stat', title, value: '1' }) as never
+  const titles = (items: { title: string }[][]) => items.map((r) => r.map((b) => b.title))
+
+  /* The customers report the builder drew three across: two stats and a bar
+     chart on one twelve-column row, where the report put the chart on a row
+     of its own under the stats. */
+  test('figures share a strip and the chart after them opens a row', () => {
+    const report = sectionsOf([stat('Billed'), stat('Customers'), chart('By customer'), table('Customers')], placeOf)
+    expect(report.map((s) => s.stats)).toEqual([true, false, false])
+    expect(titles(report.map((s) => s.items))).toEqual([['Billed', 'Customers'], ['By customer'], ['Customers']])
+
+    const tiles: Tile[] = [
+      { id: '1', kind: 'stat', title: 'Billed' }, { id: '2', kind: 'stat', title: 'Customers' },
+      { id: '3', kind: 'bar', title: 'By customer' }, { id: '4', kind: 'table', title: 'Customers' },
+    ]
+    const canvas = sectionsOf(tiles, placeOfTile)
+    expect(canvas.map((s) => s.stats)).toEqual(report.map((s) => s.stats))
+    expect(titles(canvas.map((s) => s.items))).toEqual(titles(report.map((s) => s.items)))
+  })
+
+  test('a figure placed under a chart stays under it', () => {
+    const out = sectionsOf([stat('a'), chart('c'), stat('b')], placeOf)
+    expect(titles(out.map((s) => s.items))).toEqual([['a'], ['c'], ['b']])
+  })
+
+  test('small multiples take a row on both, and only where the draft writes them', () => {
+    const faceted: Tile = { id: 'f', kind: 'line', title: 'f', series: 'region', facet: true }
+    expect(placeOfTile(faceted)).toBe('alone')
+    expect(placeOf({ ...(chart('f') as object), facets: [] } as never)).toBe('alone')
+    // Stacked, the file drops the split: the block shares its row.
+    expect(placeOfTile({ ...faceted, stacked: true })).toBe('shared')
+    expect(placeOfTile({ ...faceted, kind: 'bar' })).toBe('shared')
+  })
+})
+
+describe('a strip of figures runs the width of the report', () => {
+  /* Two tiles above a full-width chart were capped at 320px and filled half
+     their line, the other half empty. */
+  test('two share the line, half each', () => expect(tilesAcross(2, 1236)).toBe(2))
+  test('four across at most', () => expect(tilesAcross(6, 1536)).toBe(3))
+  test('lines come out even, not four and a lone one', () => expect(tilesAcross(5, 1536)).toBe(3))
+  test('as many as fit, and one on a phone', () => {
+    // Three fit, and four are drawn two and two rather than three and one.
+    expect(tilesAcross(4, 700)).toBe(2)
+    expect(tilesAcross(2, 358)).toBe(1)
+  })
+})
+
+/* "154,652" was drawn at 48px as the report's first figure and "3" beside it
+   at 30: every figure is sized by the longest now, so they are one size. */
+test('every figure in a report is sized by the longest of them', () => {
+  expect(longestFigure(['154,652', undefined, '3'])).toBe('154,652')
+  expect(size(longestFigure(['154,652', '3'])!, true)).toBe(size('154,652', true))
+  expect(longestFigure([undefined])).toBeUndefined()
 })

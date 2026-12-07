@@ -21,10 +21,10 @@ ok('the empty canvas offers starting templates',
   await p.locator('[data-testid=template-dashboard]').isVisible())
 await p.click('[data-testid=template-dashboard]')
 ok('the Dashboard template lays out blocks',
-  await until(() => p.locator('[data-testid=layout-canvas] > div').count(), 6))
+  await until(() => p.locator('[data-testid=canvas-block]').count(), 6))
 
 // A block may read a different dataset — what replaces a Dashboard kind.
-await p.click('[data-testid=layout-canvas] > div >> nth=4')
+await p.click('[data-testid=canvas-block] >> nth=4')
 await p.waitForTimeout(250)
 await p.click('[data-testid=inspector] input[value*="report default"]')
 await p.locator('[role="option"]:visible', { hasText: 'Shipments' }).first().click()
@@ -52,7 +52,9 @@ ok('a selected block says what it shows',
 for (const b2 of ['Add Bar chart', 'Add Table']) {
   await p.click(`button[aria-label="${b2}"]`); await p.waitForTimeout(200)
 }
-const canvas = await p.locator('[data-testid=layout-canvas]').boundingBox()
+// The room the canvas has: the frame the report is drawn to fit, not the
+// report inside it, which is scaled to that room.
+const canvas = await p.locator('[data-testid=report-frame]').boundingBox()
 ok(`canvas is large (${Math.round(canvas.width)}×${Math.round(canvas.height)})`,
   canvas.width >= 950 && canvas.height >= 600)
 
@@ -62,22 +64,21 @@ ok('canvas renders a real chart (svg present)',
 ok('canvas renders a real table header',
   await p.locator('[data-testid=layout-canvas] >> text=CUSTOMER').count() > 0)
 
-// Width control changes the rendered width.
-await p.click('[data-testid=layout-canvas] > div >> nth=1')
-const widthOf = async () =>
-  Math.round((await p.locator('[data-testid=layout-canvas] > div').nth(1).boundingBox()).width)
-const w1 = await widthOf()
-await p.click('[data-testid=inspector-look]')
-await p.click('[role=radio][title="Full"]')
-await until(async () => (await widthOf()) !== w1, true)
-const w2 = await widthOf()
-ok(`width control resizes the block (${Math.round(w1)} → ${Math.round(w2)})`, w2 > w1 * 1.5)
+// WYSIWYG: the canvas is laid out by the report's own rule, so the number
+// and the bar chart do not share a twelve-column row the report never draws.
+// The figure sits in a strip, the chart in a row, the table in one of its own.
+ok('the canvas groups blocks as the report does (strip, row, row)',
+  await p.locator('[data-testid=layout-canvas] [data-testid=report-stats]').count() === 1 &&
+  await p.locator('[data-testid=layout-canvas] [data-testid=report-row]').count() === 2)
+ok('no width control the report would ignore',
+  await p.locator('[role=radio][title="Full"]').count() === 0)
+await p.click('[data-testid=canvas-block] >> nth=1')
 
 // Delete removes the selection.
-const n1 = await p.locator('[data-testid=layout-canvas] > div').count()
+const n1 = await p.locator('[data-testid=canvas-block]').count()
 await p.keyboard.press('Delete')
 ok('Delete removes the selected block',
-  await until(() => p.locator('[data-testid=layout-canvas] > div').count(), n1 - 1))
+  await until(() => p.locator('[data-testid=canvas-block]').count(), n1 - 1))
 ok('deselecting returns the inspector to report settings',
   await p.locator('[data-testid=inspector] h2:has-text("Report")').isVisible())
 
@@ -95,16 +96,16 @@ ok(`the palette offers every chart (${kinds.length})`, kinds.length >= 24)
 
 for (const label of ['Pie chart', 'Funnel', 'Map', 'Treemap', 'Heatmap', 'Gauge', 'Bubble',
   'Column chart', 'Radar', 'Bullet', 'Histogram', 'Box plot', 'Sankey', 'Sunburst', 'Calendar']) {
-  const before = await p.locator('[data-testid=layout-canvas] > div').count()
+  const before = await p.locator('[data-testid=canvas-block]').count()
   await p.click(`[data-testid=block-palette] button[aria-label="Add ${label}"]`)
-  await until(() => p.locator('[data-testid=layout-canvas] > div').count(), before + 1)
+  await until(() => p.locator('[data-testid=canvas-block]').count(), before + 1)
 
-  const cell = p.locator('[data-testid=layout-canvas] > div').nth(before)
+  const cell = p.locator('[data-testid=canvas-block]').nth(before)
   const box = await cell.boundingBox()
   ok(`${label} draws something on the canvas`,
     box !== null && box.height > 40 && (await cell.innerText()).trim().length > 0)
   await p.keyboard.press('Delete')
-  await until(() => p.locator('[data-testid=layout-canvas] > div').count(), before)
+  await until(() => p.locator('[data-testid=canvas-block]').count(), before)
 }
 
 /*
@@ -120,16 +121,16 @@ for (const label of ['Pie chart', 'Funnel', 'Map', 'Treemap', 'Heatmap', 'Gauge'
 // component, standing up.
 for (const label of ['Bars + line', 'Waterfall', 'Area chart', 'Gauge', 'Bar chart', 'Radar', 'Bullet',
   'Histogram', 'Box plot', 'Sankey', 'Sunburst', 'Calendar']) {
-  const before = await p.locator('[data-testid=layout-canvas] > div').count()
+  const before = await p.locator('[data-testid=canvas-block]').count()
   await p.click(`[data-testid=block-palette] button[aria-label="Add ${label}"]`)
-  await until(() => p.locator('[data-testid=layout-canvas] > div').count(), before + 1)
+  await until(() => p.locator('[data-testid=canvas-block]').count(), before + 1)
 
-  const cell = p.locator('[data-testid=layout-canvas] > div').nth(before)
+  const cell = p.locator('[data-testid=canvas-block]').nth(before)
   const text = await cell.innerText()
   ok(`${label} draws its own shape, not the nearest component's`,
     text.includes('Sketch') && (await cell.locator('svg').count()) > 0)
   await p.keyboard.press('Delete')
-  await until(() => p.locator('[data-testid=layout-canvas] > div').count(), before)
+  await until(() => p.locator('[data-testid=canvas-block]').count(), before)
 }
 
 /* -- The report's filters -------------------------------------------------- */
@@ -139,7 +140,7 @@ for (const label of ['Bars + line', 'Waterfall', 'Area chart', 'Gauge', 'Bar cha
  * filters in YAML and then never changed from the builder, and the form could
  * not create one at all.
  */
-await p.click('[data-testid=layout-canvas]', { position: { x: 5, y: 5 } })
+await p.click('[data-testid=report-frame]', { position: { x: 5, y: 5 } })
 ok('the inspector offers the report filters',
   await p.locator('[data-testid=report-filters]').isVisible())
 

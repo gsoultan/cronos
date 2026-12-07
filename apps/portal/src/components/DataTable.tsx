@@ -30,8 +30,14 @@ export interface ColumnMarks {
 const ROW_H = 40
 /* Narrower than this and a column label wraps, which costs more height than
    the horizontal scroll it saves. Shared with the template below so the one
-   scroller's minimum and the tracks it is scrolling cannot disagree. */
-const MIN_COL = 140
+   scroller's minimum and the tracks it is scrolling cannot disagree.
+
+   104, not 140: at 140 a three-column table needed 420px, and a phone's panel
+   has 326, so the measure — the column the table is there for — started
+   off-screen behind a scroll. A measure still takes 140 where there is room
+   for it, which is everywhere but a phone. */
+const MIN_COL = 104
+const MEASURE_COL = 140
 
 /**
  * A report can return a million rows; the DOM cannot. Only the visible window
@@ -49,7 +55,7 @@ export function DataTable({ fields, rows, totalLabel, height = 460, marks }: Pro
 
   const cols = fields.filter((f) => !f.hidden)
   const template = cols
-    .map((f) => (f.role === 'measure' ? `${MIN_COL}px` : `minmax(${MIN_COL}px, 1fr)`))
+    .map((f) => (f.role === 'measure' ? `minmax(${MIN_COL}px, ${MEASURE_COL}px)` : `minmax(${MIN_COL}px, 1fr)`))
     .join(' ')
 
   const viewport = windowHeight(rows.length, height)

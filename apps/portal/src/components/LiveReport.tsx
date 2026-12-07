@@ -3,6 +3,7 @@ import { ServerChart } from './ServerChart'
 import { DataTable, type ColumnMarks } from './DataTable'
 import { Panel } from './Panel'
 import { EmptyState } from './EmptyState'
+import { ReportLayout, sectionsOf, type Place } from './ReportLayout'
 import type { ReportBlock, ReportView } from '../lib/api'
 import type { Bar, DrawOptions, MapViewer, TableBlock } from '@cronos/charts'
 import type { Field } from '../lib/types'
@@ -42,104 +43,77 @@ export function LiveReport({ view, applied = [], mapView, filter, rows }: {
   */
   applied?: string[]
 }) {
-  const stats = view.blocks.filter((b) => b.kind === 'stat')
-  const rest = view.blocks.filter((b) => b.kind !== 'stat')
-
+  const fit = longestFigure(view.blocks.map((b) => (b.kind === 'stat' ? b.value : undefined)))
   return (
-    <div className="grid gap-4" data-testid="live-report">
-      {/* auto-fit against the column this report is drawn in, not against the
-          window. `sm:` and `xl:` are viewport widths, and the width that
-          decides how many tiles fit is this column's — which changes when the
-          navigation collapses, and is a customer's page in the embed. At 1192px
-          those two spellings differed by two tiles a row.
-
-          The track stops growing at 320px rather than taking 1fr. A row of
-          these is read by scanning across it, and a report with two stats was
-          giving each of them half of a 1560px column — a 48px figure alone in
-          a box wide enough for a paragraph, which reads as something missing
-          rather than as a headline. Capped, two stats and six stats are the
-          same tile, and the tile is the width StatTile sizes its hero figure
-          against.
-
-          320 and not 380 because auto-fit counts repetitions against the
-          track's maximum, not its minimum: at 380 a 728px column fitted one
-          track and stacked two tiles that had room to sit side by side.
-
-          `min(…, 100%)` on both ends of the track, and min-w-0 on the row. A
-          fixed 380px maximum is wider than a phone, and a track maximum does
-          not shrink to fit: at 390px it laid a 380px tile in a 358px column
-          and pushed the whole document 50px wide, which scrolls the page
-          sideways on every screen this is supposed to fit. min-w-0 is the
-          other half — these rows are grid items themselves, and an item's
-          automatic minimum size is its content's, so the 380 and the 400 below
-          would otherwise set a floor for the column above them. */}
-      {stats.length > 0 && (
-        <div className="grid min-w-0 gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),min(320px,100%)))]">
-          {stats.map((b, i) => (
-            <div key={b.title + i}>
-              <StatTile label={b.title} value={b.value ?? '—'} hero={i === 0}
-                goal={b.kind === 'stat' ? b.goal : undefined}
-                trend={b.kind === 'stat' && (b.trend?.length ?? 0) > 1 ? b.trend?.map((t) => t.value) : undefined} />
-              <Unaffected block={b} view={view} applied={applied} />
-            </div>
-          ))}
-        </div>
-      )}
-      {rowsOf(rest).map((row, i) => (
-        <div key={i}
-          className="grid min-w-0 items-stretch gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))]">
-          {row.map((b, j) => (
-            <Block key={b.title + j} block={b} view={view} applied={applied} mapView={mapView}
-              filter={filter} rows={rows} />
-          ))}
-        </div>
-      ))}
-    </div>
+    <ReportLayout testId="live-report" items={view.blocks} place={placeOf}
+      keyOf={(b, i) => b.title + i}
+      render={(b) => (
+        <ReportBlockView block={b} fit={fit} view={view} applied={applied}
+          mapView={mapView} filter={filter} rows={rows} />
+      )} />
   )
 }
 
 /**
- * The blocks, grouped into the rows they can share.
+ * The longest of a report's figures, which sizes all of them.
  *
- * Every block used to get a row of its own, so a chart with three bars was
- * drawn at the same width as a table with three columns and the page was a
- * column of cards with nothing to compare across. Two charts side by side is
- * the reading this format is for.
- *
- * A table takes its own row rather than half of one. Its columns have minimum
- * widths that do not shrink — that is what stops a measure column collapsing
- * to nothing — so half a row is where it starts scrolling sideways instead.
- *
- * Grouped rather than left to grid auto-placement with a span, because
- * auto-placement would leave a hole beside every table and the only way to
- * backfill it is `grid-auto-flow: dense`, which moves a later block above an
- * earlier one. The author chose this order; a layout is not entitled to
- * rewrite it to save a gap.
+ * The first figure used to be the hero, at 48px, and every other at 30: a
+ * headline by position, which beside the next tile read as two type sizes for
+ * one kind of thing. Every figure is a headline now, at the size the longest
+ * of them fits.
  */
+export function longestFigure(values: (string | undefined)[]): string | undefined {
+  return values.reduce<string | undefined>(
+    (most, v) => (v !== undefined && v.length > (most?.length ?? -1) ? v : most), undefined)
+}
+
+/** Where a block from the server sits in the report. See sectionsOf. */
+export function placeOf(b: ReportBlock): Place {
+  if (b.kind === 'stat') return 'stat'
+  if (b.kind === 'table' || (b.kind === 'chart' && b.facets)) return 'alone'
+  return 'shared'
+}
+
+/** The non-stat blocks, grouped into the rows they can share. */
 export function rowsOf(blocks: ReportBlock[]): ReportBlock[][] {
-  const out: ReportBlock[][] = []
-  // The row still taking blocks, or none — a table closes it and opens nothing.
-  let open: ReportBlock[] | null = null
-  for (const b of blocks) {
-    // Small multiples are a row of charts already, and halved they are
-    // stacked one above another — a column of panels, not a row of them.
-    if (b.kind === 'table' || (b.kind === 'chart' && b.facets)) {
-      out.push([b])
-      open = null
-    } else if (open) {
-      open.push(b)
-    } else {
-      open = [b]
-      out.push(open)
-    }
+  return sectionsOf(blocks, placeOf).map((s) => s.items)
+}
+
+/**
+ * One block from the server, as the report draws it.
+ *
+ * Exported for the builder's canvas, which draws each block it holds with
+ * this and nothing of its own: a stat tile drawn twice is two stat tiles, and
+ * the one an author edits against would not be the one a reader is shown.
+ */
+export function ReportBlockView({ block, fit, view, applied = [], mapView, filter, rows }: {
+  block: ReportBlock
+  /** The longest figure in the report, which every figure is sized by. */
+  fit?: string
+  /** For the filters a block does not read; none on the canvas. */
+  view?: ReportView
+  applied?: string[]
+  rows?: DrawOptions['rows']
+  mapView?: MapViewer
+  filter?: DrawOptions['filter']
+}) {
+  if (block.kind === 'stat') {
+    return (
+      <div className="flex flex-col">
+        <StatTile label={block.title} value={block.value ?? '—'} hero fit={fit}
+          goal={block.goal} change={block.delta}
+          trend={(block.trend?.length ?? 0) > 1 ? block.trend : undefined} />
+        {view && <Unaffected block={block} view={view} applied={applied} />}
+      </div>
+    )
   }
-  return out
+  return <Block block={block} view={view} applied={applied} mapView={mapView} filter={filter} rows={rows} />
 }
 
 function Block({ block, view, applied, mapView, filter, rows }: {
   rows?: DrawOptions['rows']
   block: ReportBlock
-  view: ReportView
+  view?: ReportView
   applied: string[]
   mapView?: MapViewer
   filter?: DrawOptions['filter']
@@ -159,7 +133,7 @@ function Block({ block, view, applied, mapView, filter, rows }: {
         <div className="min-h-0 flex-1">
           <ServerChart block={block} mapView={mapView} filter={filter} rows={rows} />
         </div>
-        <Unaffected block={block} view={view} applied={applied} />
+        {view && <Unaffected block={block} view={view} applied={applied} />}
       </div>
     )
   }
@@ -179,7 +153,7 @@ function Block({ block, view, applied, mapView, filter, rows }: {
           <DataTable fields={fieldsOf(block)} rows={rowObjects(block)} height={420}
             marks={marksOf(block)} />
         </Panel>
-        <Unaffected block={block} view={view} applied={applied} />
+        {view && <Unaffected block={block} view={view} applied={applied} />}
       </div>
     )
   }

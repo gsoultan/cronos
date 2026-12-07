@@ -858,7 +858,7 @@ test('a block comes back off the canvas as it went on', () => {
   expect(yaml).toContain('grain: month')
 
   const read = readReport(yaml).input
-  const saved = report({ ...read, blocks: read.blocks.map((b) => blockInput({ ...tileOf(b), id: 't', span: 6 })) })
+  const saved = report({ ...read, blocks: read.blocks.map((b) => blockInput({ ...tileOf(b), id: 't' })) })
   expect(saved).toBe(report(read))
   expect(saved).toContain('grain: month')
 })
