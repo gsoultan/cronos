@@ -1628,6 +1628,18 @@ test('a waffle writes its category and reads it back', () => {
   expect(back.input.blocks[0]).toMatchObject({ kind: 'waffle', groupBy: 'channel' })
 })
 
+test('a lollipop writes its category and reads it back', () => {
+  const input = {
+    name: 'Lines', slug: 'lines', dataset: 'sales',
+    blocks: [{ kind: 'lollipop', title: 'Revenue by product', groupBy: 'product', field: 'revenue', aggregate: 'sum' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: lollipop')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'lollipop', groupBy: 'product' })
+})
+
 test('a tree writes its parent and reads it back', () => {
   const input = {
     name: 'Org', slug: 'org', dataset: 'teams',

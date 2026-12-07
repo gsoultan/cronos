@@ -523,7 +523,7 @@ tr:last-child td { border-bottom: 0 }
   animation-name: cr-pop;
   animation-delay: calc(var(--cr-delay, 0ms) + 0.2s);
 }
-.motion .dumbbell-to { animation-delay: calc(var(--cr-delay, 0ms) + 0.55s) }
+.motion .dumbbell-to, .motion .lolly { animation-delay: calc(var(--cr-delay, 0ms) + 0.55s) }
 .motion .slice { transform-box: view-box; transform-origin: 50% 50%; animation: cr-settle 0.7s var(--cr-ease) var(--cr-delay, 0ms) both }
 .motion .line, .motion .reading, .motion .bump-line, .motion .tree-link {
   stroke-dasharray: 1;

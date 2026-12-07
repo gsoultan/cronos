@@ -23,6 +23,10 @@ const LABEL_PX = 12
  * grouped, each series gets a thinner bar of its own under the bucket.
  * Stacked to a whole, each part is its share of the parts on show, and the
  * total beside the stack is said only while every series is showing.
+ *
+ * A lollipop is the same chart with less ink: each bar a thin stem from
+ * nothing and a dot at its value, for a long ranked list where twenty solid
+ * bars read as a wall. It never stacks.
  */
 export function barBlock(b: ChartBlock): HTMLElement {
   const panel = chartPanel(b.title)
@@ -46,7 +50,8 @@ function draw(width: number, b: ChartBlock, groups: Group[], shown: boolean[], m
   tips: Tips): SVGSVGElement {
   const live = groups.filter((_, i) => shown[i])
   const buckets = groups[0]?.bars ?? []
-  const stacked = !!b.stacked && groups.length > 1
+  const lolly = b.chart === 'lollipop'
+  const stacked = !lolly && !!b.stacked && groups.length > 1
   const size = (i: number): Size => {
     if (!b.percent) return (v) => v.value
     const whole = live.reduce((sum, g) => sum + Math.abs(g.bars[i]?.value ?? 0), 0)
@@ -66,7 +71,9 @@ function draw(width: number, b: ChartBlock, groups: Group[], shown: boolean[], m
   const valueW = Math.ceil(Math.max(0, ...values.map((v) => m(v, LABEL_PX)))) + 8
   const nameW = Math.min(Math.ceil(Math.max(0, ...buckets.map((x) => m(x.label, LABEL_PX)))), width * 0.36)
   const x0 = nameW + 12 + (lo < 0 ? valueW : 0)
-  const span = Math.max(1, width - x0 - valueW)
+  // A lollipop's dot reaches its radius past its value.
+  const head = lolly ? thick / 2 - 2 : 0
+  const span = Math.max(1, width - x0 - valueW - head)
   const x = (v: number) => x0 + ((v - lo) / (hi - lo)) * span
 
   const root = canvas(width, height)
@@ -93,9 +100,20 @@ function draw(width: number, b: ChartBlock, groups: Group[], shown: boolean[], m
       const v = g.bars[i]
       if (!v) return
       const y = top + k * (thick + 3)
-      stands(mark(marks, x(Math.min(0, v.value)), y, Math.abs(x(v.value) - x(0)), thick, v.value, g.slot, tips,
-        live.length > 1 ? `${g.label} · ${bucket.label}` : bucket.label, v), bucket.label, b.groups ? g.label : undefined)
-      value(text, x, v.value, v.formatted, y + thick / 2)
+      const name = live.length > 1 ? `${g.label} · ${bucket.label}` : bucket.label
+      const series = b.groups ? g.label : undefined
+      if (lolly) {
+        const mid = y + thick / 2
+        mark(marks, x(Math.min(0, v.value)), mid - 1, Math.abs(x(v.value) - x(0)), 2, v.value, g.slot, tips, name, v, 0)
+        const dot = svg('circle', { class: 'dot lolly', part: 'dot', cx: n(x(v.value)), cy: n(mid), r: head })
+        dot.style.fill = hue(g.slot)
+        tips.bind(dot, name, v.formatted)
+        marks.append(stands(dot, bucket.label, series))
+      } else {
+        stands(mark(marks, x(Math.min(0, v.value)), y, Math.abs(x(v.value) - x(0)), thick, v.value, g.slot, tips,
+          name, v), bucket.label, series)
+      }
+      value(text, x, v.value, v.formatted, y + thick / 2, head)
     })
   })
   return root
@@ -150,8 +168,8 @@ function mark(into: SVGGElement, x: number, y: number, w: number, h: number, v: 
 }
 
 /** A bar's number, just past its end: right of a gain, left of a loss. */
-function value(into: SVGGElement, x: (v: number) => number, v: number, text: string, mid: number) {
+function value(into: SVGGElement, x: (v: number) => number, v: number, text: string, mid: number, pad = 0) {
   into.append(v < 0
-    ? label(x(v) - 6, mid + 4, text, 'value', 'end')
-    : label(x(v) + 6, mid + 4, text, 'value', 'start'))
+    ? label(x(v) - 6 - pad, mid + 4, text, 'value', 'end')
+    : label(x(v) + 6 + pad, mid + 4, text, 'value', 'start'))
 }

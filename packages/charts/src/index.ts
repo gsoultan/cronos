@@ -82,6 +82,8 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
   }
   switch (b.chart) {
     case 'bar':
+    // A lollipop is a bar chart drawn as stems and dots.
+    case 'lollipop':
       return barBlock(b)
     case 'column':
       return columnBlock(b)

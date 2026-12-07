@@ -741,6 +741,7 @@ The type is a closed set, checked when the report is stored:
 | `waffle` | `x` dimension, `y` | A hundred squares, each category filling its share of them |
 | `tree` | `x` + `series` (its parent) dimensions, `y` | A hierarchy, each box joined to its parent, with its branch's total |
 | `candlestick` | `x` dimension, four `metrics` | Each period's open, high, low and close: a wick and a body |
+| `lollipop` | `x` dimension, `y` measure | A thin stem a category from nothing, and a dot at its value |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -753,7 +754,12 @@ same class of reason as stacking a line: it is already part-to-whole.
 
 A `column` chart is the bar chart stood up: for categories read left to right,
 it has a scale down its left and each column's figure over its top while its
-band has room for it. A `radar` needs three categories or more — with two it
+band has room for it. A `lollipop` is the bar chart drawn with less ink: each
+category a thin stem from nothing and a dot at its value, its figure past the
+dot, largest first unless `sort:` says otherwise — for a ranking twenty rows
+long, where solid bars read as a wall. A
+`series` draws a stem and a dot a series in each category's row; it cannot
+stack. A `radar` needs three categories or more — with two it
 is a line — and is for a profile across a handful of measures of one kind; its
 rings are at the scale's ticks, and it cannot stack.
 
