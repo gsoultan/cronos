@@ -35,6 +35,9 @@ func (s *Service) Run(ctx context.Context, every time.Duration, state func() (st
 		if err := s.rollouts.Heartbeat(ctx, self); err != nil {
 			s.log.Warn("could not record this server's heartbeat", "err", err)
 		}
+		if err := s.automatic(ctx); err != nil {
+			s.log.Warn("automatic update", "err", err)
+		}
 		if err := s.Tick(ctx); err != nil {
 			s.log.Warn("update rollout", "err", err)
 		}

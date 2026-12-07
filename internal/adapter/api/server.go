@@ -549,6 +549,10 @@ func Routes(d Deps) http.Handler {
 			mux.Handle("/v1/worker/enroll", limited(link, NewLimit(signInRate, signInBurst),
 				"Too many attempts. Try again in a minute."))
 			mux.Handle("/v1/worker/hello", link)
+			if rel, ok := d.Updates.(WorkerReleases); ok {
+				link.WithReleases(rel)
+				mux.Handle("/v1/worker/release/{name}", link)
+			}
 		}
 		mux.Handle("/v1/auth/sessions/end", NewSessions(d.Roster, author, d.Signer, d.Log))
 

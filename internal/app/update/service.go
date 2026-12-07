@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/gsoultan/cronos/internal/core/release"
@@ -31,6 +32,13 @@ type Service struct {
 	running  string
 	log      *slog.Logger
 	now      func() time.Time
+	// lastAuto is when automatic last looked, so it looks once a minute
+	// rather than on every heartbeat.
+	lastAuto time.Time
+	// The release workers are given, and when it was looked up.
+	mu        sync.Mutex
+	workers   release.Release
+	workersAt time.Time
 }
 
 // New wires the service. running is the build's version, as build.Version
