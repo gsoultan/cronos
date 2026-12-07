@@ -25,6 +25,8 @@ func TestAWorkerAnswersViewersAndRefusesWhatThePlatformManages(t *testing.T) {
 		{"GET", "/v1/auth/sso/start", true},
 		{"POST", "/v1/auth/project", true},
 		{"GET", "/v1/catalog", true},
+		{"GET", "/v1/about", true},
+		{"POST", "/v1/about", false},
 		{"GET", "/v1/reports/billing", true},
 		{"POST", "/v1/reports/billing/rows", true},
 		{"POST", "/v1/reports/billing/send", true},

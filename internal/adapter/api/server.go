@@ -352,6 +352,9 @@ func Routes(d Deps) http.Handler {
 	})
 	// Readiness: send it work. This one asks.
 	mux.Handle("/v1/ready", NewReady(d.Log, d.Ready...))
+	// Which build this is, for the portal's About page. Behind a session,
+	// unlike the two above: see About.
+	mux.Handle("/v1/about", NewAbout(author))
 
 	if d.Metrics != nil && !d.MetricsElsewhere {
 		mux.Handle("/v1/metrics", d.Metrics)
