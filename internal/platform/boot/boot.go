@@ -333,6 +333,7 @@ func Serve(log *slog.Logger) error {
 		Jobs:         jobsOf(relay),
 		OrgProjects:  orgProjects(records),
 		Affiliations: affiliations(records),
+		OrgRoster:    orgRoster(records),
 		Memberships:  memberships(records),
 		Policies:     policies(records),
 		Secrets:      secretsFor(records, sealer, projects, runtimes),

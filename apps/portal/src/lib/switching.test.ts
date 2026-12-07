@@ -46,8 +46,8 @@ describe('what the menu offers', () => {
   test('the organisation group is for its owners and admins only', () => {
     expect(orgNav('member')).toEqual([])
     expect(orgNav('')).toEqual([])
-    expect(labels(orgNav('admin'))).toEqual(['Projects', 'Performance', 'Settings'])
-    expect(labels(orgNav('owner'))).toEqual(['Projects', 'Performance', 'Settings'])
+    expect(labels(orgNav('admin'))).toEqual(['Projects', 'Performance', 'People', 'Settings'])
+    expect(labels(orgNav('owner'))).toEqual(['Projects', 'Performance', 'People', 'Settings'])
   })
 
   test('an entry stays lit on the pages it owns, and only those', () => {

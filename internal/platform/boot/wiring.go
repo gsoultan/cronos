@@ -684,6 +684,15 @@ func affiliations(records *sqlstore.Store) api.Affiliations {
 	return records
 }
 
+// orgRoster lists an organization's people across its projects. Nil without a
+// records store.
+func orgRoster(records *sqlstore.Store) api.OrgRoster {
+	if records == nil {
+		return nil
+	}
+	return records
+}
+
 // memberships lets an administrator add an existing account to their project.
 // Nil without a records store, where there is no table to put one in.
 func memberships(records *sqlstore.Store) api.Memberships {

@@ -20,6 +20,7 @@ describe('the trail to a page', () => {
     expect(crumbs('/settings')).toEqual(['Project settings'])
     expect(crumbs('/org/settings')).toEqual(['Organization settings'])
     expect(crumbs('/org/projects')).toEqual(['Projects'])
+    expect(crumbs('/org/people')).toEqual(['People'])
     expect(crumbs('/account')).toEqual(['Your account'])
   })
 

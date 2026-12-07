@@ -105,6 +105,17 @@ ok('and the logo is under the organisation\'s settings',
   await owner.locator('h1:has-text("Organization settings")').isVisible())
 await shot(owner, 'live-org-settings')
 
+/* -- The organisation's people --------------------------------------------- */
+await owner.click('[data-testid=nav-organization] a:has-text("People")')
+await owner.locator('[data-testid=org-person]').first().waitFor({ timeout: 10000 })
+const rows = await owner.locator('[data-testid=org-person]').allInnerTexts()
+ok(`the organisation's people are acme's three accounts (${rows.length})`,
+  rows.length === 3 && rows.every((r) => !r.includes('globex.example')))
+ok('the owner first, marked as owner', /owner@acme\.example/.test(rows[0]) && /Owner/.test(rows[0]))
+ok('with the projects each can enter, and as what',
+  rows.some((r) => /dewi@acme\.example/.test(r) && /finance · Editor/.test(r)))
+await shot(owner, 'live-org-people')
+
 await owner.click('[data-testid=account-menu]')
 await owner.locator('[data-testid=account-link]').waitFor({ timeout: 5000 })
 await owner.waitForTimeout(1000)
