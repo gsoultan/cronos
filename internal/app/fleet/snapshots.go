@@ -7,6 +7,7 @@ package fleet
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -29,12 +30,36 @@ var ErrProtocol = errors.New("fleet: unsupported worker protocol")
 type Snapshots struct {
 	from   Exporter
 	sealer vault.Sealer
+	// root is what each organization's worker keys are derived from.
+	root []byte
 }
 
 // NewSnapshots wires the builder. sealer opens stored secrets; nil means the
 // platform stores none, and none are sent.
 func NewSnapshots(from Exporter, sealer vault.Sealer) *Snapshots {
 	return &Snapshots{from: from, sealer: sealer}
+}
+
+/*
+WithKeys derives each organization's worker keys from root: the same keys on
+every worker that serves it, and different for every organization.
+
+Derived rather than stored so there is nothing more to keep or back up, and
+one-way, so a worker holding Mulford's keys learns nothing of root, of
+Impack's, or of the platform's own.
+*/
+func (s *Snapshots) WithKeys(root []byte) *Snapshots { s.root = root; return s }
+
+func (s *Snapshots) keysOf(org string) *worker.OrgKeys {
+	if len(s.root) == 0 {
+		return nil
+	}
+	derive := func(use string) string {
+		mac := hmac.New(sha256.New, s.root)
+		mac.Write([]byte("cronos worker " + use + " key\x00" + org))
+		return hex.EncodeToString(mac.Sum(nil))
+	}
+	return &worker.OrgKeys{Signing: derive("session"), Embed: derive("embed")}
 }
 
 /*
@@ -61,7 +86,7 @@ func (s *Snapshots) For(ctx context.Context, w worker.Worker, org string, protoc
 		ordered(rows)
 	}
 	snap := worker.Snapshot{Protocol: worker.Protocol, Org: org, Projects: projects,
-		Tables: tables, Secrets: s.open(sealed)}
+		Tables: tables, Secrets: s.open(sealed), Keys: s.keysOf(org)}
 	snap.Digest, err = digest(snap)
 	return snap, err
 }

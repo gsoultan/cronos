@@ -35,6 +35,10 @@ type Snapshot struct {
 	// Tables are rows by table name, each table complete for this
 	// organization's served projects: a row missing here is a row deleted.
 	Tables map[string][]Row `json:"tables"`
+	// Keys sign this organization's viewers' sessions and embed tokens on every
+	// worker that serves it, so two workers behind one address accept each
+	// other's sessions. The platform's own keys are never among them.
+	Keys *OrgKeys `json:"keys,omitempty"`
 	// Secrets are the projects' stored secrets, opened. The worker seals them
 	// again under its own key; they cross the wire once, over TLS, and are never
 	// written down in the clear.
@@ -55,3 +59,9 @@ type Secret struct {
 // DefinitionsTable is the table whose change means the organization's process
 // must load its definitions again; every other table is read per request.
 const DefinitionsTable = "cronos_definitions"
+
+// OrgKeys are one organization's keys on its workers.
+type OrgKeys struct {
+	Signing string `json:"signing"`
+	Embed   string `json:"embed"`
+}

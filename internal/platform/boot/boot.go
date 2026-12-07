@@ -329,7 +329,7 @@ func Serve(log *slog.Logger) error {
 		Factors:      factors(records),
 		Platform:     platform(records),
 		Fleet:        fleetOf(records),
-		Snapshots:    snapshotsOf(records, sealer),
+		Snapshots:    snapshotsOf(records, sealer, cfg.SigningKey),
 		Jobs:         jobsOf(relay),
 		OrgProjects:  orgProjects(records),
 		Affiliations: affiliations(records),

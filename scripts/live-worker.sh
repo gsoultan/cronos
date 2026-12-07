@@ -28,11 +28,16 @@ PORT=8811
 WPORT=8812
 API="http://127.0.0.1:$PORT"
 WK="http://127.0.0.1:$WPORT"
+# Impack's second worker, its own alone: in the scenario, the one on the same
+# network as the platform, while the shared one is in AWS behind a tunnel.
+OPORT=8813
+OK="http://127.0.0.1:$OPORT"
 PW="a-long-enough-password"
 
 work=$(mktemp -d)
 cleanup() {
 	[ -n "${worker:-}" ] && { kill "$worker" 2>/dev/null || true; sleep 1; }
+	[ -n "${onprem:-}" ] && { kill "$onprem" 2>/dev/null || true; sleep 1; }
 	[ -n "${server:-}" ] && { kill "$server" 2>/dev/null || true; }
 	rm -rf "$work" || true
 	return 0
@@ -69,8 +74,11 @@ db.commit()
 PY
 done
 
-store="file:$work/platform.db"
-CRONOS_STORE_DRIVER=sqlite CRONOS_STORE_DSN="$store" \
+# The platform's store: SQLite unless PLATFORM_DSN names an empty Postgres
+# database, which is what a platform in production runs on.
+driver=sqlite store="file:$work/platform.db"
+[ -n "${PLATFORM_DSN:-}" ] && driver=postgres store="$PLATFORM_DSN"
+CRONOS_STORE_DRIVER=$driver CRONOS_STORE_DSN="$store" \
 	CRONOS_SIGNING_KEY=platform-signing-key-0123456789abcdef \
 	CRONOS_EMBED_KEY=platform-embed-key-0123456789abcdef01 \
 	CRONOS_SECRETS_KEY=platform-secrets-key-0123456789abcdef \
@@ -80,7 +88,7 @@ CRONOS_STORE_DRIVER=sqlite CRONOS_STORE_DSN="$store" \
 server=$!
 for _ in $(seq 50); do curl -sf "$API/v1/health" >/dev/null && break; sleep 0.2; done
 
-user() { printf '%s\n%s\n' "$PW" "$PW" | "$work/cronos-user" -driver sqlite -dsn "$store" \
+user() { printf '%s\n%s\n' "$PW" "$PW" | "$work/cronos-user" -driver "$driver" -dsn "$store" \
 	-email "$1" -org "$2" -project main -role "$3" ${4:-} >/dev/null || die "user $1"; }
 user ops@impack.example impack admin -platform
 user admin@mulford.id mulford admin
@@ -148,6 +156,22 @@ again=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/v1/worker/enroll" -
 [ "$again" = 401 ] || die "the enrollment token worked twice ($again)"
 ok "the enrollment token is spent"
 
+say "Impack's second worker, its own"
+added=$(curl -sf -X POST -H "Authorization: Bearer $ops" "$API/v1/platform/workers" -d '{"name":"impack-onprem","serves":[
+	{"org":"impack","project":"main","host":"dashboard.impack.test"}]}') || die "add the second worker"
+CRONOS_PLATFORM="$API" CRONOS_ENROLL="$(echo "$added" | json '["enrollToken"]')" \
+	CRONOS_WORKER_DIR="$work/onprem" CRONOS_ADDR="127.0.0.1:$OPORT" CRONOS_SYNC_EVERY=2s \
+	"$work/cronos-worker" >"$work/onprem.log" 2>&1 &
+onprem=$!
+for _ in $(seq 100); do
+	[ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: dashboard.impack.test' "$OK/v1/health")" = 200 ] && break
+	sleep 0.3
+done
+[ "$(ls "$work/onprem/orgs" | tr '\n' ' ')" = "impack " ] || die "the second worker holds more than Impack"
+got=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: dashboard.mulford.test" "$OK/v1/health")
+[ "$got" = 404 ] || die "Impack's own worker answered for Mulford ($got)"
+ok "it serves Impack alone, holds nothing of Mulford, and answers Impack's address too"
+
 say "Mulford's viewer, at Mulford's address"
 budi=$(signin budi@mulford.id dashboard.mulford.test "$WK" | json '["token"]')
 [ -n "$budi" ] || die "Budi cannot sign in at Mulford's address"
@@ -168,6 +192,12 @@ rina=$(signin rina@impack.example dashboard.impack.test "$WK" | json '["token"]'
 curl -s -H "Host: dashboard.impack.test" -H "Authorization: Bearer $rina" "$WK/v1/reports/sales" |
 	grep -q "IMPACK ONLY" || die "Impack's viewer"
 ok "Impack's viewer reads Impack's rows at Impack's address"
+curl -s -H "Host: dashboard.impack.test" -H "Authorization: Bearer $rina" "$OK/v1/reports/sales" |
+	grep -q "IMPACK ONLY" || die "Impack's viewer at the second worker"
+ok "and at the second worker, so either can be behind Impack's address"
+got=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $rina" "$API/v1/reports/sales")
+[ "$got" = 401 ] || die "a session from a worker opened the platform ($got)"
+ok "a session signed at a worker opens nothing on the platform"
 
 say "A viewing address, not a second platform"
 for call in "POST /v1/definitions" "PUT /v1/secrets/anything" "GET /v1/people" \
