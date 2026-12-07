@@ -366,6 +366,7 @@ tr:last-child td { border-bottom: 0 }
 /* Text in a chart, by role. Muted for the scale, secondary for names, ink for
    the numbers a reader came for. */
 .tick { font-size: 11px; fill: var(--cr-ink-muted); font-variant-numeric: tabular-nums }
+.tick.year { fill: var(--cr-ink-secondary); font-weight: 600 }
 .name { font-size: 12px; fill: var(--cr-ink-secondary) }
 .value { font-size: 12px; font-weight: 550; fill: var(--cr-ink); font-variant-numeric: tabular-nums }
 .drop { font-size: 11px; fill: var(--cr-ink-muted); font-variant-numeric: tabular-nums }
@@ -375,7 +376,7 @@ tr:last-child td { border-bottom: 0 }
 .gridline { stroke: var(--cr-line); stroke-width: 1; shape-rendering: crispEdges }
 .gridline.base, .gridline.zero { stroke: color-mix(in srgb, var(--cr-ink-muted) 55%, transparent) }
 .reference { stroke: var(--cr-ink); stroke-width: 1.25; stroke-dasharray: 5 4; opacity: .7 }
-.reference-chip { fill: var(--cr-surface); opacity: .92 }
+.reference-chip { fill: var(--cr-surface); stroke: var(--cr-line) }
 .reference-label { font-size: 11px; font-weight: 600; fill: var(--cr-ink); font-variant-numeric: tabular-nums }
 
 .line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round }
@@ -420,10 +421,13 @@ tr:last-child td { border-bottom: 0 }
 .flow-band:hover, .flow-band.on { fill-opacity: 0.6 }
 .tracing .flow-band:not(.on) { fill-opacity: 0.08 }
 .flow-node { fill: var(--cr-ink-muted) }
+.flow-figure { fill: var(--cr-ink); font-weight: 600; font-variant-numeric: tabular-nums }
 
 /* A stat's line: its shape under the figure, washed, each period's point
    there to be pointed at and seen only then, the latest one always. */
 /* A stat against its target: a bar to the target, and the share in words. */
+.bullet-said { fill: var(--cr-ink-muted); font-variant-numeric: tabular-nums }
+.bullet-figure { fill: var(--cr-ink); font-weight: 600 }
 .goal { margin-top: 10px }
 .goal-track { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--cr-line) }
 .goal-fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--cr-series-1, #2a78d6) }
@@ -944,6 +948,15 @@ button.key[aria-pressed='false'] .swatch { background: transparent !important; b
 .gauge .centre { font-size: 26px }
 .gauge .tick { text-anchor: middle }
 .gauge-note { text-align: center }
+/* A dial or a pie is a figure of its own size, and the panel beside it in its
+   row may be twice as tall: centred in the room it has, rather than hung from
+   the heading over an empty half. */
+.panel:has(> .gauge), .panel:has(> .pie-wrap) { display: flex; flex-direction: column }
+.panel > .gauge { margin: auto auto 0; width: min(280px, 100%) }
+.panel > .gauge-note { margin-bottom: auto }
+.panel > .pie-wrap { margin: auto 0 }
+/* A key under a figure drawn in the middle of its panel sits under it. */
+.legend.centred { justify-content: center }
 
 /* -- Treemap ------------------------------------------------------------- */
 

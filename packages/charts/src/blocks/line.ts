@@ -81,6 +81,7 @@ function series(c: Cartesian, g: Group, pts: [number, number][], area: boolean,
     else shade.style.fill = `url(#${fade(c, colour)})`
     c.marks.append(shade)
   }
+  for (const [x, y] of pts) c.hold(x - 4, y - 4, 8, 8)
   const line = svg('path', { class: 'line', part: 'line', d: trace(drawn), pathLength: 1 })
   line.style.stroke = colour
   c.marks.append(line)

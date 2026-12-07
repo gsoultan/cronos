@@ -28,7 +28,7 @@ export function waffleBlock(b: ChartBlock): HTMLElement {
     const root = draw(width, squares, tips)
     at.replaceChildren(root)
   })
-  panel.append(el('div', { class: 'legend', part: 'legend' }, ...squares.map((s) => {
+  panel.append(el('div', { class: 'legend centred', part: 'legend' }, ...squares.map((s) => {
     const swatch = el('i', { class: 'swatch' })
     swatch.style.background = hue(s.slot)
     return el('span', { class: 'key' }, swatch, `${s.label} ${s.said}`)

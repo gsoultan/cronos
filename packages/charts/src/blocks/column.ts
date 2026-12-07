@@ -112,6 +112,7 @@ function column(c: Cartesian, x: number, y: number, w: number, h: number, v: num
   path.style.fill = hue(slot)
   tips.bind(path, name, text)
   c.marks.append(path)
+  c.hold(x, y, w, Math.max(h, 1))
   return path
 }
 

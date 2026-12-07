@@ -39,8 +39,22 @@ export function bulletBlock(b: ChartBlock): HTMLElement {
 function draw(width: number, rows: Bullet[], axis: Axis, bands: number[], m: Measure, tips: Tips): SVGSVGElement {
   // Measured at the size they are drawn in, with the gap before them counted
   // once: measured a size small and a gap short, "394.8%" ran off the panel.
-  const words = rows.map((r) => `${r.formatted} of ${r.targetFormatted} · ${share(r)}`)
-  const wordW = Math.ceil(Math.max(...words.map((w) => m(w, LABEL_PX)))) + GAP + 4
+  //
+  // As much of "value of target · share" as fits a third of the panel, the
+  // same for every row: the whole of it on a dashboard, the value and its
+  // share on a phone, the share alone narrower still. Cut with an ellipsis it
+  // read as "$982,158 of $9…", a number that was wrong rather than short; the
+  // tooltip still says all of it.
+  const room = width * 0.34
+  const says = [
+    (r: Bullet) => [r.formatted, ` of ${r.targetFormatted} · ${share(r)}`],
+    (r: Bullet) => [r.formatted, ` · ${share(r)}`],
+    (r: Bullet) => [share(r), ''],
+  ]
+  const widest = (say: (r: Bullet) => string[]) => Math.max(...rows.map((r) => m(say(r).join(''), LABEL_PX)))
+  const say = says.find((s) => widest(s) + GAP + 4 <= room) ?? says[2]!
+  const words = rows.map(say)
+  const wordW = Math.ceil(widest(say)) + GAP + 4
   const nameW = Math.min(Math.ceil(Math.max(...rows.map((r) => m(r.label, LABEL_PX)))), width * 0.3)
   const x0 = nameW + 12
   const span = Math.max(1, width - x0 - Math.min(wordW, width * 0.34))
@@ -64,7 +78,9 @@ function draw(width: number, rows: Bullet[], axis: Axis, bands: number[], m: Mea
     marks.append(path, svg('line', { class: 'target', part: 'target',
       x1: n(x(r.target)), x2: n(x(r.target)), y1: n(top + 2), y2: n(top + ROW - 14) }))
     const at = x0 + span + GAP
-    text.append(label(at, mid + 4, fit(words[i] ?? '', width - at - 2, LABEL_PX, m), 'name', 'start'))
+    const [figure = '', rest = ''] = words[i] ?? []
+    text.append(svg('text', { x: n(at), y: n(mid + 4), class: 'name bullet-said' },
+      svg('tspan', { class: 'bullet-figure' }, figure), rest))
   })
   scale(text, axis, x, rows.length * ROW + 16, m)
   return root

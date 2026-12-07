@@ -33,6 +33,8 @@ export interface Cartesian {
   /** Names the reference lines, once the marks and their figures are drawn:
    *  each label goes where it covers none of them. */
   nameReferences(): void
+  /** Says a mark covers this box, so a reference's name is placed off it. */
+  hold(x: number, y: number, w: number, h: number): void
   /** A value's position on the bottom axis, where it is measured. */
   x(v: number): number
 }
@@ -102,16 +104,20 @@ export function cartesian(s: CartesianSpec): Cartesian {
     const at = n(y(r.value))
     refs.append(svg('line', { class: 'reference', part: 'reference', x1: left, x2: s.width - right, y1: at, y2: at }))
   }
+  const held: Box[] = []
+  const hold = (x: number, y: number, w: number, h: number) => { held.push({ x1: x, x2: x + w, y1: y, y2: y + h }) }
   const nameReferences = () => {
     const box = { x1: left, x2: s.width - right, y1: top, y2: top + plotH }
-    const taken = figures(root, s.m)
+    // The marks as well as their figures: a name laid over the tops of the
+    // columns it is measured against bites them off.
+    const taken = [...figures(root, s.m), ...held]
     for (const r of lines) taken.push(nameLine(refs, r, y(r.value), box, taken, s.m))
   }
 
   if (s.categories) categoryLabels(labels, s.categories, band, s.height - 6, s.width, s.m)
   if (s.x) measuredLabels(labels, grid, s.x, left, plotW, top, top + plotH, s.width, s.height - 6, s.m)
 
-  return { svg: root, marks, plot: { x: left, y: top, w: plotW, h: plotH }, left, right, top, bottom, y, band, x, nameReferences }
+  return { svg: root, marks, plot: { x: left, y: top, w: plotW, h: plotH }, left, right, top, bottom, y, band, x, nameReferences, hold }
 }
 
 /**
@@ -205,7 +211,12 @@ function nameLine(into: SVGGElement, r: RefLine, at: number, plot: Box, taken: B
   const spots: Box[] = []
   for (const y1 of [at - h - 2, at + 2]) {
     if (y1 < plot.y1 - 4 || y1 + h > plot.y2) continue
-    for (const x1 of [plot.x2 - w, plot.x1 + 2]) spots.push({ x1, x2: x1 + w, y1, y2: y1 + h })
+    // The right end first, then the left, then the gaps between: the first
+    // spot that covers least is taken.
+    const room = plot.x2 - plot.x1 - w
+    for (const x1 of [plot.x2 - w, plot.x1 + 2, plot.x1 + room / 3, plot.x1 + (room * 2) / 3]) {
+      spots.push({ x1, x2: x1 + w, y1, y2: y1 + h })
+    }
   }
   if (spots.length === 0) spots.push({ x1: plot.x2 - w, x2: plot.x2, y1: at - h / 2, y2: at + h / 2 })
   const covered = (b: Box) => taken.filter((t) => overlaps(b, t)).length

@@ -71,6 +71,7 @@ function columns(c: Cartesian, bars: Track[], scale: (t: Track) => Axis, tips: T
       tips.bind(path, `${t.label} · ${v.label}`, v.formatted)
       stands(path, v.label)
       c.marks.append(path)
+      c.hold(left + 1, Math.min(top, zero), lane - 2, Math.abs(zero - top))
     })
   })
 }
@@ -85,6 +86,7 @@ function line(c: Cartesian, t: Track, a: Axis, tips: Tips) {
   path.style.stroke = hue(t.slot)
   c.marks.append(path)
   pts.forEach(([x, y], i) => {
+    c.hold(x - 5, y - 5, 10, 10)
     const dot = svg('circle', { class: 'point', cx: n(x), cy: n(y), r: 4 })
     dot.style.fill = hue(t.slot)
     const v = t.bars[i]

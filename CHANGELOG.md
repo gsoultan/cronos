@@ -32,6 +32,16 @@ entrance existed before but was thrown away by the redraw at the chart's real
 width, so almost nothing moved. PDFs are unchanged. The embed bundle grows by
 0.5 KB gzip.
 
+**Charts tidied where they were cut off or cluttered.** A reference line's name
+is placed where it covers no column or point, on an opaque tag, instead of
+paling the tops of the columns under it. A bullet chart shows as much of
+"value of target · share" as fits, the same on every row, rather than cutting
+it mid-number. A sankey whose names and figures do not fit on a line puts the
+figure under the name. A calendar runs from the first month with data to the
+last and sizes its days to the panel, instead of a whole empty year before
+the data. A gauge or a pie sits in the middle of a panel taller than it, and a
+waffle's key under the waffle. The embed bundle grows by a further 0.6 KB gzip.
+
 **A backup before every schema change, and `cronosd backup` / `cronosd
 restore`.** A build about to migrate the store copies it first into
 `/var/lib/cronos/backups` (`CRONOS_BACKUP_DIR`), kept 30 days. Postgres stores

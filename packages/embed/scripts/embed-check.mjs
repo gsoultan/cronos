@@ -1019,10 +1019,12 @@ ok("a bullet's scale does not print one tick through the next",
     await until(() => chart() === wide)
     return redrawn && clear
   }))
-// A year of days, two of which the depots delivered on: the rest are
-// outlines, because a day with nothing in it is not a light day.
-ok('a calendar draws every day of the year, shading the ones with rows',
-  await panelOf('Calendar').locator('[part=day]').count() === 365 &&
+// Two days in August the depots delivered on, drawn in the month they fall in:
+// the other days of it are outlines, because a day with nothing in it is not a
+// light day, and the months nobody asked about are not drawn at all — a year
+// of empty outlines read as a year with nothing in it.
+ok('a calendar draws every day of the months its data spans, shading the ones with rows',
+  await panelOf('Calendar').locator('[part=day]').count() === 31 &&
   await panelOf('Calendar').locator('[part=day]:not(.none)').count() === 2)
 {
   // The report's first block, and its only stat.
