@@ -27,9 +27,13 @@ import { lit, orgNav, projectNav, type NavEntry } from '../lib/navigation'
  */
 export function NavRail({ collapsed }: { collapsed: boolean }) {
   const { org, project } = useWorkspace()
+  // A worker's address is for reading reports: it says so as it serves the
+  // page (workerd/portal.go), and refuses everything else anyway.
+  const viewing = (globalThis as { __CRONOS__?: { viewer?: boolean } }).__CRONOS__?.viewer
   const groups: { label: string; aria: string; items: NavEntry[] }[] = [
-    { label: project.name, aria: 'Project', items: projectNav(effectiveRole(org, project), org.role) },
-    { label: org.name, aria: 'Organization', items: orgNav(org.role) },
+    { label: project.name, aria: 'Project',
+      items: projectNav(viewing ? 'viewer' : effectiveRole(org, project), org.role) },
+    { label: org.name, aria: 'Organization', items: orgNav(viewing ? '' : org.role) },
   ].filter((g) => g.items.length > 0)
 
   return (

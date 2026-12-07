@@ -10,6 +10,8 @@ const TONE: Record<string, string> = {
   Draft: 'bg-sunken text-ink-secondary',
   Overdue: 'bg-critical/15 text-delta-bad',
   Delayed: 'bg-serious/20 text-ink',
+  Online: 'bg-good/15 text-delta-good',
+  Offline: 'bg-critical/15 text-delta-bad',
 }
 
 export function StatusPill({ value }: { value: string }) {

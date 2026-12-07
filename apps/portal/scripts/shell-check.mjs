@@ -82,7 +82,7 @@ ok('the platform console has its own frame',
 ok('with its own entries',
   (await page.locator('[data-testid=platform-nav]').allInnerTexts()).join('|') === 'Organizations|Workers')
 await page.click('[data-testid=platform-nav]:has-text("Workers")')
-ok('the workers page has its place', await page.locator('[data-testid=workers-slot]').isVisible())
+ok('the workers page has its place', await page.locator('[data-testid=workers-page]').isVisible())
 await page.click('[data-testid=platform-back]')
 await page.waitForSelector('[data-testid=org-trigger]')
 ok('and one link back to the project', new URL(page.url()).pathname === '/')
