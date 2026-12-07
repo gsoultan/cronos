@@ -22,6 +22,7 @@ describe('the trail to a page', () => {
     expect(crumbs('/org/projects')).toEqual(['Projects'])
     expect(crumbs('/org/people')).toEqual(['People'])
     expect(crumbs('/account')).toEqual(['Your account'])
+    expect(crumbs('/about')).toEqual(['About cronos'])
   })
 
   test('a report names itself, rather than being called "Report"', () => {

@@ -123,9 +123,11 @@ ok "CRONOS_UPDATE_FEED=off checks nothing and says why"
 stop
 
 say "A schema change, backed up first and undone by a restore"
-# The old build is main before this work: a schema one migration behind.
+# The old build is the commit before the updates migration: a schema behind
+# this one, whichever branch this runs on.
+added=$(git log --reverse --format=%H -S cronos_update_state -- internal/adapter/store/sql/migrate.go | head -1)
 tree="$work/old-checkout"
-git worktree add -q --detach "$tree" "$(git merge-base HEAD origin/main)" || die "worktree"
+git worktree add -q --detach "$tree" "$added^" || die "worktree"
 (cd "$tree" && go build -o "$work/cronosd-old" ./cmd/cronosd &&
 	go build -o "$work/cronos-user-old" ./cmd/cronos-user) || die "old build"
 git worktree remove --force "$tree"

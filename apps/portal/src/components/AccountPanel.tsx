@@ -15,7 +15,7 @@ const ITEM = `flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py
 
 /**
  * The account menu's open panel: who is signed in, their account, the theme,
- * and leaving. Loaded when first opened, because the header is in the eager
+ * what cronos is, and leaving. Loaded when first opened, because the header is in the eager
  * bundle and this is opened a few times a day at most.
  *
  * The platform console is offered here, to its administrators only, rather
@@ -51,6 +51,9 @@ export function AccountPanel({ me, theme, onToggleTheme }: Props) {
         <Icon name={theme === 'light' ? 'moon' : 'sun'} className="size-4 text-ink-muted" />
         {theme === 'light' ? 'Dark theme' : 'Light theme'}
       </button>
+      <Link to="/about" role="menuitem" data-testid="about-link" className={ITEM}>
+        <InfoIcon />About cronos
+      </Link>
       {me && (
         <button type="button" role="menuitem" onClick={() => void endSession()}
           data-testid="sign-out" className={`${ITEM} border-t border-line`}>
@@ -58,5 +61,17 @@ export function AccountPanel({ me, theme, onToggleTheme }: Props) {
         </button>
       )}
     </div>
+  )
+}
+
+/* An "i" in a circle, drawn here rather than in Icon's set: that set is in the
+   first screen's bundle, and this panel is not. Same grid and stroke. */
+function InfoIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75}
+      strokeLinecap="round" aria-hidden className="size-4 shrink-0 text-ink-muted">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 8h.01" />
+    </svg>
   )
 }
