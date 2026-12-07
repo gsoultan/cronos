@@ -2,7 +2,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { Icon } from './Icon'
 import { useWorkspace } from '../lib/WorkspaceContext'
 import { effectiveRole } from '../lib/workspace'
-import { lit, orgNav, projectNav, type NavEntry } from '../lib/navigation'
+import { isGlobal, lit, orgNav, platformNav, projectNav, type NavEntry } from '../lib/navigation'
 
 /**
  * The menu: the project's pages, then the organisation's.
@@ -27,10 +27,15 @@ import { lit, orgNav, projectNav, type NavEntry } from '../lib/navigation'
  */
 export function NavRail({ collapsed }: { collapsed: boolean }) {
   const { org, project } = useWorkspace()
+  // The platform console is the server, not this organization: one group of
+  // its own. The way back is the project switcher in the header.
+  const console = useRouterState({ select: (s) => isGlobal(s.location.pathname) })
   // A worker's address is for reading reports: it says so as it serves the
   // page (workerd/portal.go), and refuses everything else anyway.
   const viewing = (globalThis as { __CRONOS__?: { viewer?: boolean } }).__CRONOS__?.viewer
-  const groups: { label: string; aria: string; items: NavEntry[] }[] = [
+  const groups: { label: string; aria: string; items: NavEntry[] }[] = console ? [
+    { label: 'Platform', aria: 'Platform', items: platformNav() },
+  ] : [
     { label: project.name, aria: 'Project',
       items: projectNav(viewing ? 'viewer' : effectiveRole(org, project), org.role) },
     { label: org.name, aria: 'Organization', items: orgNav(viewing ? '' : org.role) },

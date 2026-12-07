@@ -163,17 +163,6 @@ export function Shell() {
     )
   }
 
-  /* The platform console is the deployment, not a tenant, and draws its own
-     frame (components/PlatformShell) with no organisation or project in it to
-     mistake it for one of theirs. */
-  if (path.startsWith('/platform')) {
-    return (
-      <Suspense fallback={<main className="min-h-screen bg-canvas" />}>
-        <Outlet />
-      </Suspense>
-    )
-  }
-
   return (
     <div className="min-h-full" key={session}>
       <a href="#main" className="skip-link z-100 bg-surface px-4 py-2">Skip to content</a>

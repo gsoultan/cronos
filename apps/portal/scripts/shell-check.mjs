@@ -72,22 +72,28 @@ ok('the editor collapses the rail', await until(collapsed, 'true'))
 await page.goto(`${B}/data`, { waitUntil: 'domcontentloaded' })
 ok('leaving the editor restores the preference', await until(collapsed, 'false'))
 
-// The platform console is the deployment, not a tenant: its own frame, with no
-// organisation or project switcher to mistake it for one of theirs.
+// The platform console is the server, not an organization, but it is the same
+// product: the same header and sidebar, with the console's own group in place
+// of the project's.
 await page.goto(`${B}/platform`, { waitUntil: 'domcontentloaded' })
-await page.waitForSelector('[data-testid=platform-shell]')
-ok('the platform console has its own frame',
-  await page.locator('[data-testid=org-trigger]').count() === 0 &&
-  await page.locator('[data-testid=sidebar]').count() === 0)
-ok('with its own entries',
-  (await page.locator('[data-testid=platform-nav]').allInnerTexts()).join('|') === 'Organizations|Workers|Updates')
-await page.click('[data-testid=platform-nav]:has-text("Workers")')
-ok('the workers page has its place', await page.locator('[data-testid=workers-page]').isVisible())
-await page.click('[data-testid=platform-nav]:has-text("Updates")')
-ok('the updates page has its place', await page.locator('[data-testid=updates-page]').isVisible())
-await page.click('[data-testid=platform-back]')
-await page.waitForSelector('[data-testid=org-trigger]')
-ok('and one link back to the project', new URL(page.url()).pathname === '/')
+await page.waitForSelector('[data-testid=nav-platform]')
+ok('the platform console sits in the same shell',
+  await page.locator('[data-testid=sidebar]').count() === 1 &&
+  await page.locator('[data-testid=workspace-context]').count() === 1)
+ok('with its own entries in the sidebar',
+  (await page.locator('[data-testid=nav-platform] a').allInnerTexts()).join('|') ===
+    'Organizations|People|Administrators|Workers|Updates')
+ok('and none of the project\'s', await page.locator('[data-testid=nav-project]').count() === 0)
+await page.click('[data-testid=nav-platform] a:has-text("Workers")')
+await page.waitForSelector('[data-testid=workers-page], [data-testid=platform-refused]')
+ok('the workers page has its place', new URL(page.url()).pathname === '/platform/workers')
+await page.click('[data-testid=nav-platform] a:has-text("Updates")')
+await page.waitForSelector('[data-testid=updates-page], [data-testid=platform-refused]')
+ok('the updates page has its place', new URL(page.url()).pathname === '/platform/updates')
+await page.click('[data-testid=workspace-trigger]')
+await page.locator('[data-testid=workspace-item]').first().click()
+await page.waitForSelector('[data-testid=nav-project]')
+ok('and choosing a project in the header goes back to its reports', new URL(page.url()).pathname === '/')
 
 console.log(fails ? `\n${fails} failed` : '\nall passed')
 await browser.close()

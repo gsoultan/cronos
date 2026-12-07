@@ -50,7 +50,8 @@ export function mantineBase(): Plugin {
  * the provider writes only what differs from Mantine's defaults and a red
  * button reads red from this static copy. A control asking for teal would
  * render uncoloured, which scripts/live-switcher-check.mjs would not catch,
- * so a new colour means taking it out of this list.
+ * so a new colour means taking it out of this list. React 19.3 grew the first
+ * screen by 28 KB, and this is what pays for it.
  */
 const UNUSED = /--mantine-color-(?:blue|cyan|grape|green|indigo|lime|orange|pink|teal|violet|yellow)-[\w-]+\s*:[^;}]*;?/g
 

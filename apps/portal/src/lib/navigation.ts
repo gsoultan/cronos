@@ -11,8 +11,11 @@ export interface NavEntry {
   to: string
   label: string
   icon: 'reports' | 'data' | 'schedules' | 'settings' | 'projects' | 'user' | 'performance'
+    | 'shield' | 'server' | 'activity'
   /** Other paths the entry owns, so it stays lit there. */
   also?: string[]
+  /** Lit on its own path only, not on the paths below it. */
+  exact?: boolean
 }
 
 /**
@@ -61,13 +64,35 @@ export function orgNav(orgRole: string): NavEntry[] {
   ]
 }
 
+/**
+ * The platform console's entries: the server as a whole, not one organization.
+ *
+ * Shown in place of the project's and organization's groups while somebody is
+ * in the console, so the sidebar names one scope at a time, the same way it
+ * does everywhere else.
+ */
+export function platformNav(): NavEntry[] {
+  return [
+    { to: '/platform', label: 'Organizations', icon: 'projects', exact: true },
+    { to: '/platform/people', label: 'People', icon: 'user' },
+    { to: '/platform/administrators', label: 'Administrators', icon: 'shield' },
+    { to: '/platform/workers', label: 'Workers', icon: 'server' },
+    { to: '/platform/updates', label: 'Updates', icon: 'activity' },
+  ]
+}
+
 function administersOrg(orgRole: string): boolean {
   return orgRole === 'owner' || orgRole === 'admin'
 }
 
+/** Whether `path` is in the platform console, which the header calls Global. */
+export const isGlobal = (path: string) => /^\/platform(\/|$)/.test(path)
+
 /** Whether `path` is inside an entry, so the entry is lit. */
 export function lit(entry: NavEntry, path: string): boolean {
-  const own = entry.to === '/' ? path === '/' : path === entry.to || path.startsWith(`${entry.to}/`)
+  const bare = path.replace(/(.)\/+$/, '$1')
+  const own = entry.to === '/' || entry.exact ? bare === entry.to
+    : path === entry.to || path.startsWith(`${entry.to}/`)
   return own || (entry.also ?? []).some((p) => path === p || path.startsWith(`${p}/`))
 }
 
