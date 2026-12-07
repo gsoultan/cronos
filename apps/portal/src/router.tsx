@@ -139,6 +139,13 @@ const orgProjectsRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/OrgProjectsPage'), 'OrgProjectsPage'),
 })
 
+/* Everybody in the organisation, across its projects. */
+const orgPeopleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/org/people',
+  component: lazyRouteComponent(() => import('./routes/OrgPeoplePage'), 'OrgPeoplePage'),
+})
+
 /* The organisation's own settings: its name and its logo, apart from any
    project's. */
 const orgSettingsRoute = createRoute({
@@ -167,7 +174,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute, newReportRoute, reportRoute, settingsRoute, accountRoute,
   dataRoute, schedulesRoute, activityRoute, performanceRoute, sharedRoute, invitationRoute, resetRoute,
   editReportRoute, editDatasetRoute, editSourceRoute, moveSourceRoute, editScheduleRoute,
-  orgProjectsRoute, orgSettingsRoute, platformRoute,
+  orgProjectsRoute, orgPeopleRoute, orgSettingsRoute, platformRoute,
 ])
 
 /* defaultPreload 'intent' fetches the route chunk on hover, so the split is

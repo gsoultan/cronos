@@ -67,7 +67,9 @@ const KINDS: Record<string, string> = { sources: 'Sources', datasets: 'Datasets'
  * "Edit" is not a crumb. The editor is unmistakably an editor, and the last
  * crumb should name the thing rather than the verb.
  */
-const ORG_PAGES: Record<string, string> = { projects: 'Projects', settings: 'Organization settings' }
+const ORG_PAGES: Record<string, string> = {
+  projects: 'Projects', people: 'People', settings: 'Organization settings',
+}
 
 export function crumbs(path: string): string[] {
   const [section, ...rest] = path.replace(/^\/+|\/+$/g, '').split('/')

@@ -136,11 +136,15 @@ The menu beside the page has two groups, by scope:
 | Group | Entries | Shown to |
 | :--- | :--- | :--- |
 | The project | Reports; Data, Schedules and Project settings | everyone; editors and admins |
-| The organization | Projects, Settings | its owners and admins |
+| The organization | Projects, Performance, People, Settings | its owners and admins |
 
 Project settings holds the project's people, sign-in policy and delivery
 channels. Organization settings holds the name and logo every project's
-documents carry. The platform console (`/platform`) is neither: it is about the
+documents carry. Organization People (`/org/people`, `GET /v1/org/people`)
+lists everybody who can enter any of its projects, with each project and role,
+whether they administer the organization, and whether they are a guest whose
+account belongs to another one. It is read-only: people are added and changed
+in the project they work in. The platform console (`/platform`) is neither: it is about the
 deployment, opens in a frame of its own with no organization or project in it,
 and is offered from the account menu to platform administrators only. Nothing
 in it opens a tenant's reports or data.

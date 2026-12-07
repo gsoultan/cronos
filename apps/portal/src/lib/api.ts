@@ -813,6 +813,23 @@ export interface Invitation {
   expires: string
 }
 
+/** One person as the organisation sees them: what they hold here, and nothing else. */
+export interface OrgMember {
+  id: string
+  email: string
+  name?: string
+  orgRole?: string
+  projects: { project: string; role: string }[]
+  guest?: boolean
+  lastSeen?: string
+  disabled?: boolean
+}
+
+/** Everybody in the session's organisation. Its owners and admins only. */
+export function orgPeople() {
+  return call<{ org: string; people: OrgMember[] }>('/v1/org/people')
+}
+
 /* -- Which project this session is in ------------------------------------- */
 
 export interface EnterableProject {

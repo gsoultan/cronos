@@ -10,7 +10,7 @@ export type Access = 'viewer' | 'editor' | 'admin'
 export interface NavEntry {
   to: string
   label: string
-  icon: 'reports' | 'data' | 'schedules' | 'settings' | 'projects' | 'performance'
+  icon: 'reports' | 'data' | 'schedules' | 'settings' | 'projects' | 'user' | 'performance'
   /** Other paths the entry owns, so it stays lit there. */
   also?: string[]
 }
@@ -56,6 +56,7 @@ export function orgNav(orgRole: string): NavEntry[] {
   return [
     { to: '/org/projects', label: 'Projects', icon: 'projects' },
     { to: '/org/performance', label: 'Performance', icon: 'performance' },
+    { to: '/org/people', label: 'People', icon: 'user' },
     { to: '/org/settings', label: 'Settings', icon: 'settings' },
   ]
 }
