@@ -29,7 +29,7 @@ export function pieBlock(b: ChartBlock, donut: boolean): HTMLElement {
   if (total <= 0) return nothing(panel, 'Nothing to divide up.')
 
   const tips = withTips(panel)
-  const dial = svg('svg', { viewBox: `0 0 ${SIZE} ${SIZE}`, class: 'pie enter', part: 'chart', 'aria-hidden': 'true' })
+  const dial = svg('svg', { viewBox: `0 0 ${SIZE} ${SIZE}`, class: 'pie', part: 'chart', 'aria-hidden': 'true' })
   const rows = el('ul', { class: 'slices' })
   const inner = donut ? R * 0.62 : 0
   const pad = series.length > 1 ? 0.012 : 0

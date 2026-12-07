@@ -30,7 +30,6 @@ export function comboBlock(b: ChartBlock): HTMLElement {
   const at = host(panel)
   const shown = tracks.map(() => true)
   const second = tracks.find((t) => t.secondary)
-  let entered = false
   const redraw = sized(at, (width) => {
     const c = cartesian({
       width, height: PLOT_HEIGHT, m: measure(at), y, categories: buckets.map((x) => x.label),
@@ -40,8 +39,6 @@ export function comboBlock(b: ChartBlock): HTMLElement {
     columns(c, tracks.filter((t, i) => shown[i] && t.draw === 'bar'), scale, tips)
     tracks.forEach((t, i) => { if (shown[i] && t.draw === 'line') line(c, t, scale(t), tips) })
     c.nameReferences()
-    if (!entered) c.svg.classList.add('enter')
-    entered = true
     at.replaceChildren(c.svg)
   })
   // Always a key, even at two measures: a combo's premise is that its marks

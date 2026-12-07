@@ -485,20 +485,59 @@ tr:last-child td { border-bottom: 0 }
 .centre { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; fill: var(--cr-ink); text-anchor: middle; font-variant-numeric: tabular-nums }
 .centre-label { font-size: 12px; fill: var(--cr-ink-muted); text-anchor: middle }
 
-/* Marks arrive rather than appear, the first time a chart is drawn: columns
-   rise, bars reach, lines draw themselves, the rest fade in. Never again on a
-   resize, and never for a reader who asked their system for less motion. */
+/* Marks arrive rather than appear, once, as the chart comes into view (see
+   motion.ts): columns rise from their baseline, bars reach from theirs, lines
+   draw themselves left to right with their shading wiped in beside them,
+   points and slices settle into place one after another, and the figures
+   follow the marks they name. Never again on a resize, never in print, and
+   never for a reader who asked their system for less motion. */
 @keyframes cr-rise { from { transform: scaleY(0) } }
 @keyframes cr-reach { from { transform: scaleX(0) } }
 @keyframes cr-draw { from { stroke-dashoffset: 1 } }
+@keyframes cr-wipe { from { clip-path: inset(0 100% 0 0) } }
+@keyframes cr-pop { from { opacity: 0; transform: scale(0.3) } }
+@keyframes cr-settle { from { opacity: 0; transform: scale(0.94) } }
 @keyframes cr-fade { from { opacity: 0 } }
-.enter .col { transform-box: fill-box; transform-origin: 50% 100%; animation: cr-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both }
-.enter .fill { transform-box: fill-box; transform-origin: 0 50%; animation: cr-reach 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both }
-.enter .line, .enter .reading { stroke-dasharray: 1; animation: cr-draw 0.9s cubic-bezier(0.3, 0.6, 0.2, 1) both }
-.enter .area, .enter .point, .enter .dot, .enter .slice, .enter .cell, .enter .cell-value, .enter .tree-cell,
-.enter .band, .enter .neck, .enter .labels, .enter .value, .enter .shade, .enter .target, .enter .radar,
-.enter .box, .enter .flow-band, .enter .flow-node {
-  animation: cr-fade 0.6s ease-out both }
+.motion {
+  --cr-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cr-sweep: cubic-bezier(0.45, 0, 0.2, 1);
+}
+.motion .col, .motion .candle, .motion .fill, .motion .span, .motion .band, .motion .dumbbell-link,
+.motion .point:not(.on), .motion .dot, .motion .bump-dot, .motion .dumbbell-from, .motion .dumbbell-to,
+.motion .cell, .motion .tree-cell, .motion .square, .motion .part, .motion .box, .motion .radar, .motion .tree-box,
+.motion .flow-node {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: cr-settle 0.6s var(--cr-ease) var(--cr-delay, 0ms) both;
+}
+.motion .col, .motion .candle { transform-origin: 50% 100%; animation-name: cr-rise; animation-duration: 0.75s }
+.motion .col.neg { transform-origin: 50% 0 }
+.motion .fill, .motion .span, .motion .dumbbell-link { transform-origin: 0 50%; animation-name: cr-reach; animation-duration: 0.75s }
+.motion .fill.neg { transform-origin: 100% 50% }
+.motion .band { animation-name: cr-reach }
+.motion .point:not(.on), .motion .dot, .motion .bump-dot, .motion .dumbbell-from, .motion .dumbbell-to {
+  animation-name: cr-pop;
+  animation-delay: calc(var(--cr-delay, 0ms) + 0.2s);
+}
+.motion .dumbbell-to { animation-delay: calc(var(--cr-delay, 0ms) + 0.55s) }
+.motion .slice { transform-box: view-box; transform-origin: 50% 50%; animation: cr-settle 0.7s var(--cr-ease) var(--cr-delay, 0ms) both }
+.motion .line, .motion .reading, .motion .bump-line, .motion .tree-link {
+  stroke-dasharray: 1;
+  /* Faded in over its first moment too: a round cap draws a dot where the
+     line starts, before there is any line. */
+  animation: cr-draw 1.1s var(--cr-sweep) both, cr-fade 0.2s linear both;
+}
+.motion .area:not(.radar), .motion .flow-band, .motion .forecast-range, .motion .forecast-trend, .motion .limits {
+  animation: cr-wipe 1.1s var(--cr-sweep) 0.15s both;
+}
+.motion .labels, .motion .value, .motion .cell-value, .motion .sun-label, .motion .centre, .motion .centre-label,
+.motion .neck, .motion .shade, .motion .target, .motion .thread, .motion .forecast-point,
+.motion .whisker, .motion .median, .motion .gauge-note {
+  animation: cr-fade 0.5s ease-out 0.5s both;
+}
+/* Held at its first frame until the chart is in view. */
+.waiting * { animation-play-state: paused !important }
+@media print { .motion * { animation: none !important } }
 
 /* -- Maps --------------------------------------------------------------- */
 

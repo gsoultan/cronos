@@ -29,11 +29,8 @@ export function timelineBlock(b: ChartBlock): HTMLElement {
 
   const tips = withTips(panel)
   const at = host(panel)
-  let entered = false
   sized(at, (width) => {
     const root = draw(width, spans, x, measure(at), tips, b.today)
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
   const series = keys(spans)

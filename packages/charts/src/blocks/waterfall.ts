@@ -30,7 +30,6 @@ export function waterfallBlock(b: ChartBlock): HTMLElement {
 
   const tips = withTips(panel)
   const at = host(panel)
-  let entered = false
   sized(at, (width) => {
     const m = measure(at)
     const c = cartesian({
@@ -67,8 +66,6 @@ export function waterfallBlock(b: ChartBlock): HTMLElement {
       }))
     })
     c.nameReferences()
-    if (!entered) c.svg.classList.add('enter')
-    entered = true
     at.replaceChildren(c.svg)
   })
   return panel

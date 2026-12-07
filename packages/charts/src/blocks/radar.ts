@@ -31,11 +31,8 @@ export function radarBlock(b: ChartBlock): HTMLElement {
   const tips = withTips(panel)
   const at = host(panel)
   const shown = groups.map(() => true)
-  let entered = false
   const redraw = sized(at, (width) => {
     const root = draw(width, y, groups, shown, measure(at), tips)
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
   const key = legend(groups, (i, on) => { shown[i] = on; redraw() })

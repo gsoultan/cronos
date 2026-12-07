@@ -29,11 +29,8 @@ export function bulletBlock(b: ChartBlock): HTMLElement {
 
   const tips = withTips(panel)
   const at = host(panel)
-  let entered = false
   sized(at, (width) => {
     const root = draw(width, rows, x, b.bands ?? [0.6, 0.9], measure(at), tips)
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
   return panel

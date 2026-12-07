@@ -41,12 +41,9 @@ export function calendarBlock(b: ChartBlock): HTMLElement {
   const byDate = new Map(days.map((d) => [d.date, d]))
   const first = Number(firstDay.date.slice(0, 4))
   const last = Number(lastDay.date.slice(0, 4))
-  let entered = false
   sized(at, (width) => {
     const root = canvas(Math.max(width, WIDE), (last - first + 1) * YEAR + 4)
     for (let y = first; y <= last; y++) year(root, y, (y - first) * YEAR + 34, CELL, byDate, tips)
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
   const key = rampLegend(stops(days))

@@ -25,11 +25,8 @@ export function mekkoBlock(b: ChartBlock): HTMLElement {
 
   const tips = withTips(panel)
   const at = host(panel)
-  let entered = false
   sized(at, (width) => {
     const root = draw(width, cols, measure(at), tips)
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
   panel.append(el('div', { class: 'legend', part: 'legend' }, ...(cols[0]?.parts ?? []).map((p) => {

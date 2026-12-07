@@ -34,7 +34,7 @@ export function gaugeBlock(b: ChartBlock): HTMLElement {
   if (!g) return nothing(panel, 'Nothing to measure.')
 
   const start = -SWEEP / 2
-  const dial = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'gauge enter', part: 'chart', 'aria-hidden': 'true' })
+  const dial = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'gauge', part: 'chart', 'aria-hidden': 'true' })
   dial.append(svg('path', { class: 'track', d: stroke(start, start + SWEEP) }))
   if (g.share > 0) {
     const value = svg('path', { class: g.over ? 'reading over' : 'reading', d: stroke(start, start + SWEEP * Math.min(g.share, 1)), pathLength: 1 })

@@ -32,7 +32,6 @@ export function columnBlock(b: ChartBlock, height = PLOT_HEIGHT): HTMLElement {
   const tips = withTips(panel)
   const at = host(panel)
   const shown = groups.map(() => true)
-  let entered = false
   const redraw = sized(at, (width) => {
     const m = measure(at)
     const c = cartesian({ width, height, m, y, categories: buckets.map((x) => x.label), headroom: 18, references: b.references })
@@ -43,8 +42,6 @@ export function columnBlock(b: ChartBlock, height = PLOT_HEIGHT): HTMLElement {
     else lanes(c, words, y, live, groups.length > 1, tips, m, !!b.groups)
     c.svg.append(words)
     c.nameReferences()
-    if (!entered) c.svg.classList.add('enter')
-    entered = true
     at.replaceChildren(c.svg)
   })
   const key = legend(groups, (i, on) => { shown[i] = on; redraw() })
@@ -111,7 +108,7 @@ function column(c: Cartesian, x: number, y: number, w: number, h: number, v: num
   tips: Tips, name: string, text: string, radius = 4): SVGPathElement {
   // A value of nothing still shows, as a sliver: a column that is not there
   // reads as a month that was filtered out.
-  const path = svg('path', { class: 'col', part: 'bar', d: bar(x, y, w, Math.max(h, 1), v < 0 ? 'down' : 'up', radius) })
+  const path = svg('path', { class: v < 0 ? 'col neg' : 'col', part: 'bar', d: bar(x, y, w, Math.max(h, 1), v < 0 ? 'down' : 'up', radius) })
   path.style.fill = hue(slot)
   tips.bind(path, name, text)
   c.marks.append(path)

@@ -447,7 +447,10 @@ const browser = engine === 'chrome'
   ? await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] })
   : await { webkit, firefox, chromium }[engine].launch()
 console.log(`  in ${engine}`)
-const page = await browser.newPage()
+/* Without motion: the checks on this page measure where marks are drawn, and a
+   mark mid-entrance is not yet where it is drawn. Motion is checked on a page
+   of its own, below. */
+const page = await browser.newPage({ reducedMotion: 'reduce' })
 let fails = 0
 const ok = (name, cond) => { console.log(`  ${cond ? 'ok  ' : 'FAIL'} ${name}`); if (!cond) fails++ }
 
@@ -886,7 +889,8 @@ ok("an expired link says so in the server's words",
  * from a real render against a real database, so a field renamed on one side
  * fails here rather than in somebody's dashboard.
  */
-const real = await browser.newPage()
+// Measured, like the first page, so without motion.
+const real = await browser.newPage({ reducedMotion: 'reduce' })
 const realErrors = []
 real.on('pageerror', (e) => realErrors.push(String(e)))
 real.on('console', (m) => m.type() === 'error' && realErrors.push(m.text()))
@@ -1273,6 +1277,48 @@ ok('a block kind from a newer server renders a message, not an exception',
 ok('and nothing was thrown into the host page', thrown.length === 0)
 await fresh.close()
 
+/* -- Motion --------------------------------------------------------------- */
+/* A chart's marks arrive as it comes into view, and only then. They used to be
+   given their entrance on a first draw at a guessed width, which the real
+   width replaced a frame later with fresh marks and no entrance, so on every
+   chart drawn at its own size nothing ever moved. */
+future = false
+const moving = await browser.newPage({ viewport: { width: 1000, height: 640 } })
+await moving.goto(base, { waitUntil: 'domcontentloaded' })
+await moving.evaluate((b) => document.querySelector('#r').setAttribute('endpoint', b), base)
+const stage = moving.locator('#r')
+await stage.locator('.panel').first().waitFor()
+await moving.waitForTimeout(120)
+const byMonth = stage.locator('.panel', { hasText: 'Billed by month' })
+ok('a chart in view arrives: its bars reach out from their baseline',
+  await byMonth.locator('[part=bar]').first().evaluate((b) => getComputedStyle(b).animationName) === 'cr-reach')
+ok('a line draws itself', await stage.locator('.panel', { hasText: 'Trend' }).locator('[part=line]')
+  .evaluate((l) => getComputedStyle(l).animationName.includes('cr-draw')))
+ok('a chart below the fold waits for the reader to get to it', await stage.evaluate((host) =>
+  [...host.shadowRoot.querySelectorAll('.panel.motion')]
+    .some((p) => p.getBoundingClientRect().top > innerHeight && p.classList.contains('waiting'))))
+for (let i = 0, n = await stage.locator('.panel').count(); i < n; i++) {
+  await stage.locator('.panel').nth(i).scrollIntoViewIfNeeded()
+  await moving.waitForTimeout(60)
+}
+await moving.waitForTimeout(2200)
+ok('and once everything has arrived nothing is still moving or waiting',
+  await stage.evaluate((host) => host.shadowRoot.querySelectorAll('.panel.motion, .panel.waiting').length === 0))
+await moving.setViewportSize({ width: 760, height: 640 })
+await moving.waitForTimeout(200)
+ok('a resize redraws a chart in place rather than playing it again',
+  await byMonth.locator('[part=bar]').first().evaluate((b) => getComputedStyle(b).animationName) === 'none')
+await moving.close()
+
+const still = await browser.newPage()
+await still.emulateMedia({ reducedMotion: 'reduce' })
+await still.goto(base, { waitUntil: 'domcontentloaded' })
+await still.evaluate((b) => document.querySelector('#r').setAttribute('endpoint', b), base)
+await still.locator('#r').locator('.panel').first().waitFor()
+ok('a reader who asked for less motion is shown every chart as it is',
+  await still.locator('#r').evaluate((host) => host.shadowRoot.querySelectorAll('.panel.motion').length === 0))
+await still.close()
+
 /* -- Live ----------------------------------------------------------------- */
 /* A report left open on a screen asks again on the interval the server gives,
    is told "unchanged" while nothing changed, and redraws when it did, without
@@ -1297,6 +1343,8 @@ wall.billed = 42
 await screen.waitForFunction(() =>
   document.querySelector('#r').shadowRoot.textContent.includes('€42'), null, { timeout: 3000 })
 ok('a change reaches the screen without a reload', true)
+ok('and its charts are redrawn in place, not arriving all over again',
+  await wallReport.evaluate((host) => host.shadowRoot.querySelectorAll('.panel.motion').length === 0))
 wall.down = true
 wall.billed = 43
 await screen.waitForTimeout(700)

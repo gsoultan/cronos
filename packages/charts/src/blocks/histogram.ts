@@ -23,7 +23,6 @@ export function histogramBlock(b: ChartBlock): HTMLElement {
 
   const tips = withTips(panel)
   const at = host(panel)
-  let entered = false
   sized(at, (width) => {
     const m = measure(at)
     const c = cartesian({ width, height: PLOT_HEIGHT, m, y, x, headroom: 18 })
@@ -45,8 +44,6 @@ export function histogramBlock(b: ChartBlock): HTMLElement {
       }
     }
     c.svg.append(words)
-    if (!entered) c.svg.classList.add('enter')
-    entered = true
     at.replaceChildren(c.svg)
   })
   return panel

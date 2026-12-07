@@ -22,6 +22,16 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Charts arrive as they come into view.** Columns rise from their baseline, bars
+reach out from theirs, lines draw themselves with their shading wiped in
+behind, and points, slices and cells settle into place one after another, in
+the portal and in `<cronos-report>`. Each chart plays once, when the reader
+scrolls to it; a resize, a print and a live screen's refresh draw it in place,
+and a reader whose system asks for reduced motion sees no movement at all. The
+entrance existed before but was thrown away by the redraw at the chart's real
+width, so almost nothing moved. PDFs are unchanged. The embed bundle grows by
+0.5 KB gzip.
+
 **A backup before every schema change, and `cronosd backup` / `cronosd
 restore`.** A build about to migrate the store copies it first into
 `/var/lib/cronos/backups` (`CRONOS_BACKUP_DIR`), kept 30 days. Postgres stores

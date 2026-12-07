@@ -122,7 +122,7 @@ export class CronosReport extends Base {
       if (got.payload) {
         this.#every = got.payload.live ?? 0
         this.#tag = got.tag
-        this.#render(got.payload)
+        this.#render(got.payload, quiet)
         this.dispatchEvent(new CustomEvent('cronos:load', { detail: { report } }))
       }
     } catch (err) {
@@ -152,7 +152,10 @@ export class CronosReport extends Base {
     }, seconds * 1000 * (0.9 + Math.random() * 0.2))
   }
 
-  #render(payload: ReportPayload) {
+  /* `quiet` is a live screen redrawing figures that changed while somebody
+     watched it: drawn in place, rather than every chart arriving again on a
+     wall dashboard every few seconds. */
+  #render(payload: ReportPayload, quiet = false) {
     const filters = payload.filters ?? []
     /* The report format has always described these as controls on a filter
        bar; nothing drew one, so every host page built its own. It is drawn
@@ -162,14 +165,15 @@ export class CronosReport extends Base {
       ? null
       : filterBar(filters, this.#filters, (next) => { this.filters = next })
     fill(this.#bar, ...(bar ? [bar] : []))
-    fill(this.#body, ...payload.blocks.map((b) => this.#block(b, filters)))
+    fill(this.#body, ...payload.blocks.map((b) => this.#block(b, filters, quiet)))
   }
 
   /* Drawn by @cronos/charts, which the portal draws with too. There were
      three renderers of this payload and the portal's drew one chart type out
      of fourteen; two implementations of the same switch is how that happens. */
-  #block(b: Block, filters: FilterDef[]): HTMLElement {
+  #block(b: Block, filters: FilterDef[], still: boolean): HTMLElement {
     const node = drawBlock(b, {
+      still,
       mapView: (ask, signal) => this.#mapView(ask, signal),
       // A region clicked, or a map's view: set as if the filter bar had set
       // it, and told to the host page, which may keep its own controls.

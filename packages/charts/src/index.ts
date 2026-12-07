@@ -32,6 +32,7 @@ import { tableBlock } from './blocks/table'
 import { textBlock } from './blocks/text'
 import { unsupported } from './blocks/unsupported'
 import { drillable } from './drill'
+import { arrive } from './motion'
 import type { Block, ChartBlock, DrawOptions } from './types'
 
 /**
@@ -70,7 +71,9 @@ export function drawBlock(b: Block, opts: DrawOptions = {}): HTMLElement {
  * for the same reason the one above does.
  */
 export function drawChart(b: ChartBlock, opts: DrawOptions = {}): HTMLElement {
-  return b.chart === 'map' ? mapBlock(b, opts) : drillable(chartOf(b, opts), b, opts)
+  if (b.chart === 'map') return mapBlock(b, opts)
+  const panel = drillable(chartOf(b, opts), b, opts)
+  return opts.still ? panel : arrive(panel)
 }
 
 function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
