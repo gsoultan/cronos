@@ -2,10 +2,12 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { useWorkspace } from '../lib/WorkspaceContext'
 import { PlatformPage } from '../routes/platform/PlatformPage'
 import { WorkersPage } from '../routes/platform/WorkersPage'
+import { UpdatesPage } from '../routes/platform/UpdatesPage'
 
 const ENTRIES = [
   { splat: '', label: 'Organizations' },
   { splat: 'workers', label: 'Workers' },
+  { splat: 'updates', label: 'Updates' },
 ] as const
 
 /**
@@ -52,7 +54,8 @@ export function PlatformShell() {
         </Link>
       </header>
       <main id="main" className="mx-auto w-full min-w-0 max-w-[1600px] p-4 md:px-8 md:py-8">
-        {path.startsWith('/platform/workers') ? <WorkersPage /> : <PlatformPage />}
+        {path.startsWith('/platform/workers') ? <WorkersPage />
+          : path.startsWith('/platform/updates') ? <UpdatesPage /> : <PlatformPage />}
       </main>
     </div>
   )
