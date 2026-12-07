@@ -1652,6 +1652,20 @@ test('a slope chart writes its two dimensions and reads them back', () => {
   expect(back.input.blocks[0]).toMatchObject({ kind: 'slope', series: 'region', groupBy: 'ordered_at' })
 })
 
+test('a butterfly writes its two sides and reads them back', () => {
+  const input = {
+    name: 'Pyramid', slug: 'pyramid', dataset: 'sales',
+    blocks: [{ kind: 'butterfly', title: 'Online against stores', groupBy: 'category',
+      metrics: [{ field: 'revenue', aggregate: 'sum' }, { field: 'cost', aggregate: 'sum' }] }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: butterfly')
+  expect(emitted).not.toContain('y:')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'butterfly', groupBy: 'category', metrics: [{ field: 'revenue' }, { field: 'cost' }] })
+})
+
 test('a tree writes its parent and reads it back', () => {
   const input = {
     name: 'Org', slug: 'org', dataset: 'teams',

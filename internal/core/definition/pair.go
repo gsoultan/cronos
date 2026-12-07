@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Gembit Soultan Shirazi <gembit.soultan@gmail.com>
 // SPDX-License-Identifier: BUSL-1.1
 //
-// validatePair checks the charts that read two metrics against each category: dumbbell and variance.
+// validatePair checks the charts that read two metrics against each category: dumbbell, variance and butterfly.
 
 package definition
 
@@ -12,8 +12,11 @@ import "fmt"
 // variance, the plan each row is measured from and the actual measured to it.
 func (b Block) validatePair(output string, i int) error {
 	what := "the one each row runs from and the one it runs to"
-	if b.Chart == VarianceChart {
+	switch b.Chart {
+	case VarianceChart:
 		what = "the plan each row is measured from and the actual measured against it"
+	case ButterflyChart:
+		what = "the one drawn left of the names and the one drawn right"
 	}
 	switch {
 	case b.Y.Field != "":

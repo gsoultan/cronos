@@ -26,6 +26,7 @@ export const PALETTE: PaletteEntry[] = [
   { kind: 'column', label: 'Column chart', hint: 'Categories left to right', use: 'A handful of categories, or periods, side by side.', needs: ['1 measure', '1 category'], also: 'compare vertical' },
   { kind: 'combo', label: 'Bars + line', hint: 'Two measures together', use: 'Two measures on one chart: an amount and a rate.', needs: ['2 measures', '1 category'], also: 'combination dual axis' },
   { kind: 'dumbbell', label: 'Dumbbell', hint: 'Before against after', use: 'Before against after for each row: last year and this, plan and actual.', needs: ['2 measures', '1 category'], also: 'change gap compare' },
+  { kind: 'butterfly', label: 'Butterfly', hint: 'Two sides, back to back', use: 'Two measures back to back for each row: women and men by age, this year against last.', needs: ['2 measures', '1 category'], also: 'population pyramid tornado back to back mirror compare two sides' },
   { kind: 'variance', label: 'Variance', hint: 'Over and under plan', use: 'How far each row came in over or under plan, and whether that is good.', needs: ['2 measures', '1 category'], also: 'budget actual plan deviation over under ibcs' },
   { kind: 'diverging', label: 'Diverging bar', hint: 'Which way each row leans', use: 'Survey answers or scores split at a middle: disagree against agree, detractors against promoters.', needs: ['1 measure', '2 categories'], also: 'likert survey nps sentiment agree disagree' },
   { kind: 'pareto', label: 'Pareto', hint: 'The few that make most of it', use: 'The few items that make most of the total, and the long tail.', needs: ['1 measure', '1 category'], also: '80/20 cumulative share ranking' },
@@ -67,7 +68,7 @@ export const PALETTE: PaletteEntry[] = [
  */
 export const GROUPS: { name: string; kinds: TileKind[] }[] = [
   { name: 'Numbers', kinds: ['stat', 'gauge', 'bullet'] },
-  { name: 'Compare', kinds: ['bar', 'lollipop', 'column', 'combo', 'dumbbell', 'variance', 'diverging', 'pareto', 'radar'] },
+  { name: 'Compare', kinds: ['bar', 'lollipop', 'column', 'combo', 'dumbbell', 'butterfly', 'variance', 'diverging', 'pareto', 'radar'] },
   { name: 'Over time', kinds: ['line', 'area', 'control', 'cohort', 'bump', 'slope', 'waterfall', 'calendar', 'timeline', 'candlestick'] },
   { name: 'Part of a whole', kinds: ['pie', 'donut', 'waffle', 'treemap', 'sunburst', 'marimekko', 'funnel'] },
   { name: 'Spread and relation', kinds: ['scatter', 'bubble', 'histogram', 'boxplot', 'heatmap'] },

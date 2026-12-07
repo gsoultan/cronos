@@ -82,7 +82,7 @@ export type TileKind =
   | 'combo' | 'funnel' | 'waterfall' | 'heatmap' | 'gauge' | 'treemap'
   | 'radar' | 'bullet' | 'histogram' | 'boxplot' | 'sankey' | 'sunburst' | 'calendar' | 'pareto' | 'timeline'
   | 'dumbbell' | 'variance' | 'diverging' | 'bump' | 'control' | 'cohort' | 'marimekko' | 'waffle' | 'tree' | 'candlestick'
-  | 'lollipop' | 'slope'
+  | 'lollipop' | 'slope' | 'butterfly'
 
 /** The tiles that bucket a dimension and fold a measure. */
 export const CATEGORICAL: TileKind[] = [
@@ -91,7 +91,7 @@ export const CATEGORICAL: TileKind[] = [
 ]
 
 /** The tiles that read a list of measures rather than one. */
-export const METERED: TileKind[] = ['combo', 'funnel', 'dumbbell', 'variance', 'candlestick']
+export const METERED: TileKind[] = ['combo', 'funnel', 'dumbbell', 'variance', 'candlestick', 'butterfly']
 
 /** The tiles that need a second dimension to place a value. */
 export const GRIDDED: TileKind[] = ['heatmap', 'pivot']
