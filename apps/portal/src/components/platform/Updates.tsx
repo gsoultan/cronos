@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Button, PasswordInput, Select, TextInput } from '@mantine/core'
-import { Field } from './form/Field'
-import { StatusPill } from './StatusPill'
-import { ApiError } from '../lib/api'
+import { PageHeader } from '../PageHeader'
+import { Field } from '../form/Field'
+import { StatusPill } from '../StatusPill'
+import { ApiError } from '../../lib/api'
+import { Alert } from './shared'
 import {
   checkForUpdates, installUpdate, setUpdatePolicy, updates,
   type CronosServer, type Rollout, type RolloutStep, type UpdateEvent, type UpdatePolicy,
   type UpdateStatus,
-} from '../lib/platform'
+} from '../../lib/platform'
 
 const CARD = 'mb-6 overflow-hidden rounded-lg border border-line bg-surface shadow-card'
 const HEAD = 'flex flex-wrap items-center justify-between gap-4 border-b border-line p-4'
@@ -23,7 +25,19 @@ const WATCHING_MS = 3000
  * While an update runs the page reads every few seconds, and a read that fails
  * is not an error: the server answering it may be the one restarting.
  */
-export function LiveUpdates({ onRefused }: { onRefused: (m: string) => void }) {
+export function Updates() {
+  const [refused, setRefused] = useState('')
+  return (
+    <div data-testid="updates-page">
+      <PageHeader title="Updates"
+        description="The release each server runs, the newest one out, and what installs by itself." />
+      <Alert message={refused} />
+      <LiveUpdates onRefused={setRefused} />
+    </div>
+  )
+}
+
+function LiveUpdates({ onRefused }: { onRefused: (m: string) => void }) {
   const [status, setStatus] = useState<UpdateStatus | null>(null)
   const [reloads, setReloads] = useState(0)
   const moving = status?.rollout?.phase === 'running'
@@ -80,7 +94,7 @@ function ReleaseCard({ status, onChanged, onRefused }: {
             Running <span data-testid="updates-running">{tag(status.running)}</span>
           </h2>
           <p className="mt-1 text-small text-ink-secondary">
-            {check.at ? `Last checked ${when(check.at)}.` : 'Not checked yet.'} Every server checks once a day.
+            {check.at && !check.at.startsWith('0001') ? `Last checked ${when(check.at)}.` : 'Not checked yet.'} Every server checks once a day.
           </p>
         </div>
         <Button loading={checking} data-testid="updates-check"
@@ -325,7 +339,8 @@ function PolicyCard({ policy, onSaved, onRefused }: {
           <h2 className="text-lead font-semibold text-ink">Installing by itself</h2>
           <p className="mt-1 max-w-[68ch] text-small text-ink-secondary">
             Inside the window, the servers install what you allow here the same way Install does.
-            A release that failed once is never tried again by itself.
+            A release that failed once is never tried again by itself. The time zone is a tz
+            database name, such as Asia/Jakarta or UTC.
           </p>
         </div>
       </div>
@@ -334,8 +349,8 @@ function PolicyCard({ policy, onSaved, onRefused }: {
           <Select data={MODES} value={draft.mode} allowDeselect={false} data-testid="updates-mode"
             onChange={(v) => v && set({ mode: v as UpdatePolicy['mode'] })} />
         </Field>
-        <Field label="Time zone" help="As in the tz database: Asia/Jakarta, Europe/Berlin, UTC.">
-          <TextInput value={draft.zone} onChange={(e) => set({ zone: e.currentTarget.value })} />
+        <Field label="Time zone">
+          <TextInput placeholder="Asia/Jakarta" value={draft.zone} onChange={(e) => set({ zone: e.currentTarget.value })} />
         </Field>
         <Field label="Window opens at">
           <Select data={HOURS} value={String(draft.from)} allowDeselect={false}

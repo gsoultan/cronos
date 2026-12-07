@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { platformSelf } from '../lib/platformSelf'
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
 import { effectiveRole, projects } from '../lib/workspace'
 import type { Organization, Project, ProjectRole } from '../lib/workspace'
 import { connected, enterableProjects, enterProject } from '../lib/api'
 import { byRecent, matching, searchable, used } from '../lib/switching'
+import { isGlobal } from '../lib/navigation'
 import { roleLabel } from './ProjectSwitcher'
 
 interface Props {
@@ -58,8 +60,23 @@ export function withCurrent(
  */
 export function ProjectMenu({ org, project, onChange, onKeyDown, onDone }: Props) {
   const live = connected()
+  const navigate = useNavigate()
+  const path = useRouterState({ select: (s) => s.location.pathname })
+  /* The platform console is about the server, not a project, so choosing a
+     project there means leaving it for that project's reports — the current
+     project included, which is how somebody goes back to where they were. */
+  const leaving = isGlobal(path)
+  const arrive = () => { if (leaving) void navigate({ to: '/' }) }
+  const here = (p: Project) => !leaving && p.id === project.id
   const [query, setQuery] = useState('')
   const [failed, setFailed] = useState<string | null>(null)
+
+  /* Global, for the people who administer the server: the platform console,
+     offered here beside the projects because it is the other place to be. */
+  const platform = useQuery({
+    queryKey: ['platform-self'], queryFn: platformSelf,
+    enabled: live, staleTime: Number.POSITIVE_INFINITY,
+  })
 
   const enterable = useQuery({
     queryKey: ['enterable-projects'],
@@ -74,7 +91,7 @@ export function ProjectMenu({ org, project, onChange, onKeyDown, onDone }: Props
   const shown = matching(all, query, (p) => p.name)
 
   async function choose(next: Project) {
-    if (next.id === project.id) return onDone()
+    if (next.id === project.id) { arrive(); return onDone() }
     if (live) {
       try {
         setFailed(null)
@@ -93,6 +110,7 @@ export function ProjectMenu({ org, project, onChange, onKeyDown, onDone }: Props
     }
     used('project', `${org.id}/${next.id}`)
     setQuery('')
+    arrive()
     onDone()
   }
 
@@ -101,6 +119,19 @@ export function ProjectMenu({ org, project, onChange, onKeyDown, onDone }: Props
       onKeyDown={onKeyDown}
       className="absolute top-11 right-0 z-60 grid w-80 gap-0.5 max-md:fixed max-md:inset-x-3 max-md:top-14 max-md:w-auto
                  rounded-lg border border-line bg-surface p-2 shadow-pop">
+      {platform.data && (
+        <>
+          <Link to="/platform/$" params={{ _splat: '' }} role="menuitem" data-testid="platform-link"
+            onClick={onDone}
+            className={`flex w-full items-center gap-2 rounded-md px-2 py-2 text-ink no-underline
+                        hover:bg-hover ${leaving ? 'bg-accent-wash' : ''}`}>
+            <span className={`min-w-0 flex-1 truncate text-small ${leaving ? 'font-semibold' : ''}`}>Global</span>
+            <span className="shrink-0 text-caption text-ink-muted">Every organization</span>
+            <span className="w-3 text-accent" aria-hidden>{leaving ? '✓' : ''}</span>
+          </Link>
+          <div className="mx-2 my-1 border-t border-line" />
+        </>
+      )}
       <p className="mx-2 mt-1 mb-1 text-micro font-semibold tracking-[0.06em] text-ink-muted uppercase">
         Projects in {org.name}
       </p>
@@ -113,11 +144,11 @@ export function ProjectMenu({ org, project, onChange, onKeyDown, onDone }: Props
         <button key={p.id} type="button" role="menuitem" data-testid="workspace-item"
           onClick={() => void choose(p)}
           className={`flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-2
-                      text-left hover:bg-hover ${p.id === project.id ? 'bg-accent-wash' : ''}`}>
+                      text-left hover:bg-hover ${here(p) ? 'bg-accent-wash' : ''}`}>
           <span className={`min-w-0 flex-1 truncate text-small text-ink ${
-            p.id === project.id ? 'font-semibold' : ''}`}>{p.name}</span>
+            here(p) ? 'font-semibold' : ''}`}>{p.name}</span>
           <span className="shrink-0 text-caption text-ink-muted">{roleLabel(org, p)}</span>
-          <span className="w-3 text-accent" aria-hidden>{p.id === project.id ? '✓' : ''}</span>
+          <span className="w-3 text-accent" aria-hidden>{here(p) ? '✓' : ''}</span>
         </button>
       ))}
       {live && enterable.isPending && (

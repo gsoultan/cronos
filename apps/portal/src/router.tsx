@@ -1,16 +1,21 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent } from '@tanstack/react-router'
 import { Shell } from './components/Shell'
-import { ReportsPage } from './routes/ReportsPage'
 
 const rootRoute = createRootRoute({ component: Shell })
 
-/* The list is the landing route, so it ships eagerly. Everything else loads on
-   navigation — charts, the virtualiser and the filter builder are the bulk of
+/* The list is the landing route. It used to ship in the first bundle, and
+   React 19.3 grew that bundle past its budget; the list's Mantine controls were
+   the 22 KB that could move. Its chunk is asked for the moment this module
+   runs, so it arrives alongside the catalogue it lists rather than after it —
+   the list cannot draw before that answer anyway. Everything else loads on
+   navigation: charts, the virtualiser and the filter builder are the bulk of
    the app and no one needs them to read a list of report names. */
+const reportsPage = () => import('./routes/ReportsPage')
+void reportsPage()
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: ReportsPage,
+  component: lazyRouteComponent(reportsPage, 'ReportsPage'),
 })
 
 const reportRoute = createRoute({
@@ -169,14 +174,14 @@ const orgSettingsRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/OrgSettingsPage'), 'OrgSettingsPage'),
 })
 
-/* The platform console: the deployment rather than a tenant, in a frame of
-   its own. One route and one chunk for all of it, because none of it belongs
-   on a tenant's first screen; the console chooses its page from the rest of
-   the path (components/PlatformShell). */
+/* The platform console: the server rather than one organization, in the same
+   shell as everything else. One route and one chunk for all of it, because
+   none of it belongs on anybody's first screen; the console chooses its page
+   from the rest of the path (routes/platform/PlatformConsole). */
 const platformRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/platform/$',
-  component: lazyRouteComponent(() => import('./components/PlatformShell'), 'PlatformShell'),
+  component: lazyRouteComponent(() => import('./routes/platform/PlatformConsole'), 'PlatformConsole'),
 })
 
 const schedulesRoute = createRoute({

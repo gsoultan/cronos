@@ -7,6 +7,7 @@ import { OrgSwitcher } from './OrgSwitcher'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { useWorkspace } from '../lib/WorkspaceContext'
 import { useMenu } from '../lib/useMenu'
+import { isGlobal, platformNav } from '../lib/navigation'
 
 /* The list behind ⌘K, fetched the first time somebody opens it. */
 /* What the account button opens, fetched the first time it is. */
@@ -46,6 +47,7 @@ const SECTIONS: Record<string, string> = {
   account: 'Your account',
   about: 'About cronos',
   org: 'Projects',
+  platform: 'Platform',
 }
 
 /* What /data holds, since it holds two things and they are not interchangeable. */
@@ -83,6 +85,11 @@ export function crumbs(path: string): string[] {
   if (section === 'reports' && parts[0] === 'new') return [head, 'New report']
 
   if (section === 'activity') return [head, 'History']
+  // The console's pages are named as its sidebar names them.
+  if (section === 'platform') {
+    const page = platformNav().find((e) => e.to === `/platform${rest[0] ? `/${rest[0]}` : ''}`)
+    return page ? [head, page.label] : [head]
+  }
   // The organisation's pages are named by the page, not by "org".
   if (section === 'org') return ORG_PAGES[rest[0] ?? ''] ? [ORG_PAGES[rest[0] ?? '']!] : []
 
@@ -179,10 +186,12 @@ export function Header({ collapsed, onToggleSidebar, drawerOpen, onToggleDrawer,
  */
 function Context() {
   const { org, project, setContext, branding } = useWorkspace()
+  // Global, in the platform console, belongs to no organization.
+  const global = useRouterState({ select: (s) => isGlobal(s.location.pathname) })
   return (
     <div className="flex min-w-0 items-center gap-1" data-testid="workspace-context">
-      <OrgSwitcher org={org} mark={branding.mark?.url} />
-      <span className="text-lead font-light text-line" aria-hidden>/</span>
+      {!global && <OrgSwitcher org={org} mark={branding.mark?.url} />}
+      {!global && <span className="text-lead font-light text-line" aria-hidden>/</span>}
       <ProjectSwitcher org={org} project={project} onChange={setContext} />
     </div>
   )
