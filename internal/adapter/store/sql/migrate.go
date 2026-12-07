@@ -679,6 +679,31 @@ CREATE TABLE IF NOT EXISTS cronos_applied_fixes (
   PRIMARY KEY (org, id)
 );`,
 	},
+	{
+		ID:   20,
+		Name: "worker jobs",
+		/*
+		   Queries the platform asks a worker to run against a source only
+		   that worker reaches, and their answers.
+
+		   In the store rather than in memory because the worker's long poll
+		   and the request waiting on the answer can land on two different
+		   replicas. A row lives for seconds: the asker deletes it when the
+		   answer arrives or it gives up, and anything older than a few
+		   minutes is swept. The body holds compiled SQL and its arguments,
+		   never a credential.
+		*/
+		SQL: `
+CREATE TABLE IF NOT EXISTS cronos_worker_jobs (
+  id         TEXT PRIMARY KEY,
+  worker_id  TEXT NOT NULL,
+  state      TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  answer     TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cronos_worker_jobs_queue ON cronos_worker_jobs (worker_id, state);`,
+	},
 }
 
 // migrationTable records what has run. Created outside the ordered list,

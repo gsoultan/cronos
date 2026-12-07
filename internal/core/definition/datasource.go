@@ -22,6 +22,20 @@ type DataSource struct {
 	// Driver selects the adapter: postgres, mysql, sqlserver, sqlite,
 	// object-store, google-sheets, synology-office.
 	Driver string `json:"driver" yaml:"driver"`
+	/*
+	   Worker is the worker that reaches this source, when the platform cannot.
+
+	   A database on Mulford's own network answers the worker in that network
+	   and nothing else. Naming the worker here is what makes it usable: the
+	   platform compiles each query as it always does and the worker runs it
+	   where the database is, so previewing, testing and rendering on the
+	   platform work against a source it will never see. Viewers at that
+	   worker's addresses are answered straight from the source.
+
+	   A source reached through a worker cannot be joined with another source
+	   in one dataset: the join would have to happen somewhere both are.
+	*/
+	Worker string `json:"worker,omitempty" yaml:"worker,omitempty"`
 	// DSN is how to connect. ${secret:name} is resolved at load, never stored
 	// expanded and never returned by the management API.
 	DSN string `json:"dsn,omitempty" yaml:"dsn,omitempty"`

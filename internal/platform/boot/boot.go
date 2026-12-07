@@ -210,12 +210,17 @@ func Serve(log *slog.Logger) error {
 	// per project per restart for the same answer. Each project reads its own
 	// keys through it — see basemap.Resolver.For.
 	maps := basemap.New(secrets(cfg), log)
+	relay := relayOf(cfg, records)
 	// Before the connections open, so the first query any project runs is
 	// timed. Stopped last, so what it holds is flushed after the server is.
 	recorder, stopRecording := recording(records, cfg.ExplainSlow, log)
 	defer stopRecording()
 	for _, rt := range runtimes {
-		rt.vault = keeping(cfg, rt, records, sealer, kept, several, log)
+		// A worker's process keeps each project's own secrets apart even when
+		// it serves one, because the folder it reads is the worker's, shared
+		// with every other organization's process on the machine.
+		rt.vault = keeping(cfg, rt, records, sealer, kept, several || cfg.ViewOnly, log)
+		rt.reach = reaching(cfg, relay, rt)
 		rt.recorder = recorder
 		if err := finish(ctx, cfg, rt, defs, records, maps, log); err != nil {
 			return err
@@ -293,6 +298,12 @@ func Serve(log *slog.Logger) error {
 		return err
 	}
 
+	stopRelays, err := answerRelays(cfg, runtimes, log)
+	if err != nil {
+		return err
+	}
+	defer stopRelays()
+
 	advice := adviser(records, locations(runtimes), recorder)
 	handler := api.Routes(api.Deps{
 		Projects: projects, Signer: signer, EmbedSigner: embedSigner,
@@ -319,6 +330,7 @@ func Serve(log *slog.Logger) error {
 		Platform:     platform(records),
 		Fleet:        fleetOf(records),
 		Snapshots:    snapshotsOf(records, sealer),
+		Jobs:         jobsOf(relay),
 		OrgProjects:  orgProjects(records),
 		Affiliations: affiliations(records),
 		Memberships:  memberships(records),

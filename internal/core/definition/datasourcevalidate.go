@@ -7,6 +7,7 @@ package definition
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 )
 
@@ -20,6 +21,9 @@ var drivers = map[string]bool{
 	DriverGoogleSheets: true, DriverSynologyOffice: true,
 }
 
+// workerName is how a worker is named on the platform.
+var workerName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
+
 // formats are what an object store may hold.
 var formats = map[string]bool{"parquet": true, "csv": true, "json": true}
 
@@ -31,6 +35,9 @@ func (d DataSource) Validate() error {
 	case !drivers[d.Driver]:
 		return fmt.Errorf("%w: source %q has driver %q, which this build cannot open",
 			ErrInvalid, d.Name, d.Driver)
+	case d.Worker != "" && (!workerName.MatchString(d.Worker) || d.Federated()):
+		return fmt.Errorf("%w: source %q: worker %q must name a worker, and only a database is reached through one",
+			ErrInvalid, d.Name, d.Worker)
 	}
 	if d.Sheet() {
 		return d.validateSheet()

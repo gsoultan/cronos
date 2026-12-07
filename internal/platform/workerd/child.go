@@ -17,28 +17,39 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/gsoultan/cronos/internal/core/worker"
 )
 
 // child is one running cronosd.
 type child struct {
 	addr string
-	cmd  *exec.Cmd
-	done chan struct{}
+	// relay is where the process answers this worker's relayed queries, on
+	// loopback only and with token, never through the front door.
+	relay string
+	token string
+	cmd   *exec.Cmd
+	done  chan struct{}
 }
 
 // startChild runs the organization's cronosd and waits until it answers ready.
-func startChild(ctx context.Context, cfg Config, o *org, log *slog.Logger) (*child, error) {
+func startChild(ctx context.Context, cfg Config, o *org, self string, log *slog.Logger) (*child, error) {
 	addr, err := freeAddr()
 	if err != nil {
 		return nil, err
 	}
-	cmd := exec.Command(cfg.Self, "serve")
-	cmd.Env = childEnv(o, addr)
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if err := cmd.Start(); err != nil {
+	relay, err := freeAddr()
+	if err != nil {
 		return nil, err
 	}
-	c := &child{addr: addr, cmd: cmd, done: make(chan struct{})}
+	c := &child{addr: addr, relay: relay, token: worker.NewKey(), done: make(chan struct{})}
+	c.cmd = exec.Command(cfg.Self, "serve")
+	c.cmd.Env = childEnv(o, c, self)
+	c.cmd.Stdout, c.cmd.Stderr = os.Stdout, os.Stderr
+	if err := c.cmd.Start(); err != nil {
+		return nil, err
+	}
+	cmd := c.cmd
 	go func() { _ = cmd.Wait(); close(c.done) }()
 	if err := c.ready(ctx); err != nil {
 		c.stop()
@@ -56,11 +67,15 @@ any cronosd (where Typst is, the log level). The worker's own key and the
 platform address are deliberately absent: the organization's process never
 talks to the platform, so it holds nothing that could.
 */
-func childEnv(o *org, addr string) []string {
+func childEnv(o *org, c *child, self string) []string {
 	var env []string
 	for _, kv := range os.Environ() {
 		name, _, _ := strings.Cut(kv, "=")
-		if !strings.HasPrefix(name, "CRONOS_") || name == "CRONOS_TYPST_BIN" || name == "CRONOS_LOG_LEVEL" {
+		// The secrets folder too: a source's password can be kept on the
+		// worker alone, under <dir>/<org>/<project>/<name>, never on the
+		// platform. Each process reads only its own organization's projects.
+		if !strings.HasPrefix(name, "CRONOS_") || name == "CRONOS_TYPST_BIN" || name == "CRONOS_LOG_LEVEL" ||
+			name == "CRONOS_SECRETS_DIR" {
 			env = append(env, kv)
 		}
 	}
@@ -69,7 +84,7 @@ func childEnv(o *org, addr string) []string {
 		projects = append(projects, o.name+"/"+p)
 	}
 	return append(env,
-		"CRONOS_ADDR="+addr,
+		"CRONOS_ADDR="+c.addr,
 		"CRONOS_STORE_DRIVER=sqlite",
 		"CRONOS_STORE_DSN=file:"+filepath.Join(o.dir, "store.db"),
 		"CRONOS_DEFINITIONS="+filepath.Join(o.dir, "definitions"),
@@ -78,6 +93,10 @@ func childEnv(o *org, addr string) []string {
 		"CRONOS_SIGNING_KEY="+o.keys.Signing,
 		"CRONOS_EMBED_KEY="+o.keys.Embed,
 		"CRONOS_VIEW_ONLY=1",
+		// Which sources are this worker's to open and to answer for.
+		"CRONOS_WORKER_NAME="+self,
+		"CRONOS_RELAY_ADDR="+c.relay,
+		"CRONOS_RELAY_TOKEN="+c.token,
 	)
 }
 

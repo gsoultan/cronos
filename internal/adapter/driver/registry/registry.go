@@ -28,6 +28,8 @@ type source struct {
 	def     definition.DataSource
 	db      *sql.DB
 	dialect query.Dialect
+	// remote answers in place of db for a source a worker reaches.
+	remote Remote
 }
 
 // Registry holds a connection per datasource.
@@ -68,6 +70,11 @@ type Registry struct {
 	// google is how Google's API is reached, the same for every source. See
 	// UseGoogle.
 	google google.Options
+
+	// self is the worker this process is, or "" on the platform; relay asks
+	// a worker for a source this process cannot reach. See Reaching.
+	self  string
+	relay Relay
 }
 
 /*
@@ -129,7 +136,8 @@ So the source is skipped, its reason is returned for the caller to log and
 count, and every report that does not read it keeps working. One that does read
 it fails with a message naming the source, which is where somebody can act.
 */
-func New(defs []definition.DataSource, secrets secret.Resolver, log *slog.Logger) (*Registry, error) {
+func New(defs []definition.DataSource, secrets secret.Resolver, log *slog.Logger,
+	options ...Option) (*Registry, error) {
 	r := &Registry{
 		sources:     map[string]*source{},
 		federations: map[string]*federation{},
@@ -138,6 +146,9 @@ func New(defs []definition.DataSource, secrets secret.Resolver, log *slog.Logger
 		unopened:    map[string]error{},
 		stop:        make(chan struct{}),
 		sweepEvery:  sweepEvery,
+	}
+	for _, o := range options {
+		o(r)
 	}
 
 	for _, def := range defs {
@@ -166,6 +177,9 @@ other — the drift this package has already been bitten by twice, in a driver
 check and in a timezone.
 */
 func (r *Registry) prepare(def definition.DataSource) (*source, error) {
+	if r.pinned(def) {
+		return r.relayed(def)
+	}
 	if def.Federated() {
 		// An object store is not connected to; it is read through an engine
 		// that can address files. It is registered so a dataset can name it,
@@ -321,6 +335,12 @@ func (r *Registry) Engine(ctx context.Context, ds definition.Dataset) (run.Engin
 	if len(ds.Sources) == 1 && !r.needsFederation(ds.Sources[0]) {
 		return r.single(ds, ds.Sources[0])
 	}
+	for _, ref := range ds.Sources {
+		if _, far := r.remote(ref.Ref); far {
+			return run.Engine{}, fmt.Errorf("%w: dataset %q reads %q with other sources",
+				ErrRelayedJoin, ds.Name, ref.Ref)
+		}
+	}
 	return r.federate(ctx, ds)
 }
 
@@ -344,6 +364,10 @@ func (r *Registry) single(ds definition.Dataset, ref definition.SourceRef) (run.
 	s, ok := r.sources[ref.Ref]
 	if !ok {
 		return run.Engine{}, fmt.Errorf("%w: dataset %q reads %q", ErrUnknownSource, ds.Name, ref.Ref)
+	}
+	if s.remote != nil {
+		// The worker applies the source's limits where it runs the statement.
+		return run.Engine{Executor: s.remote, Builder: query.NewBuilder(s.dialect)}, nil
 	}
 	if s.db == nil {
 		// Engine routes federated sources away before reaching this, so a nil
@@ -473,6 +497,9 @@ func (r *Registry) Close() error {
 func (r *Registry) Probe(ctx context.Context, name string) (time.Duration, error) {
 	if def, ok := r.sheet(name); ok {
 		return r.probeSheet(ctx, def)
+	}
+	if far, ok := r.remote(name); ok {
+		return far.Probe(ctx)
 	}
 	db, ok := r.DB(name)
 	if !ok {

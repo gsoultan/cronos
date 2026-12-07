@@ -63,3 +63,6 @@ func raw(n int) []byte {
 	}
 	return b
 }
+
+// NewJobID names a relayed job.
+func NewJobID() string { return "job_" + hex.EncodeToString(raw(12)) }

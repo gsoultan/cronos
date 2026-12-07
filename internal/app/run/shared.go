@@ -110,6 +110,25 @@ func (c *shared) leave(key string, f *flight) {
 	f.abandon()
 }
 
+/*
+watch makes the caller leave f when ctx ends, and returns what to call as the
+caller returns.
+
+Not context.AfterFunc's stop alone. A cancelled context closes its Done before
+it starts the functions waiting on it, so a caller woken by Done can return and
+stop the leave before it has run: the last screen to hang up then leaves its
+query running for nobody. When the stop is what prevented it, the caller
+leaves here instead.
+*/
+func (c *shared) watch(ctx context.Context, key string, f *flight) func() {
+	stop := context.AfterFunc(ctx, func() { c.leave(key, f) })
+	return func() {
+		if stop() && ctx.Err() != nil {
+			c.leave(key, f)
+		}
+	}
+}
+
 func newShared() *shared {
 	return &shared{entries: map[string]*kept{}, flights: map[string]*flight{}}
 }
@@ -191,8 +210,7 @@ func (x sharingExecutor) Execute(ctx context.Context, p query.Plan) (Rows, error
 	if f, ok := c.flights[key]; ok {
 		f.watchers++
 		c.mu.Unlock()
-		stop := context.AfterFunc(ctx, func() { c.leave(key, f) })
-		defer stop()
+		defer c.watch(ctx, key, f)()
 		select {
 		case <-f.done:
 		case <-ctx.Done():
@@ -217,8 +235,7 @@ func (x sharingExecutor) Execute(ctx context.Context, p query.Plan) (Rows, error
 	c.mu.Unlock()
 	go x.fly(reading, key, p, f, every)
 
-	stop := context.AfterFunc(ctx, func() { c.leave(key, f) })
-	defer stop()
+	defer c.watch(ctx, key, f)()
 	select {
 	case <-f.done:
 	case <-ctx.Done():

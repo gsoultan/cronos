@@ -298,7 +298,13 @@ func TestASharedQueryStopsWhenEveryScreenHasHungUp(t *testing.T) {
 	first, firstDone := screen()
 	<-st.started
 	second, secondDone := screen()
-	time.Sleep(50 * time.Millisecond) // the second is waiting on the first's query
+	// The second is waiting on the first's query.
+	for joined := time.Now().Add(5 * time.Second); s.Waiting() < 2; {
+		if time.Now().After(joined) {
+			t.Fatal("the second screen never joined the first's query")
+		}
+		time.Sleep(time.Millisecond)
+	}
 
 	first()
 	if err := <-firstDone; err == nil {
@@ -311,11 +317,11 @@ func TestASharedQueryStopsWhenEveryScreenHasHungUp(t *testing.T) {
 
 	second()
 	<-secondDone
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(5 * time.Second)
 	for st.cancelled.Load() == 0 && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
 	}
-	if st.cancelled.Load() != 1 {
-		t.Fatal("every screen hung up and the query kept running on the database")
+	if n := st.cancelled.Load(); n != 1 {
+		t.Fatalf("every screen hung up and %d queries were cancelled on the database, want 1", n)
 	}
 }

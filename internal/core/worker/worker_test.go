@@ -7,6 +7,7 @@ package worker_test
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -89,5 +90,24 @@ func TestSecretsCanBeToldApartAndAreNeverStoredAsIs(t *testing.T) {
 	}
 	if worker.Hash(tok) == tok || worker.Hash(tok) == worker.Hash(worker.NewToken()) {
 		t.Fatal("hash is the secret, or two secrets hash alike")
+	}
+}
+
+func TestACellComesBackAsTheTypeItLeftAs(t *testing.T) {
+	at := time.Date(2026, 3, 1, 6, 0, 0, 123, time.FixedZone("WIB", 7*3600))
+	for _, v := range []any{nil, int64(9007199254740993), 2.5, "Mulford", []byte{0, 1, 2}, true, at} {
+		got, err := worker.CellOf(v).Value()
+		if err != nil {
+			t.Fatalf("%v: %v", v, err)
+		}
+		if gt, ok := got.(time.Time); ok {
+			if !gt.Equal(at) {
+				t.Fatalf("time came back %v", gt)
+			}
+			continue
+		}
+		if fmt.Sprintf("%T %v", got, got) != fmt.Sprintf("%T %v", v, v) {
+			t.Fatalf("%T %v came back %T %v", v, v, got, got)
+		}
 	}
 }

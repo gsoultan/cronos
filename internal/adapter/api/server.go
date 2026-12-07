@@ -105,6 +105,8 @@ type Deps struct {
 	Fleet Fleet
 	// Snapshots is what a worker is sent for an organization it serves.
 	Snapshots Snapshotter
+	// Jobs hands workers the queries for sources only they reach.
+	Jobs Relayer
 	// ViewOnly is a worker's organization process: viewers sign in and read,
 	// and everything the platform manages is refused. See ViewOnly.
 	ViewOnly bool
@@ -516,6 +518,11 @@ func Routes(d Deps) http.Handler {
 			if d.Snapshots != nil {
 				link = link.WithSnapshots(d.Snapshots)
 				mux.Handle("/v1/worker/snapshot", link)
+			}
+			if d.Jobs != nil {
+				link = link.WithJobs(d.Jobs)
+				mux.Handle("/v1/worker/jobs", link)
+				mux.Handle("/v1/worker/jobs/{id}", link)
 			}
 			mux.Handle("/v1/worker/enroll", limited(link, NewLimit(signInRate, signInBurst),
 				"Too many attempts. Try again in a minute."))
