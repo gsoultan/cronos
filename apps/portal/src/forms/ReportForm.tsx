@@ -322,7 +322,7 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
         {/* The preview's frame, so the canvas is the page it previews. */}
         <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-plane">
           {dataset && (blocks.length > 0 || blank) ? (
-            <ReportFrame width={editorWidth - 2} device={device}>
+            <ReportFrame width={editorWidth - 2} device={device} onBackground={() => setSelectedId(null)}>
               <LayoutCanvas blocks={blocks} dataset={dataset} datasetFor={datasetFor}
                 selectedId={selectedId} onSelect={setSelectedId} onChange={setBlocks}
                 onAddHere={addHere} onDropField={dropField}

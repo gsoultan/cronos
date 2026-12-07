@@ -25,11 +25,14 @@ export const PHONE_WIDTH = 390
  * Never scaled up: where the editor is as wide as the report — a phone, where
  * the editor stacks — the frame is the report at its own size.
  */
-export function ReportFrame({ width, device, children }: {
+export function ReportFrame({ width, device, children, onBackground }: {
   /** The width the report is read at on a desktop: the preview's. */
   width: number
   device: Device
   children: ReactNode
+  /** A click on the frame itself — its padding, the room around a phone —
+   *  rather than on anything drawn in it. */
+  onBackground?: () => void
 }) {
   const [outer, room] = useMeasure<HTMLDivElement>()
   const inner = useRef<HTMLDivElement | null>(null)
@@ -48,6 +51,9 @@ export function ReportFrame({ width, device, children }: {
   const scale = room > 0 ? Math.min(1, room / target) : 1
   return (
     <div ref={outer} className="min-h-full" data-testid="report-frame" data-device={device}
+      onClick={(e) => {
+        if (onBackground && (e.target === e.currentTarget || e.target === inner.current)) onBackground()
+      }}
       data-scale={scale.toFixed(3)}
       style={{ height: height ? Math.ceil(height * scale) : undefined }}>
       {/* The report page's padding — 16px, 32px from 768 — answering to the

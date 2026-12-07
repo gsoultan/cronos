@@ -52,7 +52,9 @@ ok('a selected block says what it shows',
 for (const b2 of ['Add Bar chart', 'Add Table']) {
   await p.click(`button[aria-label="${b2}"]`); await p.waitForTimeout(200)
 }
-const canvas = await p.locator('[data-testid=layout-canvas]').boundingBox()
+// The room the canvas has: the frame the report is drawn to fit, not the
+// report inside it, which is scaled to that room.
+const canvas = await p.locator('[data-testid=report-frame]').boundingBox()
 ok(`canvas is large (${Math.round(canvas.width)}×${Math.round(canvas.height)})`,
   canvas.width >= 950 && canvas.height >= 600)
 
@@ -138,7 +140,7 @@ for (const label of ['Bars + line', 'Waterfall', 'Area chart', 'Gauge', 'Bar cha
  * filters in YAML and then never changed from the builder, and the form could
  * not create one at all.
  */
-await p.click('[data-testid=layout-canvas]', { position: { x: 5, y: 5 } })
+await p.click('[data-testid=report-frame]', { position: { x: 5, y: 5 } })
 ok('the inspector offers the report filters',
   await p.locator('[data-testid=report-filters]').isVisible())
 
