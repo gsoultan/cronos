@@ -183,6 +183,7 @@ type Server struct {
 	SFTP    SFTP
 	Webhook Webhook
 	AI      AI
+	Update  Update
 	// GoogleSheetsAPI is where Google Sheets sources reach the Sheets API.
 	// Empty is Google's own. An operator's setting rather than a definition's,
 	// because an access token goes wherever it points.
@@ -284,6 +285,7 @@ func Load() (Server, error) {
 			Model:    os.Getenv("CRONOS_AI_MODEL"),
 			BaseURL:  os.Getenv("CRONOS_AI_BASE_URL"),
 		},
+		Update: updateFrom(),
 	}
 	if origins := os.Getenv("CRONOS_ORIGINS"); origins != "" {
 		s.Origins = strings.Split(origins, ",")
