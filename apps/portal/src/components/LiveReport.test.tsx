@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { bands, marksOf, placeOf, rowsOf } from './LiveReport'
-import { sectionsOf } from './ReportLayout'
+import { sectionsOf, tilesAcross } from './ReportLayout'
 import { placeOfTile } from '../lib/blocks'
 import type { Tile } from '../lib/types'
 import { monthLabel } from '../lib/format'
@@ -171,5 +171,18 @@ describe('the canvas and the report lay out one report one way', () => {
     // Stacked, the file drops the split: the block shares its row.
     expect(placeOfTile({ ...faceted, stacked: true })).toBe('shared')
     expect(placeOfTile({ ...faceted, kind: 'bar' })).toBe('shared')
+  })
+})
+
+describe('a strip of figures runs the width of the report', () => {
+  /* Two tiles above a full-width chart were capped at 320px and filled half
+     their line, the other half empty. */
+  test('two share the line, half each', () => expect(tilesAcross(2, 1236)).toBe(2))
+  test('four across at most', () => expect(tilesAcross(6, 1536)).toBe(3))
+  test('lines come out even, not four and a lone one', () => expect(tilesAcross(5, 1536)).toBe(3))
+  test('as many as fit, and one on a phone', () => {
+    // Three fit, and four are drawn two and two rather than three and one.
+    expect(tilesAcross(4, 700)).toBe(2)
+    expect(tilesAcross(2, 358)).toBe(1)
   })
 })

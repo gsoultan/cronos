@@ -74,12 +74,14 @@ export function ReportLayout<T>({ items, place, keyOf, render, testId }: {
 }) {
   const index = new Map(items.map((item, i) => [item, i]))
   const [root, width] = useMeasure<HTMLDivElement>()
-  const stats = { gridTemplateColumns: width > 0 && width < TWO_TILES ? 'minmax(0, 1fr)' : TILES }
   return (
     <div ref={root} className="grid gap-4" data-testid={testId}>
       {sectionsOf(items, place).map((section, s) => (
         <div key={s} data-testid={section.stats ? 'report-stats' : 'report-row'}
-          className={section.stats ? STATS : ROW} style={section.stats ? stats : undefined}>
+          className={section.stats ? STATS : ROW}
+          style={section.stats
+            ? { gridTemplateColumns: `repeat(${tilesAcross(section.items.length, width)}, minmax(0, 1fr))` }
+            : undefined}>
           {section.items.map((item) => {
             const i = index.get(item)!
             // A grid of one, so what it holds stretches to the row's height.
@@ -96,36 +98,19 @@ export function ReportLayout<T>({ items, place, keyOf, render, testId }: {
   )
 }
 
-/* auto-fit against the column this report is drawn in, not against the
-   window. `sm:` and `xl:` are viewport widths, and the width that decides how
-   many tiles fit is this column's — which changes when the navigation
-   collapses, is a customer's page in the embed, and is narrower on the
-   builder's canvas than on the page. At 1192px those two spellings differed
-   by two tiles a row.
+/* Against the width this report is drawn in, measured, not the window's.
+   `sm:` and `xl:` are viewport widths, and the width that decides how many
+   tiles fit is this column's — which changes when the navigation collapses,
+   is a customer's page in the embed, and is narrower on the builder's canvas
+   than on the page.
 
-   The track stops growing at 320px rather than taking 1fr. A row of figures is
-   read by scanning across it, and a report with two stats was giving each of
-   them half of a 1560px column — a 48px figure alone in a box wide enough for
-   a paragraph, which reads as something missing rather than as a headline.
-   Capped, two stats and six stats are the same tile, and the tile is the width
-   StatTile sizes its hero figure against.
+   min-w-0 on the rows: they are grid items themselves, and an item's
+   automatic minimum size is its content's, so what they hold would otherwise
+   set a floor for the column above them.
 
-   320 and not 380 because auto-fit counts repetitions against the track's
-   maximum, not its minimum: at 380 a 728px column fitted one track and stacked
-   two tiles that had room to sit side by side.
-
-   Where two do not fit — under 448px, two 216px tracks and their gap — the
-   strip is one column the full width, as every panel under it is. A capped
-   tile there ended 38px short of the chart below it on a phone, and a fixed
-   maximum wider than a phone pushed the whole document sideways. min-w-0 on
-   the rows is the other half: they are grid items themselves, and an item's
-   automatic minimum size is its content's, so the widths below would
-   otherwise set a floor for the column above them. The report answers to
-   its own width, measured, not the window's, for the reasons above.
-
-   The tracks, the two-tile width and a panel's basis are styles rather than
-   utility classes: a class is written into the one stylesheet every first
-   screen loads, and this layout is only ever drawn behind a lazy route.
+   The tracks and a panel's basis are styles rather than utility classes: a
+   class is written into the one stylesheet every first screen loads, and this
+   layout is only ever drawn behind a lazy route.
 
    Items stretch, so tiles in one strip and panels in one row are one height:
    the hero figure is taller than the figures beside it, and a row of cards
@@ -138,9 +123,27 @@ export function ReportLayout<T>({ items, place, keyOf, render, testId }: {
    sharing one share it equally. 400px is where an axis and its labels still
    read; a phone, narrower than that, shrinks the one panel a line holds. */
 const STATS = 'grid min-w-0 items-stretch gap-4'
-const TILES = 'repeat(auto-fit, minmax(216px, 320px))'
-/** Two 216px tracks and the gap between them. */
-const TWO_TILES = 2 * 216 + 16
+
+/** The narrowest a figure's tile is drawn, and the gap between tiles. */
+const TILE_MIN = 216
+const GAP = 16
+
+/**
+ * How many tiles a strip draws across: every tile in one line where they fit,
+ * at most four, and lines that come out even where they do not.
+ *
+ * A strip's tiles share its width, as a row's panels do. They were capped at
+ * 320px and left-aligned, so two figures above a full-width chart filled half
+ * their line and left the other half empty, the one ragged edge on a page of
+ * straight ones. Four is where a figure stops reading as a headline; past it,
+ * seven tiles are drawn four and three rather than four and a lone one.
+ * Unmeasured, as on the first paint, every tile shares one line.
+ */
+export function tilesAcross(count: number, width: number): number {
+  const fit = width > 0 ? Math.max(1, Math.floor((width + GAP) / (TILE_MIN + GAP))) : count
+  const most = Math.max(1, Math.min(count, fit, 4))
+  return Math.ceil(count / Math.ceil(count / most))
+}
 const ROW = 'flex min-w-0 flex-wrap items-stretch gap-4'
 /* One column that may be narrower than what it holds: an `auto` track is as
    wide as its content's minimum, and a table's columns pushed a phone's
