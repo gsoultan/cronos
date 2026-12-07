@@ -49,6 +49,18 @@ type Invitation struct {
 	Expires   time.Time `json:"expires"`
 	// Accepted is zero until it is used, and set exactly once.
 	Accepted *time.Time `json:"accepted,omitempty"`
+
+	/*
+	   Existing is whether the address already has an account here, read when
+	   the invitation is opened.
+
+	   Somebody in another organization is invited the same way as a stranger:
+	   the inviter's answer is identical either way, so inviting is not a way to
+	   learn which addresses have accounts. What differs is accepting. A
+	   stranger chooses a password; an account that exists proves it is theirs
+	   with the one it has, and gains a membership rather than a second account.
+	*/
+	Existing bool `json:"existing,omitempty"`
 }
 
 /*

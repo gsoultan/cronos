@@ -431,20 +431,20 @@ func TestDescribingAnInvitationSaysLittle(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("answered %d: %s", w.Code, w.Body)
 	}
-	var out map[string]string
+	var out map[string]any
 	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}
 
 	for _, field := range []string{"email", "project", "role", "invitedBy"} {
-		if out[field] == "" {
+		if v, _ := out[field].(string); v == "" {
 			t.Fatalf("nothing to show the person: %v", out)
 		}
 	}
 	// The secret is not echoed back. It arrived in a URL; putting it in a
 	// response body puts it somewhere a script can read it.
 	for _, v := range out {
-		if strings.Contains(v, secretFrom(t, body)) {
+		if text, _ := v.(string); strings.Contains(text, secretFrom(t, body)) {
 			t.Fatalf("the secret came back in the answer: %v", out)
 		}
 	}

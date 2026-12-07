@@ -274,10 +274,9 @@ func TestInvitingTwiceLeavesOneLiveLink(t *testing.T) {
 	})
 }
 
-// Somebody who already has an account is not invited. The link would either
-// create a second account for one address or fail at the very end, after they
-// had chosen a password.
-func TestSomebodyWhoAlreadyHasAnAccountIsNotInvited(t *testing.T) {
+// Somebody already in the project is not invited to it. There is nothing for
+// the link to give them.
+func TestSomebodyAlreadyInTheProjectIsNotInvited(t *testing.T) {
 	s := open(t)
 	if err := s.CreateUser(context.Background(), identity.User{
 		ID: identity.NewID(), Email: "dewi@acme.example",
@@ -343,5 +342,94 @@ func TestAWithdrawnInvitationStopsWorking(t *testing.T) {
 
 	if _, err := s.Accept(context.Background(), secret, "a-password-they-chose"); !errors.Is(err, identity.ErrInvitation) {
 		t.Fatalf("a withdrawn invitation was accepted: %v", err)
+	}
+}
+
+/*
+An account in another organization joins by invitation.
+
+The same link a stranger gets; accepting it with the password the account
+already has adds a membership in the invited project and changes nothing else.
+*/
+func TestAnAccountElsewhereJoinsWithItsOwnPassword(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	id := identity.NewID()
+	if err := s.CreateUser(ctx, identity.User{
+		ID: id, Email: "dewi@globex.example", Org: "globex", Project: "retail", Role: "admin",
+	}, "her-own-long-password"); err != nil {
+		t.Fatal(err)
+	}
+
+	secret := invite(t, s, "dewi@globex.example", identity.InvitationLife)
+	inv, err := s.Invitation(ctx, secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !inv.Existing {
+		t.Fatal("the invitation does not say the address has an account")
+	}
+
+	// A wrong password spends nothing.
+	if _, err := s.Accept(ctx, secret, "not-her-password-at-all"); !errors.Is(err, identity.ErrBadCredentials) {
+		t.Fatalf("a wrong password: %v", err)
+	}
+	if _, err := s.Invitation(ctx, secret); err != nil {
+		t.Fatalf("a wrong password burned the invitation: %v", err)
+	}
+
+	user, err := s.Accept(ctx, secret, "her-own-long-password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !user.Existing || user.ID != id || user.Org != "acme" || user.Project != "finance" {
+		t.Fatalf("joined as %+v", user)
+	}
+
+	held, err := s.MembershipsOf(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, m := range held {
+		if m.Org == "acme" && m.Project == "finance" && m.Role == "editor" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("no membership in acme/finance: %+v", held)
+	}
+
+	// Their own project and password are where they were.
+	me, err := s.Authenticate(ctx, "dewi@globex.example", "her-own-long-password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if me.Org != "globex" || me.Project != "retail" || me.Role != "admin" {
+		t.Fatalf("their home moved: %+v", me)
+	}
+
+	// And the link is spent.
+	if _, err := s.Accept(ctx, secret, "her-own-long-password"); !errors.Is(err, identity.ErrInvitation) {
+		t.Fatalf("accepted twice: %v", err)
+	}
+}
+
+// A disabled account cannot use an invitation to come back.
+func TestADisabledAccountCannotJoin(t *testing.T) {
+	s := open(t)
+	ctx := context.Background()
+	id := identity.NewID()
+	if err := s.CreateUser(ctx, identity.User{
+		ID: id, Email: "gone@globex.example", Org: "globex", Project: "retail", Role: "viewer",
+	}, "a-long-enough-password"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetDisabled(ctx, who("globex", "retail"), id, true); err != nil {
+		t.Fatal(err)
+	}
+	secret := invite(t, s, "gone@globex.example", identity.InvitationLife)
+	if _, err := s.Accept(ctx, secret, "a-long-enough-password"); !errors.Is(err, identity.ErrBadCredentials) {
+		t.Fatalf("a disabled account joined: %v", err)
 	}
 }

@@ -178,3 +178,41 @@ func TestWithoutAStoreTheAddressIsStillTaken(t *testing.T) {
 		t.Fatalf("got %d, want 409", rec.Code)
 	}
 }
+
+/*
+An account in another organization is invited instead, where mail can reach it.
+
+Joining an organization is the account owner's to agree to, so nothing is
+granted here: an invitation goes to the address, the same as for a stranger,
+and the account joins when its owner accepts with its own password.
+*/
+func TestAnAccountInAnotherOrganizationIsInvited(t *testing.T) {
+	accounts := &knownAccounts{users: map[string]identity.User{
+		"dewi@globex.example": {ID: "usr_dewi", Email: "dewi@globex.example", Org: "globex", Project: "retail"},
+	}}
+	signer, err := token.NewSigner([]byte("0123456789abcdef0123456789abcdef"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	invite, _, mail := inviter(t)
+	h := api.NewPeople(takenRoster{}, api.NewAuthor(signer, nil), quiet()).
+		Admitting(accounts).Inviting(invite)
+
+	rec := postPerson(t, h, mint(t, signer,
+		token.Claims{Org: "acme", Project: "ops", Role: "admin"}),
+		"dewi@globex.example", "editor")
+
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("got %d, want 201: %s", rec.Code, rec.Body.String())
+	}
+	if len(accounts.granted) != 0 {
+		t.Fatalf("granted %v without the account's owner agreeing", accounts.granted)
+	}
+	if to, _, _ := mail.last(); to != "dewi@globex.example" {
+		t.Fatalf("no invitation went to the address (sent to %q)", to)
+	}
+	// The address is theirs to see; where the account lives is not.
+	if strings.Contains(rec.Body.String(), "retail") || strings.Contains(rec.Body.String(), "usr_dewi") {
+		t.Errorf("the answer described the account elsewhere: %s", rec.Body.String())
+	}
+}

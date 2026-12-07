@@ -175,17 +175,21 @@ func (h *Invite) body(inv identity.Invitation, secret string) string {
 
 	return fmt.Sprintf(`%s,
 
-%s has invited you to the %s project on cronos, as %s.
+%s has invited you to the %s project in %s on cronos, as %s.
 
-Set a password and sign in:
+Open this link to accept:
 
   %s
 
+If you already sign in to cronos with this address, the link asks for that
+password and adds the project to your account. If not, you choose a password
+there.
+
 The link works once and expires on %s. If you were not expecting this, you can
-ignore it — nothing has been created in your name, and the link stops working
-by itself.
+ignore it — nothing changes until you accept, and the link stops working by
+itself.
 `,
-		name, who, inv.Project, article(inv.Role), h.link(secret),
+		name, who, inv.Project, inv.Org, article(inv.Role), h.link(secret),
 		inv.Expires.Format("2 January 2006"))
 }
 
@@ -271,10 +275,14 @@ func (h *Acceptance) describe(w http.ResponseWriter, r *http.Request) {
 
 	// Deliberately narrow. Enough to say "you are joining acme/finance as an
 	// editor, at this address" and nothing about who else is there.
-	send(w, http.StatusOK, map[string]string{
+	//
+	// And whether the address already has an account, which only the holder
+	// of the secret learns: it decides whether the page asks them to choose a
+	// password or to prove the one they have.
+	send(w, http.StatusOK, map[string]any{
 		"email": inv.Email, "name": inv.Name,
 		"org": inv.Org, "project": inv.Project, "role": inv.Role,
-		"invitedBy": inv.InvitedBy,
+		"invitedBy": inv.InvitedBy, "existing": inv.Existing,
 	})
 }
 
@@ -285,16 +293,53 @@ func (h *Acceptance) accept(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "Send a secret and a password.")
 		return
 	}
-	// Checked here as well as in the store, so somebody who typed six
-	// characters is told so before anything is spent.
-	if err := identity.Acceptable(in.Password); err != nil {
-		fail(w, http.StatusBadRequest, err.Error())
+	inv, err := h.invitations.Invitation(r.Context(), in.Secret)
+	if err != nil {
+		h.refuse(w, err)
 		return
+	}
+	// A new password is checked here as well as in the store, so somebody
+	// who typed six characters is told so before anything is spent. An
+	// existing one is not: it is whatever the account already has, and the
+	// store checks that it is right.
+	if !inv.Existing {
+		if err := identity.Acceptable(in.Password); err != nil {
+			fail(w, http.StatusBadRequest, err.Error())
+			return
+		}
 	}
 
 	user, err := h.invitations.Accept(r.Context(), in.Secret, in.Password)
+	if errors.Is(err, identity.ErrBadCredentials) {
+		// Only reachable by the holder of the secret, for an address that has
+		// an account: saying the password is wrong tells them nothing the
+		// invitation page did not.
+		fail(w, http.StatusUnauthorized, "That is not the password for "+inv.Email+".")
+		return
+	}
 	if err != nil {
 		h.refuse(w, err)
+		return
+	}
+
+	if user.Existing {
+		/*
+		   Joined, and not signed in.
+
+		   The account may have a second factor, and an invitation link with
+		   its password is not that factor. So no session comes back from
+		   here: the page signs them in the ordinary way, which asks for the
+		   code where there is one, and then opens the project they joined.
+		*/
+		h.log.Info("invitation accepted by an existing account", "user", user.ID,
+			"role", user.Role, "project", user.Org+"/"+user.Project)
+		audit(r.Context(), h.log, principal.Principal{
+			Subject: user.ID, Email: user.Email, OrgID: user.Org, ProjectID: user.Project,
+		}, ActionInviteAccept, user.Email, Allowed,
+			map[string]any{"role": user.Role, "via": "membership"})
+		send(w, http.StatusCreated, map[string]any{
+			"joined": true, "org": user.Org, "project": user.Project, "role": user.Role,
+		})
 		return
 	}
 

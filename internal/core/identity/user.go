@@ -38,6 +38,10 @@ type User struct {
 	*/
 	OrgRole string `json:"orgRole,omitempty"`
 
+	// Existing marks an account an invitation found rather than made: it
+	// gained a membership, and its home project is where it always was.
+	Existing bool `json:"existing,omitempty"`
+
 	CreatedAt time.Time  `json:"createdAt"`
 	LastSeen  *time.Time `json:"lastSeen,omitempty"`
 	// Disabled keeps the row while refusing the login. Deleting somebody who
