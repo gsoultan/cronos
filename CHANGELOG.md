@@ -22,6 +22,14 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Automatic updates, and workers that follow.** The update policy now acts:
+inside its window the servers install what it allows (bug-fix releases by
+default) by themselves, never retrying a release that failed. Workers move to
+the platform's release on their own, fetching it through the platform and
+checking its signature themselves; set `CRONOS_UPDATE_KEY` on workers too if
+the platform uses a mirror key. A deployment that wants nothing installed by
+itself sets the policy to Manual.
+
 **Install an update from Platform › Updates.** Install, with your password,
 moves every server to the checked release one at a time: back up, download,
 verify, restart in place (same PID; nobody is signed out), two minutes on

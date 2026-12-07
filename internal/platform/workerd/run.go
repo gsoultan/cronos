@@ -22,6 +22,7 @@ import (
 	"github.com/gsoultan/cronos/internal/adapter/platformlink"
 	"github.com/gsoultan/cronos/internal/core/worker"
 	"github.com/gsoultan/cronos/internal/platform/build"
+	"github.com/gsoultan/cronos/internal/platform/selfupdate"
 )
 
 // Worker is one running worker.
@@ -36,12 +37,18 @@ type Worker struct {
 	kids map[string]*child
 	// name is what the platform calls this worker, from the last check-in.
 	name string
+	// restart ends Run so main can exec the release follow staged.
+	restartAll context.CancelFunc
+	restarting bool
+	saidBehind bool
 }
 
 // Run enrolls if it must, then serves until SIGTERM or SIGINT.
 func Run(cfg Config, log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
+	ctx, restart := context.WithCancel(ctx)
+	defer restart()
 
 	link, err := platformlink.New(cfg.Platform, build.Version())
 	if err != nil {
@@ -52,7 +59,7 @@ func Run(cfg Config, log *slog.Logger) error {
 		return err
 	}
 	w := &Worker{cfg: cfg, link: link.WithKey(k), log: log, front: newFront(portal(cfg.Portal)),
-		orgs: map[string]*org{}, kids: map[string]*child{}}
+		orgs: map[string]*org{}, kids: map[string]*child{}, restartAll: restart}
 	if err := w.reopen(ctx); err != nil {
 		return err
 	}
@@ -71,6 +78,9 @@ func Run(cfg Config, log *slog.Logger) error {
 	defer cancel()
 	_ = server.Shutdown(shutdown)
 	w.stopAll()
+	if w.restarting {
+		return ErrRestart
+	}
 	return nil
 }
 
@@ -93,9 +103,25 @@ func (w *Worker) loop(ctx context.Context) {
 // sync checks in, brings each served organization up to date, and drops any
 // organization this worker no longer serves.
 func (w *Worker) sync(ctx context.Context) error {
-	me, err := w.link.Hello(ctx)
+	me, target, err := w.link.Hello(ctx)
 	if err != nil {
 		return err
+	}
+	if selfupdate.OnProbation() {
+		// It reached the platform and was told what to serve: good enough
+		// that a later crash is an ordinary one, not a reason to go back.
+		_ = Layout(w.cfg.Dir).MarkGood(build.Version())
+	}
+	if target != "" {
+		staged, err := w.follow(ctx, target)
+		if err != nil {
+			w.log.Error("could not install the platform's release; carrying on", "release", target, "err", err)
+		}
+		if staged {
+			w.restarting = true
+			w.restartAll()
+			return nil
+		}
 	}
 	w.front.serve(me.Serves)
 	w.name = me.Name

@@ -1388,6 +1388,29 @@ new release. `scripts/live-update.sh` runs all of this against two servers on
 one store: an update that goes through, and one built to fail where a migration
 would, which goes back.
 
+### Automatic updates
+
+With the policy at **bug fixes only** or **every release**, the servers start
+the same rollout Install does, by themselves, inside the window. The window is
+in the zone you choose; when it opens and the last check is more than six hours
+old, they check again first. Bug fixes only means a patch release (2.1.0 to
+2.1.1), never a minor or major one and never a pre-release. A release that an
+update already stopped on is not tried again by itself — press Install for
+that. **Manual** installs nothing; the daily check still runs, so the page
+still says what is out.
+
+### Workers
+
+A worker follows its platform: it is told the release the platform runs on
+every check-in, once no update is moving the platform, and is never ahead of it.
+An older worker fetches the release through the platform — `SHA256SUMS`, its
+signature and the archive, so a worker that cannot reach GitHub still updates —
+checks the signature itself (with `CRONOS_UPDATE_KEY` for a mirror, as on the
+platform), stages `cronos-worker` under `CRONOS_WORKER_DIR/releases` and
+restarts into it in the same process. Its organizations come back up on the new
+build. A worker in a container cannot replace itself: it logs once that the
+platform is ahead, and Platform › Workers shows the version it runs.
+
 ### A rolling deploy
 
 Different versions running together is the other half, and it is what a rollout
