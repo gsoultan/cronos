@@ -24,12 +24,24 @@ const forgetAfter = 7 * 24 * time.Hour
 // Heartbeat records that this server is up, on which version, in which state.
 func (s *Store) Heartbeat(ctx context.Context, i update.Instance) error {
 	_, err := s.db.ExecContext(ctx, s.sql(`
-		INSERT INTO cronos_instances (id, host, version, how, started_at, seen_at, state, detail)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO cronos_instances (id, host, version, how, started_at, seen_at, state)
+		VALUES (?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET host = excluded.host, version = excluded.version,
 		  how = excluded.how, started_at = excluded.started_at, seen_at = excluded.seen_at,
-		  state = excluded.state, detail = excluded.detail`),
-		i.ID, i.Host, i.Version, i.How, stampNano(i.Started), stampNano(i.Seen), i.State, i.Detail)
+		  state = excluded.state`),
+		i.ID, i.Host, i.Version, i.How, stampNano(i.Started), stampNano(i.Seen), i.State)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, s.sql(`
+		INSERT INTO cronos_instance_details (id, detail) VALUES (?, ?)
+		ON CONFLICT (id) DO UPDATE SET detail = excluded.detail`), i.ID, i.Detail)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, s.sql(`
+		DELETE FROM cronos_instance_details WHERE id IN
+		  (SELECT id FROM cronos_instances WHERE seen_at < ?)`), stampNano(i.Seen.Add(-forgetAfter)))
 	if err != nil {
 		return err
 	}
@@ -41,8 +53,9 @@ func (s *Store) Heartbeat(ctx context.Context, i update.Instance) error {
 // Instances lists every server that has reported in, oldest first.
 func (s *Store) Instances(ctx context.Context) ([]update.Instance, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id, host, version, how, started_at, seen_at, state, detail
-		FROM cronos_instances ORDER BY started_at`)
+		SELECT i.id, i.host, i.version, i.how, i.started_at, i.seen_at, i.state, COALESCE(d.detail, '')
+		FROM cronos_instances i LEFT JOIN cronos_instance_details d ON d.id = i.id
+		ORDER BY i.started_at`)
 	if err != nil {
 		return nil, err
 	}
