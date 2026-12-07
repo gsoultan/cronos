@@ -8,7 +8,7 @@ interface Props {
 export type IconName =
   | 'reports' | 'data' | 'schedules' | 'activity' | 'settings'
   | 'sidebar' | 'menu' | 'search' | 'sun' | 'moon' | 'user' | 'chevron'
-  | 'sign-out' | 'projects' | 'performance' | 'shield' | 'server' | 'back'
+  | 'sign-out' | 'projects' | 'performance' | 'shield' | 'server'
 
 /*
  * A hand-drawn icon set, not a library.
@@ -38,7 +38,6 @@ const PATHS: Record<IconName, string> = {
   'sign-out': 'M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3 M11 16l4-4-4-4 M15 12H4',
   shield: 'M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6Z M9 12l2 2 4-4',
   server: 'M4 5h16v6H4Z M4 13h16v6H4Z M8 8h.01 M8 16h.01',
-  back: 'M19 12H5 M11 6l-6 6 6 6',
 }
 
 export function Icon({ name, label, className = 'size-[18px]' }: Props) {

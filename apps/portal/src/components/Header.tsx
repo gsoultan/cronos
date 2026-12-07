@@ -7,7 +7,7 @@ import { OrgSwitcher } from './OrgSwitcher'
 import { ProjectSwitcher } from './ProjectSwitcher'
 import { useWorkspace } from '../lib/WorkspaceContext'
 import { useMenu } from '../lib/useMenu'
-import { platformNav } from '../lib/navigation'
+import { isGlobal, platformNav } from '../lib/navigation'
 
 /* The list behind ⌘K, fetched the first time somebody opens it. */
 /* What the account button opens, fetched the first time it is. */
@@ -186,10 +186,12 @@ export function Header({ collapsed, onToggleSidebar, drawerOpen, onToggleDrawer,
  */
 function Context() {
   const { org, project, setContext, branding } = useWorkspace()
+  // Global, in the platform console, belongs to no organization.
+  const global = useRouterState({ select: (s) => isGlobal(s.location.pathname) })
   return (
     <div className="flex min-w-0 items-center gap-1" data-testid="workspace-context">
-      <OrgSwitcher org={org} mark={branding.mark?.url} />
-      <span className="text-lead font-light text-line" aria-hidden>/</span>
+      {!global && <OrgSwitcher org={org} mark={branding.mark?.url} />}
+      {!global && <span className="text-lead font-light text-line" aria-hidden>/</span>}
       <ProjectSwitcher org={org} project={project} onChange={setContext} />
     </div>
   )

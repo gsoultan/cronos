@@ -11,7 +11,7 @@ export interface NavEntry {
   to: string
   label: string
   icon: 'reports' | 'data' | 'schedules' | 'settings' | 'projects' | 'user' | 'performance'
-    | 'shield' | 'server' | 'back'
+    | 'shield' | 'server'
   /** Other paths the entry owns, so it stays lit there. */
   also?: string[]
   /** Lit on its own path only, not on the paths below it. */
@@ -83,6 +83,9 @@ export function platformNav(): NavEntry[] {
 function administersOrg(orgRole: string): boolean {
   return orgRole === 'owner' || orgRole === 'admin'
 }
+
+/** Whether `path` is in the platform console, which the header calls Global. */
+export const isGlobal = (path: string) => /^\/platform(\/|$)/.test(path)
 
 /** Whether `path` is inside an entry, so the entry is lit. */
 export function lit(entry: NavEntry, path: string): boolean {

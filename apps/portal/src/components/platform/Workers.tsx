@@ -106,15 +106,15 @@ function AddWorker({ onAdded, onRefused, onCancel }: {
 
   return (
     <div className="mb-8">
-      <Panel title="Add worker" subtitle="Name the machine and choose the projects it serves.">
+      <Panel title="Add worker" subtitle="Name the machine and choose the projects it serves. An address is where that project's viewers open it, one address per project.">
         <div className="grid gap-4">
-          <Field label="Name" help="Letters, digits and hyphens, for example where it runs: aws-jakarta.">
+          <Field label="Name" help="Letters, digits and hyphens, for example where it runs.">
             <TextInput value={name} data-testid="worker-name" placeholder="aws-jakarta"
               onChange={(e) => setName(e.currentTarget.value)} />
           </Field>
           <Serves value={serves} onChange={setServes} />
         </div>
-      <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+      <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-line pt-4">
         <Button variant="default" onClick={onCancel}>Cancel</Button>
         <Button disabled={name.trim() === '' || !complete(serves)} loading={busy}
           data-testid="worker-save"
@@ -158,7 +158,7 @@ function WorkerRow({ worker, onChanged, onRefused, onToken }: {
   return (
     <li className="border-b border-line px-4 py-3 last:border-b-0" data-testid={`worker-${worker.name}`}>
       <div className="flex items-center gap-4">
-        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-sunken text-ink-muted">
+        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-md border border-line bg-sunken text-ink-muted">
           <Icon name="server" className="size-4" />
         </span>
         <span className="grid min-w-0 flex-1 gap-0.5">
@@ -186,7 +186,7 @@ function WorkerRow({ worker, onChanged, onRefused, onToken }: {
           ]} />
         )}
       </div>
-      <ul className="mt-3 flex flex-wrap gap-2 sm:pl-[52px]">
+      <ul className="mt-3 flex flex-wrap gap-2">
         {worker.serves.map((s) => (
           <li key={`${s.org}/${s.project}`} className="flex items-center gap-1.5 text-small">
             <Place org={s.org} project={s.project} />
@@ -228,8 +228,7 @@ function Serves({ value, onChange }: { value: WorkerServe[]; onChange: (v: Worke
             <TextInput size="xs" value={s.project} placeholder="main"
               onChange={(e) => set(i, { project: e.currentTarget.value })} />
           </Field>
-          <Field label="Address" required={false}
-            help="Where its viewers open it. One address answers for one project.">
+          <Field label="Address" required={false}>
             <TextInput size="xs" value={s.host ?? ''} placeholder="dashboard.mulford.id"
               onChange={(e) => set(i, { host: e.currentTarget.value })} />
           </Field>

@@ -111,12 +111,12 @@ function PersonRow({ person, isMe, onChanged, onError }: {
           </span>
           {person.name && person.name !== person.email && <span className="truncate text-small text-ink-muted">{person.email}</span>}
           {/* On a phone the place and role sit under the name, not beside it. */}
-          <span className="mt-1 flex items-center gap-2 sm:hidden">
+          <span className="mt-1 flex items-center gap-2 md:hidden">
             <Place org={person.org} project={person.project} />
             <span className="text-small text-ink-secondary">{ROLE_LABEL[person.role] ?? person.role}</span>
           </span>
         </span>
-        <span className="flex items-center gap-2 max-sm:hidden">
+        <span className="flex items-center gap-2 max-md:hidden">
           <Place org={person.org} project={person.project} />
           <span className="w-14 text-small text-ink-secondary">{ROLE_LABEL[person.role] ?? person.role}</span>
         </span>
@@ -124,7 +124,8 @@ function PersonRow({ person, isMe, onChanged, onError }: {
       </div>
 
       {moving && (
-        <div className="mx-4 mb-4 grid gap-3 rounded-lg bg-sunken p-4 sm:grid-cols-[1fr_1fr_1fr_auto]">
+        <div className="px-4 pb-4">
+        <div className="grid gap-3 rounded-lg bg-sunken p-4 sm:grid-cols-[1fr_1fr_2fr_auto]">
           <Field label="Organization">
             <TextInput value={org} onChange={(e) => setOrg(e.currentTarget.value)} />
           </Field>
@@ -142,6 +143,7 @@ function PersonRow({ person, isMe, onChanged, onError }: {
               Move
             </Button>
           </div>
+        </div>
         </div>
       )}
     </li>

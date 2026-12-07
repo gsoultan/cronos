@@ -116,17 +116,18 @@ ok('with the projects each can enter, and as what',
   rows.some((r) => /dewi@acme\.example/.test(r) && /finance · Editor/.test(r)))
 await shot(owner, 'live-org-people')
 
-await owner.click('[data-testid=account-menu]')
-await owner.locator('[data-testid=account-link]').waitFor({ timeout: 5000 })
+await owner.click('[data-testid=workspace-trigger]')
+await owner.locator('[data-testid=workspace-item]').first().waitFor({ timeout: 5000 })
 await owner.waitForTimeout(1000)
-ok('an owner of one organisation is not offered the platform console',
+ok('an owner of one organisation is not offered Global',
   await owner.locator('[data-testid=platform-link]').count() === 0)
 
 /* -- The platform console --------------------------------------------------- */
 const ops = await signIn('ops@acme.example')
-await ops.click('[data-testid=account-menu]')
+await ops.click('[data-testid=workspace-trigger]')
 await ops.locator('[data-testid=platform-link]').waitFor({ timeout: 10000 })
-ok('a platform administrator is offered the console from the account menu', true)
+ok('a platform administrator is offered Global in the header\'s project menu', true)
+await shot(ops, 'live-platform-global-menu')
 await ops.click('[data-testid=platform-link]')
 await ops.locator('[data-testid=platform-tenants]').waitFor({ timeout: 15000 })
 ok('it opens in the same shell as the rest of the portal, with its own sidebar group',
@@ -134,6 +135,9 @@ ok('it opens in the same shell as the rest of the portal, with its own sidebar g
   await ops.locator('[data-testid=nav-platform]').isVisible() &&
   await ops.locator('[data-testid=nav-project]').count() === 0)
 const tenants = await text(ops, '[data-testid=platform-tenants]')
+ok('the header says Global, with no organization beside it',
+  (await text(ops, '[data-testid=workspace-context]')).includes('Global') &&
+  await ops.locator('[data-testid=org-trigger]').count() === 0)
 ok('and lists the server\'s organizations', tenants.toLowerCase().includes('acme') && tenants.toLowerCase().includes('globex'))
 await shot(ops, 'live-platform-console')
 await ops.click('[data-testid=onboard-toggle]')
@@ -172,9 +176,28 @@ await ops.locator('[data-testid=worker-token]').waitFor({ timeout: 10000 })
 ok('adding a worker shows its one-time token, and lists it',
   await ops.locator('[data-testid=worker-aws-jakarta]').isVisible())
 await shot(ops, 'live-platform-workers')
-await ops.click('[data-testid=platform-back]')
+await ops.click('[data-testid=worker-aws-jakarta] [data-testid=row-menu]')
+await ops.click('[data-testid=worker-ask-remove-aws-jakarta]')
+const red = await ops.locator('[data-testid=worker-remove-aws-jakarta]')
+  .evaluate((b) => getComputedStyle(b).backgroundColor)
+ok(`a red button is still red with the static palettes trimmed (${red})`,
+  /^rgb\((\d+)/.test(red) && Number(red.match(/^rgb\((\d+), (\d+), (\d+)/)[1]) > 150 &&
+  Number(red.match(/^rgb\((\d+), (\d+), (\d+)/)[3]) < 100)
+await ops.click('[data-testid=worker-aws-jakarta] button:has-text("Keep")')
+ok('with no back link of its own in the sidebar',
+  await ops.locator('[data-testid=sidebar] a:has-text("Back")').count() === 0)
+await ops.click('[data-testid=workspace-trigger]')
+await ops.click('[data-testid=workspace-item]:has-text("finance")')
 await ops.locator('[data-testid=nav-project]').waitFor({ timeout: 10000 })
-ok('and one link goes back to the project', new URL(ops.url()).pathname === '/')
+ok('choosing a project in the header leaves the console for its reports', new URL(ops.url()).pathname === '/')
+
+await dewi.goto(B, { waitUntil: 'domcontentloaded' })
+await dewi.click('[data-testid=workspace-trigger]')
+await dewi.locator('[data-testid=workspace-item]').first().waitFor({ timeout: 5000 })
+await dewi.waitForTimeout(1000)
+ok('somebody who only uses projects is not offered Global',
+  await dewi.locator('[data-testid=platform-link]').count() === 0)
+await dewi.keyboard.press('Escape')
 
 /* Somebody else who follows a link to it is told, and shown nothing. */
 await dewi.goto(`${B}/platform`, { waitUntil: 'domcontentloaded' })

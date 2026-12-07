@@ -34,7 +34,7 @@ export function Alert({ message }: { message: string }) {
 export function Avatar({ name }: { name: string }) {
   return (
     <span aria-hidden
-      className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-sunken
+      className="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-sunken
                  text-small font-semibold text-ink-secondary">
       {initialsOf(name)}
     </span>

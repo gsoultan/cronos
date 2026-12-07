@@ -2,7 +2,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { Icon } from './Icon'
 import { useWorkspace } from '../lib/WorkspaceContext'
 import { effectiveRole } from '../lib/workspace'
-import { lit, orgNav, platformNav, projectNav, type NavEntry } from '../lib/navigation'
+import { isGlobal, lit, orgNav, platformNav, projectNav, type NavEntry } from '../lib/navigation'
 
 /**
  * The menu: the project's pages, then the organisation's.
@@ -27,10 +27,9 @@ import { lit, orgNav, platformNav, projectNav, type NavEntry } from '../lib/navi
  */
 export function NavRail({ collapsed }: { collapsed: boolean }) {
   const { org, project } = useWorkspace()
-  const path = useRouterState({ select: (s) => s.location.pathname })
   // The platform console is the server, not this organization: one group of
-  // its own, and a way back to the project the session is in.
-  const console = path === '/platform' || path.startsWith('/platform/')
+  // its own. The way back is the project switcher in the header.
+  const console = useRouterState({ select: (s) => isGlobal(s.location.pathname) })
   // A worker's address is for reading reports: it says so as it serves the
   // page (workerd/portal.go), and refuses everything else anyway.
   const viewing = (globalThis as { __CRONOS__?: { viewer?: boolean } }).__CRONOS__?.viewer
@@ -56,17 +55,11 @@ export function NavRail({ collapsed }: { collapsed: boolean }) {
           </ul>
         </nav>
       ))}
-      {console && (
-        <ul className="grid gap-1 border-t border-line pt-4">
-          <Entry collapsed={collapsed} testid="platform-back"
-            item={{ to: '/', label: `Back to ${project.name}`, icon: 'back', exact: true }} />
-        </ul>
-      )}
     </div>
   )
 }
 
-function Entry({ item, collapsed, testid }: { item: NavEntry; collapsed: boolean; testid?: string }) {
+function Entry({ item, collapsed }: { item: NavEntry; collapsed: boolean }) {
   const path = useRouterState({ select: (s) => s.location.pathname })
   const active = lit(item, path)
   return (
@@ -75,7 +68,7 @@ function Entry({ item, collapsed, testid }: { item: NavEntry; collapsed: boolean
           anything imported here lands in the eager bundle — the library
           tooltip alone costs ~30 KB there, and a nav rail hint is precisely
           what the attribute is for. */}
-      <Link to={item.to} aria-current={active ? 'page' : undefined} data-testid={testid}
+      <Link to={item.to} aria-current={active ? 'page' : undefined}
         title={collapsed ? item.label : undefined}
         className={`flex shrink-0 items-center gap-3 rounded-md px-3 py-2 no-underline
           transition-colors duration-150 ease-out-quick hover:bg-hover

@@ -32,7 +32,7 @@ export function Administrators({ me }: { me: string }) {
       ) : (
         <ul className={LIST} data-testid="platform-admins">
           {admins.map((a) => (
-            <li key={a.id} className={`${ROW} flex-nowrap`}>
+            <li key={a.id} className={`${ROW}`}>
               <Avatar name={a.name || a.email} />
               <span className="grid min-w-0 flex-1 gap-0.5">
                 <span className="truncate font-medium text-ink">
@@ -40,9 +40,9 @@ export function Administrators({ me }: { me: string }) {
                   {a.id === me && <span className="ml-2 text-caption text-accent">You</span>}
                 </span>
                 {a.name && a.name !== a.email && <span className="truncate text-small text-ink-muted">{a.email}</span>}
-                <span className="mt-1 sm:hidden"><Place org={a.org} project={a.project} /></span>
+                <span className="mt-1 md:hidden"><Place org={a.org} project={a.project} /></span>
               </span>
-              <span className="max-sm:hidden"><Place org={a.org} project={a.project} /></span>
+              <span className="max-md:hidden"><Place org={a.org} project={a.project} /></span>
               {/* Their own is not hidden: stepping down is a real thing to want,
                   and the server refuses only the last one. */}
               <Button variant="default" size="xs" loading={busy === a.id}

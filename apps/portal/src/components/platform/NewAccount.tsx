@@ -45,23 +45,27 @@ export function NewAccount({ title, subtitle, save, org: startOrg = '', onDone, 
             <TextInput value={project} data-testid="onboard-project" placeholder="operations"
               onChange={(e) => setProject(e.currentTarget.value)} />
           </Field>
+          <Field label="Name" required={false}>
+            <TextInput value={name} placeholder="Ana Silva" onChange={(e) => setName(e.currentTarget.value)} />
+          </Field>
           <Field label="Email">
             <TextInput type="email" value={email} data-testid="onboard-email" placeholder="ana@globex.com"
               onChange={(e) => setEmail(e.currentTarget.value)} />
-          </Field>
-          <Field label="Name" required={false}>
-            <TextInput value={name} placeholder="Ana Silva" onChange={(e) => setName(e.currentTarget.value)} />
           </Field>
           <Field label="Role">
             <Select data={ROLES} value={role} allowDeselect={false}
               onChange={(v) => setRole(v ?? 'admin')} />
           </Field>
-          <Field label="Password" help="At least 12 characters. Send it to them yourself; they can change it later.">
-            <PasswordInput value={password} data-testid="onboard-password"
+          <Field label="Password">
+            <PasswordInput value={password} data-testid="onboard-password" placeholder="At least 12 characters"
               onChange={(e) => setPassword(e.currentTarget.value)} />
           </Field>
         </div>
-        <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
+          {/* Below the fields rather than above one, so the two columns line up. */}
+          <p className="mr-auto text-small text-ink-muted">
+            Send the password to them yourself. They can change it later.
+          </p>
           <Button variant="default" onClick={onCancel}>Cancel</Button>
           <Button disabled={!ready} loading={busy} data-testid="onboard-save"
             onClick={() => {
