@@ -22,6 +22,7 @@ import { divergingBlock } from './blocks/diverging'
 import { bumpBlock } from './blocks/bump'
 import { slopeBlock } from './blocks/slope'
 import { butterflyBlock } from './blocks/butterfly'
+import { radialBlock } from './blocks/radial'
 import { mekkoBlock } from './blocks/mekko'
 import { waffleBlock } from './blocks/waffle'
 import { treeBlock } from './blocks/hierarchy'
@@ -159,6 +160,8 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return slopeBlock(b)
     case 'butterfly':
       return butterflyBlock(b)
+    case 'radial':
+      return radialBlock(b)
     default:
       return unsupported(`${b.chart} charts need a newer viewer`)
   }

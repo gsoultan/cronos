@@ -22,6 +22,14 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Radial bar charts.** `chart: radial` draws each category of `x` as a ring,
+the largest outermost, swept from twelve o'clock as far as its value against
+the largest's three quarters of a turn, over a pale track, with each ring's
+name and figure in the quarter the arcs leave clear. Up to eight rings, and a
+note saying how many more there were. The rings sweep round as the chart
+comes into view; the PDF draws the same rings. Offered in the builder under
+Compare, and added to the demo's sales performance report.
+
 **Butterfly charts.** `chart: butterfly` reads two `metrics` and draws each
 category of `x` as two bars back to back from a middle column of names, the
 first to the left and the second to the right on one scale, each with its

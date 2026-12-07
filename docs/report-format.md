@@ -744,6 +744,7 @@ The type is a closed set, checked when the report is stored:
 | `lollipop` | `x` dimension, `y` measure | A thin stem a category from nothing, and a dot at its value |
 | `slope` | `x` + `series` dimensions, `y` | Each series' first bucket against its last, joined by a line |
 | `butterfly` | `x` dimension, two `metrics` | Two bars a category back to back from a column of names |
+| `radial` | `x` dimension, `y` measure | A ring a category, the largest outermost, swept as far as its value |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -1013,6 +1014,22 @@ has a `sort:`. Only values above zero take up space. `series` is required, and
   title: Revenue by region and channel
   x: {field: region}
   series: {field: channel}
+  y: {field: revenue, aggregate: sum}
+```
+
+A `radial` bar chart draws each category of `x` as a ring, the largest
+outermost: its arc sweeps clockwise from twelve o'clock as far as its value
+against the largest's three quarters of a turn, over a pale track of the
+whole, and its name and figure sit in the quarter the arcs leave clear. It is
+for a handful of categories on a dashboard's front page, so it draws the
+largest eight and says how many there were; a bar chart is the better choice
+past that. Values below nothing draw no arc. `series` is refused.
+
+```yaml
+- kind: chart
+  chart: radial
+  title: Revenue by region
+  x: {field: region}
   y: {field: revenue, aggregate: sum}
 ```
 
