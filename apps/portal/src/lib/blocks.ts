@@ -122,7 +122,7 @@ export function build(kind: TileKind, title: string, fields: Field[]): Omit<Tile
  * "show this as a line instead" is one click and nothing to set again.
  */
 const FAMILIES: TileKind[][] = [
-  ['bar', 'column', 'line', 'area', 'pie', 'donut', 'treemap', 'pareto', 'waterfall', 'radar', 'calendar', 'control', 'waffle'],
+  ['bar', 'column', 'line', 'area', 'pie', 'donut', 'treemap', 'pareto', 'waterfall', 'radar', 'calendar', 'control', 'waffle', 'lollipop'],
   ['stat', 'gauge'],
   ['scatter', 'bubble'],
   ['histogram', 'boxplot'],

@@ -214,6 +214,15 @@ export function shape(kind: TileKind) {
         <rect key={i} x={x} y={8 + i * 11} width={w} height="7" rx="2" fill={s(i % 3 === 1 ? 2 : 1)} />
       ))
 
+    case 'lollipop':
+      // A stem a row from the left, each ending in a dot.
+      return [96, 74, 54, 34].map((w, i) => (
+        <g key={i}>
+          <rect x="8" y={13 + i * 14} width={w - 8} height="2" rx="1" fill={s(1)} />
+          <circle cx={w} cy={14 + i * 14} r="5" fill={s(1)} />
+        </g>
+      ))
+
     case 'dumbbell':
       // An open dot and a filled one a row, joined: where each ran from and to.
       return ([[14, 70], [30, 96], [52, 40], [20, 58]] as const).map(([a, b], i) => (

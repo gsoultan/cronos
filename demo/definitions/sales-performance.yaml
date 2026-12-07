@@ -148,6 +148,14 @@ spec:
           x: {field: category}
           y: {field: revenue, aggregate: sum}
 
+        # Every account manager's margin, largest first: a stem and a dot each
+        # reads as a ranking where a dozen solid bars read as a wall.
+        - kind: chart
+          chart: lollipop
+          title: Gross margin by account manager
+          x: {field: rep}
+          y: {field: margin, aggregate: sum}
+
         - kind: chart
           chart: bump
           title: Account managers ranked by revenue
@@ -255,6 +263,12 @@ spec:
           title: Revenue by category, out of a hundred
           x: {field: category}
           y: {field: revenue, aggregate: sum}
+
+        - kind: chart
+          chart: lollipop
+          title: Gross margin by account manager
+          x: {field: rep}
+          y: {field: margin, aggregate: sum}
 
         - kind: chart
           chart: bump

@@ -22,6 +22,7 @@ export const PALETTE: PaletteEntry[] = [
   { kind: 'gauge', label: 'Gauge', hint: 'Against a target', use: 'How close one figure is to its target.', needs: ['1 measure', 'a target'], also: 'goal progress dial meter' },
   { kind: 'bullet', label: 'Bullet', hint: 'Each against a target', use: 'Several figures, each against its own target.', needs: ['1 measure', 'a target'], also: 'goal progress quota' },
   { kind: 'bar', label: 'Bar chart', hint: 'Compare categories', use: 'Rank categories against each other. Long names fit.', needs: ['1 measure', '1 category'], also: 'ranking top compare horizontal' },
+  { kind: 'lollipop', label: 'Lollipop', hint: 'A long ranking, lightly', use: 'Rank many categories with a stem and a dot each: lighter than a wall of bars.', needs: ['1 measure', '1 category'], also: 'ranking top compare dot plot stem' },
   { kind: 'column', label: 'Column chart', hint: 'Categories left to right', use: 'A handful of categories, or periods, side by side.', needs: ['1 measure', '1 category'], also: 'compare vertical' },
   { kind: 'combo', label: 'Bars + line', hint: 'Two measures together', use: 'Two measures on one chart: an amount and a rate.', needs: ['2 measures', '1 category'], also: 'combination dual axis' },
   { kind: 'dumbbell', label: 'Dumbbell', hint: 'Before against after', use: 'Before against after for each row: last year and this, plan and actual.', needs: ['2 measures', '1 category'], also: 'change gap compare' },
@@ -65,7 +66,7 @@ export const PALETTE: PaletteEntry[] = [
  */
 export const GROUPS: { name: string; kinds: TileKind[] }[] = [
   { name: 'Numbers', kinds: ['stat', 'gauge', 'bullet'] },
-  { name: 'Compare', kinds: ['bar', 'column', 'combo', 'dumbbell', 'variance', 'diverging', 'pareto', 'radar'] },
+  { name: 'Compare', kinds: ['bar', 'lollipop', 'column', 'combo', 'dumbbell', 'variance', 'diverging', 'pareto', 'radar'] },
   { name: 'Over time', kinds: ['line', 'area', 'control', 'cohort', 'bump', 'waterfall', 'calendar', 'timeline', 'candlestick'] },
   { name: 'Part of a whole', kinds: ['pie', 'donut', 'waffle', 'treemap', 'sunburst', 'marimekko', 'funnel'] },
   { name: 'Spread and relation', kinds: ['scatter', 'bubble', 'histogram', 'boxplot', 'heatmap'] },
