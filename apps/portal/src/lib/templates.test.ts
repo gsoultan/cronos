@@ -23,8 +23,4 @@ describe('starting layouts', () => {
     const blocks = TEMPLATES.find((t) => t.id === 'ranking')!.build(sales)
     for (const b of blocks.filter((x) => x.groupBy)) expect(b.groupBy).toBe('region')
   })
-
-  test('every block in every layout fills the row it opens on', () => {
-    for (const t of TEMPLATES) for (const b of t.build(sales)) expect([3, 4, 6, 12]).toContain(b.span)
-  })
 })

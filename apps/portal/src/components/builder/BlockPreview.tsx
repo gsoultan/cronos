@@ -13,14 +13,20 @@ import type { Field, Tile } from '../../lib/types'
  * The block as it will be published, where there is a server to ask, and as
  * a sample of its kind where there is not.
  *
- * A table stays a sample either way: its columns are the whole of what an
- * author is choosing, and fifty real rows a keystroke is a query for nothing
- * the sample does not show.
+ * A table included. It used to stay a sample with a server to ask, on the
+ * reasoning that its columns are what an author chooses and real rows show
+ * nothing more — and the canvas showed a customers table of invented company
+ * names in its City column, eight rows of them, under a tile counting three
+ * customers. A sample that contradicts the figure beside it is not a picture
+ * of the report. Real rows are one query once typing settles, and a table
+ * pages at the query.
  */
-export function BlockPreview({ block, fields, dataset }: { block: Tile; fields: Field[]; dataset: string }) {
+export function BlockPreview({ block, fields, dataset, fit, onFigure }: {
+  block: Tile; fields: Field[]; dataset: string
+  fit?: string; onFigure?: (value: string | undefined) => void
+}) {
   const sample = <SamplePreview block={block} fields={fields} />
-  if (block.kind === 'table') return sample
-  return <ServerPreview block={block} dataset={dataset} fallback={sample} />
+  return <ServerPreview block={block} dataset={dataset} fallback={sample} fit={fit} onFigure={onFigure} />
 }
 
 /**
@@ -55,7 +61,7 @@ function SamplePreview({ block, fields }: { block: Tile; fields: Field[] }) {
   switch (block.kind) {
     case 'stat':
       return (
-        <StatTile label={field?.label ?? block.title}
+        <StatTile label={field?.label ?? block.title} hero
           value={currency(Math.round(12_000 + jitter * 86_000))}
           delta={Math.round((jitter * 18 - 6) * 10) / 10} deltaPeriod="last month" />
       )
@@ -91,7 +97,7 @@ function SamplePreview({ block, fields }: { block: Tile; fields: Field[] }) {
               No columns chosen yet.
             </p>
           ) : (
-            <DataTable fields={columns} rows={rows} height={220} />
+            <DataTable fields={columns} rows={rows} height={420} />
           )}
         </div>
       )

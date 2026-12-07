@@ -1,56 +1,117 @@
-import { Sparkline } from './Sparkline'
+import { StatTrend, type Tone, type TrendPoint } from './StatTrend'
 import { percent } from '../lib/format'
-import type { Goal } from '@cronos/charts'
+import type { Delta, Goal } from '@cronos/charts'
 
 interface Props {
   label: string
   value: string
-  /** Signed change against a named period. */
+  /** Signed change against a named period, for a figure worked out here. */
   delta?: number
   deltaPeriod?: string
   /** False when a rise is bad — overdue amounts, error rates, days late. */
   upIsGood?: boolean
-  trend?: number[]
+  /** The change the engine worked out: its last period against the one before. */
+  change?: Delta
+  /** The figure per period, oldest first. Numbers alone, or labelled. */
+  trend?: number[] | TrendPoint[]
   /** Exactly one tile per view may be the hero. */
   hero?: boolean
+  /**
+   * The longest figure among the tiles drawn beside this one. Sized by it
+   * rather than by its own value, so every figure in a report is one size:
+   * sized each by its own, "3" and "154,652" were two sizes side by side.
+   */
+  fit?: string
   /** The figure against its target, as the engine worked it out. */
   goal?: Goal
 }
 
 /**
- * A single number, not a one-bar chart. Delta colour encodes direction ×
- * whether up is good, and is always paired with an arrow so it never relies
- * on colour alone.
+ * A figure, what it did, and how it got there.
+ *
+ * Label and the period it is for across the top; the figure; a chip with its
+ * last change, green when that is good news and red when it is not, with an
+ * arrow so it never relies on colour alone; the target, when it has one; and
+ * its periods as a filled line along the foot of the card, in the chip's
+ * colour. Each part is drawn only when the definition gives it something to
+ * say, so a bare count is still a clean card with a number on it.
+ *
+ * The engine's change was computed, sent and never shown: the tile drew a
+ * grey sparkline beside the number and nothing said whether the month was a
+ * good one.
  */
 export function StatTile({
-  label, value, delta, deltaPeriod, upIsGood = true, trend, hero, goal,
+  label, value, delta, deltaPeriod, upIsGood = true, change, trend, hero, goal, fit,
 }: Props) {
-  const good = delta === undefined || delta === 0 ? null : delta > 0 === upIsGood
+  const chip = change ? chipOf(change) : delta !== undefined ? chipOfNumber(delta, upIsGood, deltaPeriod) : null
+  const points: TrendPoint[] = (trend ?? []).map((t, i) =>
+    (typeof t === 'number' ? { label: `Period ${i + 1}`, value: t } : t))
+  // The periods the figure adds up — the report's whole range, or what a
+  // reader filtered it to — rather than the last of them: the figure is
+  // their total, and "Oct 2026" over a year's revenue said it was October's.
+  const period = points.length > 1 && typeof trend?.[0] !== 'number'
+    ? `${points[0]!.label} – ${points.at(-1)!.label}` : undefined
 
   return (
-    <div className="rounded-lg border border-line bg-surface p-4 shadow-card">
-      <p className="mb-2 text-small text-ink-secondary">{label}</p>
-      <div className="flex items-end justify-between gap-3">
-        {/* min-w-0 so the number cannot push its own tile open. A flex child
-            will not shrink below its content by default, and a hero figure is
-            wide enough to reach past the card it lives in. */}
-        <span className={`min-w-0 font-semibold leading-[1.1] tracking-tight text-ink
-                          ${size(value, hero)}`}>
-          {value}
-        </span>
-        {trend && <Sparkline values={trend} />}
+    /* flex-1 so tiles in one strip are one height, in the report's strip
+       and on the canvas, whatever each holds below its figure. overflow-hidden
+       so the trend runs to the card's rounded edges. */
+    <div className="flex flex-1 flex-col overflow-hidden rounded-lg border border-line bg-surface p-4 shadow-card">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <p className="min-w-0 truncate text-small text-ink-secondary">{label}</p>
+        {period && <p className="shrink-0 text-caption text-ink-muted" data-testid="stat-period">{period}</p>}
       </div>
-      {delta !== undefined && (
-        <p className={`mt-2 flex items-baseline gap-1 text-small
-          ${good === null ? 'text-ink-secondary' : good ? 'text-delta-good' : 'text-delta-bad'}`}>
-          <span aria-hidden>{delta > 0 ? '↑' : delta < 0 ? '↓' : '→'}</span>
-          <span className="tabular-nums">{percent(delta)}</span>
-          {deltaPeriod && <span className="text-ink-muted">vs {deltaPeriod}</span>}
+      {/* min-w-0 so the number cannot push its own tile open. */}
+      <span className={`min-w-0 font-semibold leading-[1.1] tracking-tight text-ink tabular-nums
+                        ${size(fit ?? value, hero)}`}>
+        {value}
+      </span>
+      {chip && (
+        <p style={{ marginTop: 10 }} className="flex flex-wrap items-center gap-1.5 text-caption" data-testid="stat-change">
+          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold tabular-nums"
+            style={{ color: TEXT[chip.tone], background: `color-mix(in srgb, ${TEXT[chip.tone]} 12%, transparent)` }}>
+            <span aria-hidden>{chip.arrow}</span>{chip.value}
+          </span>
+          {chip.label && <span className="text-ink-muted">{chip.label}</span>}
         </p>
       )}
       {goal && <GoalBar goal={goal} />}
+      {/* Pushed to the foot, so trends in one strip share a baseline. */}
+      {points.length > 1 && (
+        <div className="mt-auto">
+          <StatTrend points={points} tone={chip?.tone ?? 'flat'} />
+        </div>
+      )}
     </div>
   )
+}
+
+interface Chip { tone: Tone; arrow: string; value: string; label?: string }
+
+function chipOf(d: Delta): Chip {
+  // "+0.0%" moved nowhere, whichever way the sign fell.
+  const flat = /^[+-]?0(\.0+)?%?$/.test(d.value.replace(/[^0-9.%+-]/g, ''))
+  return {
+    tone: flat ? 'flat' : d.good ? 'good' : 'bad',
+    arrow: flat ? '→' : d.dir === 'up' ? '▲' : '▼',
+    value: d.value.replace(/^[+-]/, ''),
+    label: d.label,
+  }
+}
+
+function chipOfNumber(delta: number, upIsGood: boolean, period?: string): Chip {
+  return {
+    tone: delta === 0 ? 'flat' : delta > 0 === upIsGood ? 'good' : 'bad',
+    arrow: delta > 0 ? '▲' : delta < 0 ? '▼' : '→',
+    value: percent(Math.abs(delta)),
+    label: period ? `vs ${period}` : undefined,
+  }
+}
+
+const TEXT: Record<Tone, string> = {
+  good: 'var(--color-delta-good)',
+  bad: 'var(--color-delta-bad)',
+  flat: 'var(--color-ink-secondary)',
 }
 
 /**
