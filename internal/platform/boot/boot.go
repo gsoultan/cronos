@@ -304,6 +304,12 @@ func Serve(log *slog.Logger) error {
 	}
 	defer stopRelays()
 
+	updates, stopUpdates, err := updatesFor(cfg, records, log)
+	if err != nil {
+		return err
+	}
+	defer stopUpdates()
+
 	advice := adviser(records, locations(runtimes), recorder)
 	handler := api.Routes(api.Deps{
 		Projects: projects, Signer: signer, EmbedSigner: embedSigner,
@@ -329,6 +335,7 @@ func Serve(log *slog.Logger) error {
 		Factors:      factors(records),
 		Platform:     platform(records),
 		Fleet:        fleetOf(records),
+		Updates:      updates,
 		Snapshots:    snapshotsOf(records, sealer, cfg.SigningKey),
 		Jobs:         jobsOf(relay),
 		OrgProjects:  orgProjects(records),

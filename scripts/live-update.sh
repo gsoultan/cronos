@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+#
+# Platform › Updates, against built binaries and the real release feed.
+#
+# The unit tests check the signature code against a copy of one release's
+# signature. This checks the thing a person relies on: a server built as an
+# older release asks GitHub, finds the newest signed release, proves its
+# signature, and offers it — and a mirror that serves a tampered checksum
+# file is named, not offered.
+#
+#   ./scripts/live-update.sh
+#
+# STORE_DSN=postgres://... runs it against an empty Postgres database instead
+# of SQLite. Needs go, curl, python3 and a network that reaches GitHub. Leaves
+# nothing behind but what it wrote to that database.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+PORT=${PORT:-8861}
+API="http://127.0.0.1:$PORT"
+PW='update-check-password'
+work=$(mktemp -d)
+
+cleanup() {
+	[ -n "${server:-}" ] && { kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; }
+	[ -n "${mirror:-}" ] && { kill "$mirror" 2>/dev/null || true; }
+	rm -rf "$work" || true
+	return 0
+}
+trap 'cleanup 2>/dev/null' EXIT
+
+say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
+ok() { printf '  \033[32mok\033[0m %s\n' "$*"; }
+die() { printf '  \033[31mFAILED\033[0m %s\n' "$*" >&2; tail -20 "$work/server.log" >&2 || true; exit 1; }
+json() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
+
+say "A server built as v1.2.4"
+go build -ldflags "-X github.com/gsoultan/cronos/internal/platform/build.version=1.2.4" \
+	-o "$work/cronosd" ./cmd/cronosd || die "build"
+go build -o "$work/cronos-user" ./cmd/cronos-user || die "build"
+
+# SQLite unless STORE_DSN names an empty Postgres database.
+driver=sqlite store="file:$work/store.db"
+[ -n "${STORE_DSN:-}" ] && driver=postgres store="$STORE_DSN"
+
+start() { # [feed]
+	CRONOS_STORE_DRIVER=$driver CRONOS_STORE_DSN="$store" \
+		CRONOS_SIGNING_KEY=update-signing-key-0123456789abcdef \
+		CRONOS_DEFINITIONS=examples CRONOS_UPDATE_FEED="${1:-}" \
+		CRONOS_ADDR="127.0.0.1:$PORT" "$work/cronosd" >"$work/server.log" 2>&1 &
+	server=$!
+	for _ in $(seq 50); do curl -sf "$API/v1/health" >/dev/null && return; sleep 0.2; done
+	die "the server did not start"
+}
+stop() { kill "$server"; wait "$server" 2>/dev/null || true; server=; }
+
+start
+printf '%s\n%s\n' "$PW" "$PW" | "$work/cronos-user" -driver "$driver" -dsn "$store" \
+	-email owner@example.com -org acme -project main -role admin -platform >/dev/null || die "user"
+printf '%s\n%s\n' "$PW" "$PW" | "$work/cronos-user" -driver "$driver" -dsn "$store" \
+	-email admin@example.com -org acme -project main -role admin >/dev/null || die "user"
+login() { curl -sf -X POST -H 'content-type: application/json' \
+	-d "{\"email\":\"$1\",\"password\":\"$PW\"}" "$API/v1/auth/login" | json 'd["token"]'; }
+owner=$(login owner@example.com)
+admin=$(login admin@example.com)
+
+got=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $admin" "$API/v1/platform/updates")
+[ "$got" = 404 ] || die "a project administrator read the version ($got)"
+ok "a project administrator is told there is no such page"
+
+say "Check for updates, against GitHub"
+check=$(curl -sf -X POST -H "Authorization: Bearer $owner" "$API/v1/platform/updates/check") || die "check"
+offer=$(echo "$check" | json 'd.get("offer",{}).get("version","")')
+verified=$(echo "$check" | json 'd["verified"]')
+echo "  found: $(echo "$check" | json 'd.get("offer",{}).get("version"), d.get("step"), "verified" if d["verified"] else d.get("refused") or d.get("failed")')"
+[ -n "$offer" ] || die "nothing offered to v1.2.4: $check"
+[ "$verified" = True ] || die "the offered release did not verify: $check"
+ok "v1.2.4 is offered $offer, its signature proven against Sigstore"
+
+status=$(curl -sf -H "Authorization: Bearer $owner" "$API/v1/platform/updates")
+[ "$(echo "$status" | json 'd["check"]["offer"]["version"]')" = "$offer" ] || die "the check was not kept"
+[ "$(echo "$status" | json 'd["policy"]["mode"]')" = patches ] || die "default policy: $status"
+ok "the page reads it back, with the default policy (bug fixes, 02:00 for two hours)"
+
+curl -sf -X PUT -H "Authorization: Bearer $owner" "$API/v1/platform/updates/policy" \
+	-d '{"mode":"manual","from":1,"hours":3,"zone":"Asia/Jakarta"}' >/dev/null || die "policy"
+got=$(curl -s -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $owner" \
+	"$API/v1/platform/updates/policy" -d '{"mode":"often","from":1,"hours":3,"zone":"UTC"}')
+[ "$got" = 400 ] || die "an unknown mode was accepted ($got)"
+stop; start
+[ "$(curl -sf -H "Authorization: Bearer $owner" "$API/v1/platform/updates" | json 'd["policy"]["zone"]')" = Asia/Jakarta ] ||
+	die "the policy did not survive a restart"
+ok "the policy is kept across a restart, and a mode that does not exist is refused"
+
+say "A mirror serving a tampered checksum file"
+mkdir -p "$work/mirror/v2.0.0"
+curl -sfL -o "$work/mirror/v2.0.0/SHA256SUMS" \
+	https://github.com/gsoultan/cronos/releases/download/v2.0.0/SHA256SUMS || die "download"
+curl -sfL -o "$work/mirror/v2.0.0/SHA256SUMS.cosign.bundle" \
+	https://github.com/gsoultan/cronos/releases/download/v2.0.0/SHA256SUMS.cosign.bundle || die "download"
+sed -i '1s/^./0/' "$work/mirror/v2.0.0/SHA256SUMS"
+cat >"$work/mirror/releases.json" <<'JSON'
+[{"tag_name":"v2.0.0","published_at":"2026-10-15T17:38:00Z","body":"mirrored",
+  "assets":[{"name":"SHA256SUMS","browser_download_url":"v2.0.0/SHA256SUMS"},
+            {"name":"SHA256SUMS.cosign.bundle","browser_download_url":"v2.0.0/SHA256SUMS.cosign.bundle"}]}]
+JSON
+MPORT=$((PORT + 1))
+python3 -m http.server "$MPORT" --bind 127.0.0.1 --directory "$work/mirror" >/dev/null 2>&1 &
+mirror=$!
+sleep 1
+stop; start "http://127.0.0.1:$MPORT/releases.json"
+check=$(curl -sf -X POST -H "Authorization: Bearer $owner" "$API/v1/platform/updates/check") || die "check"
+[ "$(echo "$check" | json 'd["verified"]')" = False ] || die "a tampered checksum file verified: $check"
+echo "  refused: $(echo "$check" | json 'd["refused"]')"
+ok "the tampered release is named and not offered as verified"
+
+stop; start off
+check=$(curl -sf -X POST -H "Authorization: Bearer $owner" "$API/v1/platform/updates/check")
+echo "$check" | grep -q 'turned off' || die "CRONOS_UPDATE_FEED=off still checked: $check"
+ok "CRONOS_UPDATE_FEED=off checks nothing and says why"
+
+say "All checks passed."

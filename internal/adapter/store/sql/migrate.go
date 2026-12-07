@@ -704,6 +704,49 @@ CREATE TABLE IF NOT EXISTS cronos_worker_jobs (
 );
 CREATE INDEX IF NOT EXISTS cronos_worker_jobs_queue ON cronos_worker_jobs (worker_id, state);`,
 	},
+	{
+		ID:   21,
+		Name: "updates",
+		/*
+		   What Platform › Updates keeps: the policy, the last look at the
+		   release feed and a rollout in progress, as small JSON documents
+		   under a key, with a revision so two replicas cannot both claim the
+		   next step of a rollout; the history of what happened to the
+		   deployment's version; and every server's own heartbeat, which is
+		   how a rollout knows who is on which version and whether the one it
+		   just moved came back.
+
+		   New tables only, like every migration before it: a build that has
+		   never heard of updating itself keeps serving beside one that has.
+		*/
+		SQL: `
+CREATE TABLE IF NOT EXISTS cronos_update_state (
+  key        TEXT PRIMARY KEY,
+  body       TEXT NOT NULL,
+  revision   INTEGER NOT NULL,
+  updated_at TEXT NOT NULL,
+  updated_by TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cronos_update_events (
+  id           TEXT PRIMARY KEY,
+  at           TEXT NOT NULL,
+  from_version TEXT NOT NULL,
+  to_version   TEXT NOT NULL,
+  outcome      TEXT NOT NULL,
+  by_whom      TEXT NOT NULL,
+  detail       TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cronos_update_events_at ON cronos_update_events (at);
+CREATE TABLE IF NOT EXISTS cronos_instances (
+  id         TEXT PRIMARY KEY,
+  host       TEXT NOT NULL,
+  version    TEXT NOT NULL,
+  how        TEXT NOT NULL,
+  started_at TEXT NOT NULL,
+  seen_at    TEXT NOT NULL,
+  state      TEXT NOT NULL
+);`,
+	},
 }
 
 // migrationTable records what has run. Created outside the ordered list,

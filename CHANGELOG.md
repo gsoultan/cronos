@@ -22,6 +22,16 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Platform › Updates: check for a newer cronos.** Platform administrators see
+which release the server runs and whether a newer one is out, checked once a
+day and on demand. A release is offered only after its signature is proven
+against the release workflow's identity, exactly as Verifying a download
+describes; one that fails is named and not offered. The Owner sets what will
+install by itself (bug-fix releases in a nightly window by default). Nothing
+installs yet: that arrives in the following changes. `CRONOS_UPDATE_FEED`
+points at a mirror or turns checking `off`; `CRONOS_UPDATE_KEY` trusts a
+mirror's own signing key instead. One migration adds three tables.
+
 **A row-level security sample.** `make rls-sample` starts a company of 81
 people with seven sign-ins, each reading a different part of the same
 dashboard: one location, organization and department; a whole organization; a

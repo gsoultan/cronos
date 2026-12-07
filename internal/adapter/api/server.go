@@ -103,6 +103,9 @@ type Deps struct {
 	// Fleet is the platform's workers. Absent for a file-backed deployment,
 	// which has nowhere to keep them.
 	Fleet Fleet
+	// Updates is Platform › Updates. Absent for a file-backed deployment,
+	// which has no store to keep the policy and history in.
+	Updates Updates
 	// Snapshots is what a worker is sent for an organization it serves.
 	Snapshots Snapshotter
 	// Jobs hands workers the queries for sources only they reach.
@@ -510,6 +513,15 @@ func Routes(d Deps) http.Handler {
 				"/v1/platform/org-roles/{id}",
 			} {
 				mux.Handle(path, platform)
+			}
+		}
+		if d.Updates != nil {
+			updates := NewUpdatesAPI(d.Updates, author, d.Log)
+			for _, path := range []string{
+				"/v1/platform/updates", "/v1/platform/updates/check",
+				"/v1/platform/updates/policy",
+			} {
+				mux.Handle(path, updates)
 			}
 		}
 		if d.Fleet != nil {

@@ -58,6 +58,8 @@ const (
 	ActionOrgRoleRevoke   = "org.role.revoke"
 	ActionEnterProject    = "org.project.enter"
 	ActionPlatformRevoke  = "platform.admin.revoke"
+	ActionUpdateCheck     = "platform.update.check"
+	ActionUpdatePolicy    = "platform.update.policy"
 	ActionSetup           = "platform.setup"
 	ActionPolicySet       = "project.policy.set"
 	ActionSecretSet       = "project.secret.set"

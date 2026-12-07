@@ -225,6 +225,8 @@ And what should be:
 | `CRONOS_SMTP_HOST`, `CRONOS_SMTP_FROM` | A mail relay. Needed to deliver a schedule by email, and to invite anybody. |
 | `CRONOS_SFTP_ADDR`, `CRONOS_SFTP_USER`, `CRONOS_SFTP_KNOWN_HOSTS` | An SFTP server to drop documents on, with `CRONOS_SFTP_PASSWORD` or `CRONOS_SFTP_KEY_FILE`, and optionally `CRONOS_SFTP_ROOT`. The known_hosts file is required. See Delivering by SFTP. |
 | `CRONOS_WEBHOOK_SECRET`, `CRONOS_WEBHOOK_HOSTS` | A signing secret of 32 bytes or more and the comma-separated hosts documents may be posted to. Both, or startup refuses. See Delivering by webhook. |
+| `CRONOS_UPDATE_FEED` | Where Platform › Updates looks for newer releases. GitHub's releases by default; a URL on your own network answering the same JSON for a mirror; `off` to never look. See Updating from the console. |
+| `CRONOS_UPDATE_KEY` | For a mirror that re-signs releases: its cosign public key, as PEM or the path of a file holding it. Replaces the release workflow's signature rather than adding to it. |
 | `CRONOS_AI_API_KEY` | Lets readers ask what a report means, answered by a language model. Off without it. With `CRONOS_AI_MODEL` (`claude-opus-5-5` by default) and optionally `CRONOS_AI_PROVIDER` and `CRONOS_AI_BASE_URL`. See [Explaining reports](explaining.md) for exactly what is sent. |
 | `CRONOS_PORTAL_URL` | Where the portal is served, for links in email. Without it, invitations are not offered — there would be nothing to put in the link. |
 | `CRONOS_SCHEDULER=1` | Arms schedules. Off by default. Safe to set on every replica — see Running several. |
@@ -1283,6 +1285,38 @@ against a fresh database left three unable to start, and not at some exotic
 migration: `CREATE TABLE IF NOT EXISTS` is not concurrency-safe in Postgres, so
 they collided on the very first statement.
 
+### Updating from the console
+
+Platform › Updates, for platform administrators, says which release this server
+runs, whether a newer one is out, and what the Owner has chosen to install
+without being asked. Every server checks once a day, and **Check for updates**
+checks now.
+
+A release is offered only when it proves itself. The server downloads the
+release's `SHA256SUMS` and `SHA256SUMS.cosign.bundle` and does what Verifying a
+download asks a person to do, with Sigstore's roots compiled in: the
+certificate chains to Fulcio, names this repository's release workflow at that
+release's tag, signed those exact bytes, and was recorded in Rekor. A release
+whose signature fails is named on the page with the reason, and not offered. A
+server that was not built from a release — a commit, `unknown` — is offered
+nothing, because it cannot tell which release is newer than itself.
+
+What installs by itself is the policy: bug-fix releases inside a window
+(02:00 for two hours, by default), every release, or nothing. It is kept in the
+database, so every replica follows the same one.
+
+**Behind a firewall.** Copy each release into your network, check it with the
+two commands under Verifying a download, and serve a `releases.json` in the
+shape of GitHub's release list (`tag_name`, `published_at`, `body`, and
+`assets` with `name` and `browser_download_url`, which may be relative to the
+file). Point `CRONOS_UPDATE_FEED` at it. If the mirror re-signs `SHA256SUMS`
+with its own key (`cosign sign-blob --key cosign.key --bundle
+SHA256SUMS.cosign.bundle SHA256SUMS`), give the servers the public half as
+`CRONOS_UPDATE_KEY`; that key is then the only signature accepted. The feed
+itself is never trusted: a changed archive fails its checksum and a changed
+checksum file fails the signature. `scripts/live-update.sh` runs both, against
+GitHub and against a mirror serving a tampered `SHA256SUMS`.
+
 ### A rolling deploy
 
 Different versions running together is the other half, and it is what a rollout
@@ -1867,6 +1901,7 @@ out of a browser cache that nothing ever emptied.
 | `live-reset.sh` | forgetting a password and getting back in | a mail server, bun, chrome |
 | `live-typo.sh` | a bad definition that used to stop the process starting | go |
 | `live-upgrade.sh` | two versions against one database, through a migration | go, podman, git |
+| `live-update.sh` | a server built as an older release finds, proves and offers the newest one; a tampered mirror is refused | go, python3, GitHub |
 
 All of them run in CI on every push. Six share a job and take about a minute,
 `live-disconnect.sh` runs beside the Go tests because it wants the same
