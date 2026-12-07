@@ -742,6 +742,7 @@ The type is a closed set, checked when the report is stored:
 | `tree` | `x` + `series` (its parent) dimensions, `y` | A hierarchy, each box joined to its parent, with its branch's total |
 | `candlestick` | `x` dimension, four `metrics` | Each period's open, high, low and close: a wick and a body |
 | `lollipop` | `x` dimension, `y` measure | A thin stem a category from nothing, and a dot at its value |
+| `slope` | `x` + `series` dimensions, `y` | Each series' first bucket against its last, joined by a line |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -1011,6 +1012,25 @@ has a `sort:`. Only values above zero take up space. `series` is required, and
   title: Revenue by region and channel
   x: {field: region}
   series: {field: channel}
+  y: {field: revenue, aggregate: sum}
+```
+
+A `slope` chart compares two periods: each value of `series` is a line from
+its measure in the first bucket of `x` to its measure in the last, blue where
+it rose and red where it fell, with its figure and name at both ends. The
+buckets between are left out — a line through all of them is a `line` chart.
+`x` is usually a date at a grain (`grain: year` for this year against last),
+and the first and last buckets are the first and last the filters leave.
+Labels on each side keep their order and are pushed apart where two values
+are close; on a narrow screen the names are written once, on the right.
+`series` is required, and a series with one bucket has nothing to compare.
+
+```yaml
+- kind: chart
+  chart: slope
+  title: Revenue by category, November to October
+  x: {field: ordered_at, grain: month}
+  series: {field: category}
   y: {field: revenue, aggregate: sum}
 ```
 

@@ -89,6 +89,10 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 		if err = out.readSplit(blk, rows); err == nil {
 			rank(out.Groups)
 		}
+	case blk.Chart == definition.SlopeChart:
+		if err = out.readSplit(blk, rows); err == nil {
+			out.slope()
+		}
 	case blk.Chart == definition.DivergingChart:
 		out.Divergences, out.Levels, out.XAxis, err = readDiverging(blk, rows)
 	case blk.Chart == definition.VarianceChart:

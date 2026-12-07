@@ -156,6 +156,16 @@ spec:
           x: {field: rep}
           y: {field: margin, aggregate: sum}
 
+        # Each account manager's December peak against the year's last month:
+        # who held on to it and who fell back, with the months between left out.
+        - kind: chart
+          chart: slope
+          title: Account managers, December peak to October
+          filter: ordered_at >= '2025-12-01'
+          x: {field: ordered_at, grain: month}
+          series: {field: rep}
+          y: {field: revenue, aggregate: sum}
+
         - kind: chart
           chart: bump
           title: Account managers ranked by revenue
@@ -269,6 +279,14 @@ spec:
           title: Gross margin by account manager
           x: {field: rep}
           y: {field: margin, aggregate: sum}
+
+        - kind: chart
+          chart: slope
+          title: Account managers, December peak to October
+          filter: ordered_at >= '2025-12-01'
+          x: {field: ordered_at, grain: month}
+          series: {field: rep}
+          y: {field: revenue, aggregate: sum}
 
         - kind: chart
           chart: bump

@@ -1640,6 +1640,18 @@ test('a lollipop writes its category and reads it back', () => {
   expect(back.input.blocks[0]).toMatchObject({ kind: 'lollipop', groupBy: 'product' })
 })
 
+test('a slope chart writes its two dimensions and reads them back', () => {
+  const input = {
+    name: 'Growth', slug: 'growth', dataset: 'sales',
+    blocks: [{ kind: 'slope', title: 'Revenue by region, first year to last', groupBy: 'ordered_at', grain: 'year', series: 'region', field: 'revenue', aggregate: 'sum' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: slope')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'slope', series: 'region', groupBy: 'ordered_at' })
+})
+
 test('a tree writes its parent and reads it back', () => {
   const input = {
     name: 'Org', slug: 'org', dataset: 'teams',

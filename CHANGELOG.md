@@ -22,6 +22,15 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Slope charts.** `chart: slope` takes an `x` (usually a date at a grain), a
+`series` and a `y`, and draws each series from its value in the first bucket
+to its value in the last: a line rising in blue or falling in red, with the
+figure and the name at both ends, the labels on a side pushed apart where two
+values are close. Who grew and who shrank between two periods, which a line
+through every month between buries. The lines draw themselves across as the
+chart comes into view; the PDF draws the same. Offered in the builder under
+Over time, and added to the demo's sales performance report.
+
 **Lollipop charts.** `chart: lollipop` draws a bar chart as a thin stem from
 nothing and a dot at each value, largest first, with the figure past the dot:
 a long ranking that reads as a list rather than a wall of bars. Split by `series`, each
