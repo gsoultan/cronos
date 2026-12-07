@@ -22,6 +22,19 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**The platform console looks like the rest of cronos.** It now opens in the
+same header and sidebar as every other page, with its own Platform section in
+the sidebar: Organizations, People, Administrators and Workers, each a page of
+its own, plus a link back to your project. Organizations are laid out like
+Reports, one heading per organization and a card per project, and "Add a
+customer" is now **New organization**. People can be searched by name, email or
+organization, with each person's actions behind the row's ⋯ menu. Nothing a
+platform administrator could do before has been removed, and the server's
+routes are unchanged.
+
+**Portal on React 19.3, Mantine 9.9, Tailwind CSS 4.3.5 and TypeScript 7.0.2.**
+No configuration changes.
+
 **Platform › Updates: check for a newer cronos.** Platform administrators see
 which release the server runs and whether a newer one is out, checked once a
 day and on demand. A release is offered only after its signature is proven

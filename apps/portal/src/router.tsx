@@ -174,14 +174,14 @@ const orgSettingsRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/OrgSettingsPage'), 'OrgSettingsPage'),
 })
 
-/* The platform console: the deployment rather than a tenant, in a frame of
-   its own. One route and one chunk for all of it, because none of it belongs
-   on a tenant's first screen; the console chooses its page from the rest of
-   the path (components/PlatformShell). */
+/* The platform console: the server rather than one organization, in the same
+   shell as everything else. One route and one chunk for all of it, because
+   none of it belongs on anybody's first screen; the console chooses its page
+   from the rest of the path (routes/platform/PlatformConsole). */
 const platformRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/platform/$',
-  component: lazyRouteComponent(() => import('./components/PlatformShell'), 'PlatformShell'),
+  component: lazyRouteComponent(() => import('./routes/platform/PlatformConsole'), 'PlatformConsole'),
 })
 
 const schedulesRoute = createRoute({

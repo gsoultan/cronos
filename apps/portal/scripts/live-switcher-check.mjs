@@ -129,18 +129,51 @@ await ops.locator('[data-testid=platform-link]').waitFor({ timeout: 10000 })
 ok('a platform administrator is offered the console from the account menu', true)
 await ops.click('[data-testid=platform-link]')
 await ops.locator('[data-testid=platform-tenants]').waitFor({ timeout: 15000 })
-ok('it opens in a frame of its own, with no organisation or project switcher',
-  await ops.locator('[data-testid=platform-shell]').isVisible() &&
-  await ops.locator('[data-testid=org-trigger]').count() === 0 &&
-  await ops.locator('[data-testid=sidebar]').count() === 0)
+ok('it opens in the same shell as the rest of the portal, with its own sidebar group',
+  await ops.locator('[data-testid=sidebar]').isVisible() &&
+  await ops.locator('[data-testid=nav-platform]').isVisible() &&
+  await ops.locator('[data-testid=nav-project]').count() === 0)
 const tenants = await text(ops, '[data-testid=platform-tenants]')
-ok('and lists the deployment\'s organisations', tenants.includes('acme') && tenants.includes('globex'))
+ok('and lists the server\'s organizations', tenants.toLowerCase().includes('acme') && tenants.toLowerCase().includes('globex'))
 await shot(ops, 'live-platform-console')
-await ops.click('[data-testid=platform-nav]:has-text("Workers")')
+await ops.click('[data-testid=onboard-toggle]')
+await ops.fill('[data-testid=onboard-org]', 'initech')
+await ops.fill('[data-testid=onboard-project]', 'billing')
+await ops.fill('[data-testid=onboard-email]', 'peter@initech.example')
+await ops.fill('[data-testid=onboard-password]', 'a-long-enough-password')
+await shot(ops, 'live-platform-new-org')
+await ops.click('[data-testid=onboard-save]')
+await ops.locator('[data-testid=platform-org]:has-text("initech")').waitFor({ timeout: 10000 })
+ok('a new organization is created with its first account',
+  (await text(ops, '[data-testid=platform-tenants]')).toLowerCase().includes('billing'))
+await ops.click('[data-testid=nav-platform] a:has-text("People")')
+await ops.locator('[data-testid=platform-people]').waitFor({ timeout: 5000 })
+ok('people have their own page in the console',
+  new URL(ops.url()).pathname === '/platform/people' &&
+  (await ops.locator('[data-testid=platform-person]').count()) === 5)
+await ops.fill('[data-testid=platform-search]', 'globex')
+ok('and searching finds them by organization',
+  (await ops.locator('[data-testid=platform-person]').count()) === 1)
+await shot(ops, 'live-platform-people')
+await ops.click('[data-testid=nav-platform] a:has-text("Administrators")')
+await ops.locator('[data-testid=platform-admins]').waitFor({ timeout: 5000 })
+ok('administrators have theirs', (await text(ops, '[data-testid=platform-admins]')).includes('ops@acme.example'))
+await shot(ops, 'live-platform-admins')
+await ops.click('[data-testid=nav-platform] a:has-text("Workers")')
 await ops.locator('[data-testid=platform-workers]').waitFor({ timeout: 5000 })
 ok('workers have their own page in the console', new URL(ops.url()).pathname === '/platform/workers')
+await ops.click('[data-testid=worker-add-toggle]')
+await ops.fill('[data-testid=worker-name]', 'aws-jakarta')
+await ops.fill('input[placeholder=mulford]', 'globex')
+await ops.fill('input[placeholder=main]', 'retail')
+await ops.fill('input[placeholder="dashboard.mulford.id"]', 'reports.globex.example')
+await ops.click('[data-testid=worker-save]')
+await ops.locator('[data-testid=worker-token]').waitFor({ timeout: 10000 })
+ok('adding a worker shows its one-time token, and lists it',
+  await ops.locator('[data-testid=worker-aws-jakarta]').isVisible())
+await shot(ops, 'live-platform-workers')
 await ops.click('[data-testid=platform-back]')
-await ops.locator('[data-testid=sidebar]').waitFor({ timeout: 10000 })
+await ops.locator('[data-testid=nav-project]').waitFor({ timeout: 10000 })
 ok('and one link goes back to the project', new URL(ops.url()).pathname === '/')
 
 /* Somebody else who follows a link to it is told, and shown nothing. */
@@ -148,6 +181,26 @@ await dewi.goto(`${B}/platform`, { waitUntil: 'domcontentloaded' })
 await dewi.locator('[data-testid=platform-refused]').waitFor({ timeout: 15000 })
 ok('anybody else is told it is for platform administrators',
   await dewi.locator('[data-testid=platform-tenants]').count() === 0)
+
+/* The console on a phone: the same drawer as every other page. */
+const opsPhone = await signIn('ops@acme.example', devices['iPhone 14'])
+await opsPhone.goto(`${B}/platform`, { waitUntil: 'domcontentloaded' })
+await opsPhone.locator('[data-testid=platform-tenants]').waitFor({ timeout: 15000 })
+ok('on a phone the console fits the screen',
+  await opsPhone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+await shot(opsPhone, 'live-platform-phone')
+await opsPhone.click('[data-testid=drawer-toggle]')
+await opsPhone.locator('[data-testid=nav-platform]').waitFor({ timeout: 5000 })
+ok('and its sections are in the drawer',
+  (await opsPhone.locator('[data-testid=nav-platform] a').count()) === 4)
+await opsPhone.waitForTimeout(400) // the drawer's slide, so the picture is of where it stops
+await shot(opsPhone, 'live-platform-phone-drawer')
+await opsPhone.click('[data-testid=nav-platform] a:has-text("People")')
+await opsPhone.locator('[data-testid=platform-people]').waitFor({ timeout: 5000 })
+await shot(opsPhone, 'live-platform-phone-people')
+await opsPhone.goto(`${B}/platform/workers`, { waitUntil: 'domcontentloaded' })
+await opsPhone.locator('[data-testid=platform-workers]').waitFor({ timeout: 15000 })
+await shot(opsPhone, 'live-platform-phone-workers')
 
 /* -- On a phone ------------------------------------------------------------ */
 const phone = await signIn('owner@acme.example', devices['iPhone 14'])

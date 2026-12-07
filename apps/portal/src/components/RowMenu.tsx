@@ -13,8 +13,10 @@ import { DeleteAction } from './DeleteAction'
  */
 export interface RowAction { label: string; testid: string; onSelect: () => void }
 
-export function RowMenu({ kind, name, label, actions = [] }: {
+export function RowMenu({ kind, name, label, actions = [], deletable = true }: {
   kind: string; name: string; label: string; actions?: RowAction[]
+  /** False for a row that is not deleted from here, such as an account. */
+  deletable?: boolean
 }) {
   const [mode, setMode] = useState<'closed' | 'open' | 'deleting'>('closed')
   const box = useRef<HTMLDivElement>(null)
@@ -62,12 +64,14 @@ export function RowMenu({ kind, name, label, actions = [] }: {
               {a.label}
             </button>
           ))}
-          <button type="button" role="menuitem" data-testid="delete-action"
-            onClick={() => setMode('deleting')}
-            className="cursor-pointer rounded-md px-2.5 py-1.5 text-left text-body
-                       text-delta-bad hover:bg-hover">
-            Delete…
-          </button>
+          {deletable && (
+            <button type="button" role="menuitem" data-testid="delete-action"
+              onClick={() => setMode('deleting')}
+              className="cursor-pointer rounded-md px-2.5 py-1.5 text-left text-body
+                         text-delta-bad hover:bg-hover">
+              Delete…
+            </button>
+          )}
         </div>
       )}
     </div>
