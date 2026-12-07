@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Button, PasswordInput } from '@mantine/core'
+import { Button, PasswordInput, TextInput } from '@mantine/core'
 import { Brand } from '../components/Brand'
-import { acceptInvitation, ApiError, describeInvitation } from '../lib/api'
+import { acceptInvitation, ApiError, describeInvitation, enterProject, signIn } from '../lib/api'
 
 /**
  * Setting a password from an invitation.
@@ -22,6 +22,10 @@ export function InvitationPage() {
   const [password, setPassword] = useState('')
   const [again, setAgain] = useState('')
   const [busy, setBusy] = useState(false)
+  /* An existing account whose sign-in wants a second factor: joined already,
+     and asked for the code before the session exists. */
+  const [code, setCode] = useState('')
+  const [needsCode, setNeedsCode] = useState(false)
 
   useEffect(() => {
     if (!secret) {
@@ -40,13 +44,47 @@ export function InvitationPage() {
     return () => { live = false }
   }, [secret])
 
-  const tooShort = password.length > 0 && password.length < 12
+  const existing = invited?.existing === true
+  const tooShort = !existing && password.length > 0 && password.length < 12
   const mismatch = again.length > 0 && again !== password
-  const ready = password.length >= 12 && again === password && !busy
+  const ready = existing
+    ? password.length > 0 && !busy && (!needsCode || code.length >= 6)
+    : password.length >= 12 && again === password && !busy
+
+  /*
+   * An account that already exists: the invitation adds a project to it.
+   *
+   * Accepting proves the password and joins; then the ordinary sign-in, which
+   * asks for the second factor where the account has one, and the project
+   * they joined is opened — the one they just chose, by accepting.
+   */
+  async function join() {
+    if (!invited || !secret) return
+    if (!needsCode) await acceptInvitation(secret, password)
+    const session = await signIn(invited.email, password, needsCode ? code : undefined)
+    if ('factorRequired' in session) {
+      setNeedsCode(true)
+      setBusy(false)
+      return
+    }
+    if (!session.mustEnrol) await enterProject(invited.project, invited.org)
+    globalThis.location?.assign('/')
+  }
 
   async function accept(e: React.FormEvent) {
     e.preventDefault()
     if (!ready || !secret) return
+    if (existing) {
+      setBusy(true)
+      setProblem(null)
+      try {
+        await join()
+      } catch (err) {
+        setProblem(err instanceof ApiError ? err.message : 'Could not join.')
+        setBusy(false)
+      }
+      return
+    }
 
     setBusy(true)
     setProblem(null)
@@ -81,7 +119,42 @@ export function InvitationPage() {
           <p className="text-center text-small text-ink-secondary">Checking your invitation…</p>
         )}
 
-        {invited && (
+        {invited && existing && (
+          <form onSubmit={(e) => void accept(e)} data-testid="join-invitation"
+            className="rounded-lg border border-line bg-surface p-6 shadow-card">
+            <h1 className="text-lead font-semibold text-ink">
+              Join {invited.project}
+            </h1>
+            <p className="mt-2 text-small text-ink-secondary">
+              {invited.invitedBy ? <><strong className="text-ink">{invited.invitedBy}</strong> invited you</> : 'You have been invited'}
+              {' '}to <strong className="text-ink">{invited.project}</strong> in{' '}
+              <strong className="text-ink">{invited.org}</strong> as {invited.role}.
+              You already have an account as <strong className="text-ink">{invited.email}</strong>:
+              enter its password to add this project to it.
+            </p>
+
+            <PasswordInput className="mt-4" label="Your password" required autoFocus
+              autoComplete="current-password" value={password} disabled={needsCode}
+              onChange={(e) => setPassword(e.currentTarget.value)} />
+
+            {needsCode && (
+              <TextInput className="mt-3" label="Code from your authenticator" required autoFocus
+                inputMode="numeric" autoComplete="one-time-code" value={code}
+                description="You have joined. Enter the code to sign in."
+                onChange={(e) => setCode(e.currentTarget.value.trim())} />
+            )}
+
+            {problem && (
+              <p role="alert" className="mt-3 text-small text-danger">{problem}</p>
+            )}
+
+            <Button type="submit" fullWidth className="mt-5" disabled={!ready} loading={busy}>
+              {needsCode ? 'Sign in' : `Join ${invited.project}`}
+            </Button>
+          </form>
+        )}
+
+        {invited && !existing && (
           <form onSubmit={(e) => void accept(e)}
             className="rounded-lg border border-line bg-surface p-6 shadow-card">
             <h1 className="text-lead font-semibold text-ink">
@@ -125,6 +198,7 @@ interface Invited {
   project: string
   role: string
   invitedBy?: string
+  existing?: boolean
 }
 
 /**

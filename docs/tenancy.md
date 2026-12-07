@@ -119,6 +119,18 @@ held there (`member` where it holds no org role) and how many projects it could
 open. It is what the portal's organization switcher draws. It names nothing the
 account is not in; a platform administrator is no exception.
 
+An account joins another organization by invitation. An administrator adds the
+address to their project as they would anybody's; for an address whose account
+lives in another organization the answer is always an invitation, even when they
+typed a password, because joining a tenant is the account owner's to agree to
+and an administrator here may not choose a password for an account elsewhere.
+The response is the same as for an address nobody has, so inviting is not a way
+to learn which addresses have accounts. The invitation page asks for the
+password the account already has, adds a membership in the invited project at
+the invited role, and signs in the ordinary way (asking for the second factor
+where there is one) before opening that project. A wrong password spends
+nothing; the account's home project and its other memberships are untouched.
+
 Picking another organization does not pick a project for them. The portal shows
 that organization's projects and they choose one, because the active context is
 never inferred (below).

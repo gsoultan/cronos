@@ -38,15 +38,22 @@ func (s *Store) Invite(ctx context.Context, inv identity.Invitation, hash string
 		return fmt.Errorf("%w: no email", identity.ErrBadCredentials)
 	}
 
-	// Somebody who already has an account here is not invited again — the link
-	// would create a second account for the same address, or fail confusingly
-	// at the end after they had chosen a password.
-	var exists int
-	if err := s.db.QueryRowContext(ctx, s.sql(
-		`SELECT COUNT(*) FROM cronos_users WHERE email = ?`), email).Scan(&exists); err != nil {
+	/*
+	   Somebody already in this project is not invited to it again: there is
+	   nothing for the link to give them. Somebody with an account elsewhere —
+	   another project, another organization — is, and accepting adds a
+	   membership rather than a second account (Accept, below).
+	*/
+	var already int
+	if err := s.db.QueryRowContext(ctx, s.sql(`
+		SELECT COUNT(*) FROM cronos_users u
+		WHERE u.email = ? AND ((u.org = ? AND u.project = ?) OR EXISTS (
+		  SELECT 1 FROM cronos_memberships m
+		  WHERE m.user_id = u.id AND m.org = ? AND m.project = ?))`),
+		email, inv.Org, inv.Project, inv.Org, inv.Project).Scan(&already); err != nil {
 		return err
 	}
-	if exists > 0 {
+	if already > 0 {
 		return fmt.Errorf("%w: %s", identity.ErrExists, email)
 	}
 
@@ -104,6 +111,12 @@ func (s *Store) Invitation(ctx context.Context, secret string) (identity.Invitat
 		// which invitations are outstanding.
 		return identity.Invitation{}, identity.ErrInvitation
 	}
+	var accounts int
+	if err := s.db.QueryRowContext(ctx, s.sql(
+		`SELECT COUNT(*) FROM cronos_users WHERE email = ?`), inv.Email).Scan(&accounts); err != nil {
+		return identity.Invitation{}, err
+	}
+	inv.Existing = accounts > 0
 	return inv, nil
 }
 
@@ -147,28 +160,14 @@ func (s *Store) Accept(ctx context.Context, secret, password string) (identity.U
 
 	var inv identity.Invitation
 	if err := tx.QueryRowContext(ctx, s.sql(`
-		SELECT id, email, name, org, project, role
+		SELECT id, email, name, org, project, role, invited_by
 		FROM cronos_invitations WHERE secret_hash = ?`), secretHash).
-		Scan(&inv.ID, &inv.Email, &inv.Name, &inv.Org, &inv.Project, &inv.Role); err != nil {
+		Scan(&inv.ID, &inv.Email, &inv.Name, &inv.Org, &inv.Project, &inv.Role, &inv.InvitedBy); err != nil {
 		return identity.User{}, err
 	}
 
-	user := identity.User{
-		ID: identity.NewID(), Email: inv.Email, Name: inv.Name,
-		Org: inv.Org, Project: inv.Project, Role: inv.Role, CreatedAt: now,
-	}
-	if _, err := tx.ExecContext(ctx, s.sql(`
-		INSERT INTO cronos_users (id, email, name, password, org, project, role, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
-		user.ID, user.Email, user.Name, hash, user.Org, user.Project, user.Role,
-		stamp(now)); err != nil {
-
-		if duplicate(err) {
-			// An account for this address appeared between the invitation
-			// being written and it being accepted. Rolling back leaves the
-			// invitation unspent, which is right: nothing happened.
-			return identity.User{}, fmt.Errorf("%w: %s", identity.ErrExists, user.Email)
-		}
+	user, err := s.arrive(ctx, tx, inv, password, hash, now)
+	if err != nil {
 		return identity.User{}, err
 	}
 
@@ -199,6 +198,93 @@ func (s *Store) Accept(ctx context.Context, secret, password string) (identity.U
 		return identity.User{}, err
 	}
 	return user, nil
+}
+
+/*
+arrive is the account an invitation lands on: a new one, or the one this
+address already has.
+
+An address with an account proves it is theirs with that account's password —
+the mailbox the link went to and the password only its owner knows, which is
+what signing in asks for and then some — and is given a membership in the
+invited project, at the invited role. Their home project, their other
+memberships and their password are untouched. A wrong password, or a disabled
+account, spends nothing: the transaction rolls back and the link still works
+for whoever owns it.
+
+The returned user names the invited project, so the caller can say where they
+now are; Existing says which of the two happened.
+*/
+func (s *Store) arrive(ctx context.Context, tx *sql.Tx, inv identity.Invitation,
+	password, hash string, now time.Time) (identity.User, error) {
+
+	var (
+		id, stored, created string
+		disabled            bool
+	)
+	err := tx.QueryRowContext(ctx, s.sql(`
+		SELECT id, password, created_at, disabled FROM cronos_users WHERE email = ?`),
+		normalise(inv.Email)).Scan(&id, &stored, &created, &disabled)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		user := identity.User{
+			ID: identity.NewID(), Email: inv.Email, Name: inv.Name,
+			Org: inv.Org, Project: inv.Project, Role: inv.Role, CreatedAt: now,
+		}
+		if _, err := tx.ExecContext(ctx, s.sql(`
+			INSERT INTO cronos_users (id, email, name, password, org, project, role, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`),
+			user.ID, user.Email, user.Name, hash, user.Org, user.Project, user.Role,
+			stamp(now)); err != nil {
+
+			if duplicate(err) {
+				// An account for this address appeared between the invitation
+				// being read and the row being written. Rolling back leaves
+				// the invitation unspent, and accepting again joins that one.
+				return identity.User{}, fmt.Errorf("%w: %s", identity.ErrExists, user.Email)
+			}
+			return identity.User{}, err
+		}
+		return user, nil
+	}
+	if err != nil {
+		return identity.User{}, err
+	}
+
+	if identity.Verify(stored, password) != nil || disabled {
+		return identity.User{}, identity.ErrBadCredentials
+	}
+
+	at := stamp(now)
+	res, err := tx.ExecContext(ctx, s.sql(`
+		UPDATE cronos_memberships SET role = ?, granted_at = ?, granted_by = ?
+		WHERE user_id = ? AND org = ? AND project = ?`),
+		inv.Role, at, firstNonEmpty(inv.InvitedBy, "invitation"), id, inv.Org, inv.Project)
+	if err != nil {
+		return identity.User{}, err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return identity.User{}, err
+	} else if n == 0 {
+		if _, err := tx.ExecContext(ctx, s.sql(`
+			INSERT INTO cronos_memberships (user_id, org, project, role, granted_at, granted_by)
+			VALUES (?, ?, ?, ?, ?, ?)`),
+			id, inv.Org, inv.Project, inv.Role, at, firstNonEmpty(inv.InvitedBy, "invitation")); err != nil {
+			return identity.User{}, err
+		}
+	}
+
+	return identity.User{
+		ID: id, Email: inv.Email, Org: inv.Org, Project: inv.Project, Role: inv.Role,
+		CreatedAt: unstamp(created), Existing: true,
+	}, nil
+}
+
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
 }
 
 // Invitations lists the ones still outstanding in the caller's project.

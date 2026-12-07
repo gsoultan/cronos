@@ -250,8 +250,12 @@ function AddPerson({ canInvite, onAdded, onRefused }: {
     setBusy(true)
     onRefused('')
     try {
-      await addPerson(invite ? { email, name, role } : { email, name, role, password })
-      onAdded(invite)
+      const added = await addPerson(invite ? { email, name, role } : { email, name, role, password })
+      /* An address with an account in another organization is invited even
+         when a password was typed: joining is theirs to agree to, so the
+         server sends a link rather than adding them. Said so, rather than
+         reading as "added". */
+      onAdded(invite || 'expires' in added)
     } catch (err) {
       onRefused(err instanceof ApiError ? err.message : 'Could not reach the server.')
     } finally {
@@ -278,7 +282,7 @@ function AddPerson({ canInvite, onAdded, onRefused }: {
           <Switch checked={invite} data-testid="invite-instead"
             onChange={(e) => setInvite(e.currentTarget.checked)}
             label={invite
-              ? 'Email them a link to set their own password'
+              ? 'Email them a link to join, with their own password'
               : 'Set a password here and give it to them'} />
         </Field>
       ) : (

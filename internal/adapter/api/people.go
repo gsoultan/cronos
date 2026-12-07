@@ -391,7 +391,7 @@ func (h *People) invite(w http.ResponseWriter, r *http.Request,
 		in.Email, in.Name, in.Role)
 	if err != nil {
 		if errors.Is(err, identity.ErrExists) {
-			fail(w, http.StatusConflict, "That email already has an account here.")
+			fail(w, http.StatusConflict, "They are already in this project.")
 			return
 		}
 		if inv.ID != "" {
@@ -497,6 +497,20 @@ func (h *People) admit(w http.ResponseWriter, r *http.Request,
 		// Including "no such account", which cannot happen on this path and
 		// would be a lie to report as anything but a conflict.
 		fail(w, http.StatusConflict, "That email already has an account here.")
+		return
+	}
+	if existing.Org != pr.OrgID && h.invitations != nil {
+		/*
+		   An account in another organization is invited, not added.
+
+		   Joining an organization is theirs to agree to: an administrator
+		   here cannot put somebody's account into a tenant it has never
+		   heard of, any more than they could choose its password. So the
+		   password they typed is dropped and an invitation goes to the
+		   address — the same answer a stranger's address gets — and the
+		   account joins when its owner accepts with the password it has.
+		*/
+		h.invite(w, r, pr, in)
 		return
 	}
 	if existing.Org != pr.OrgID {

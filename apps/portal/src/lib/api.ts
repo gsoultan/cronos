@@ -914,7 +914,7 @@ export function uninvite(id: string) {
  */
 export async function describeInvitation(secret: string): Promise<{
   email: string; name?: string; org: string; project: string
-  role: string; invitedBy?: string
+  role: string; invitedBy?: string; existing?: boolean
 }> {
   const base = apiBase()
   if (!base) throw new ApiError(0, 'This portal is not connected to a server.')
@@ -923,7 +923,7 @@ export async function describeInvitation(secret: string): Promise<{
   if (!res.ok) throw new ApiError(res.status, await serverMessage(res))
   return res.json() as Promise<{
     email: string; name?: string; org: string; project: string
-    role: string; invitedBy?: string
+    role: string; invitedBy?: string; existing?: boolean
   }>
 }
 
@@ -933,6 +933,10 @@ export async function describeInvitation(secret: string): Promise<{
  * The session comes back from this call, so there is no login page in between:
  * they have just proved control of the mailbox and chosen a password nobody
  * else has seen, which is more than a sign-in form asks for.
+ *
+ * For an address that already has an account the password is that account's,
+ * and the answer is `joined` with no session: the account may have a second
+ * factor, which an invitation link is not. The caller signs in the ordinary way.
  */
 export async function acceptInvitation(secret: string, password: string) {
   const base = apiBase()
@@ -945,8 +949,11 @@ export async function acceptInvitation(secret: string, password: string) {
   })
   if (!res.ok) throw new ApiError(res.status, await serverMessage(res))
 
-  const out = (await res.json()) as { token?: string; user: SignedInUser }
-  if (out.token) {
+  const out = (await res.json()) as {
+    token?: string; user?: SignedInUser
+    joined?: boolean; org?: string; project?: string
+  }
+  if (out.token && out.user) {
     globalThis.localStorage?.setItem('cronos.token', out.token)
     globalThis.localStorage?.setItem('cronos.user', JSON.stringify(out.user))
     announceSignIn()
@@ -1109,8 +1116,11 @@ export async function setUp(first: {
   })
   if (!res.ok) throw new ApiError(res.status, await serverMessage(res))
 
-  const out = (await res.json()) as { token?: string; user: SignedInUser }
-  if (out.token) {
+  const out = (await res.json()) as {
+    token?: string; user?: SignedInUser
+    joined?: boolean; org?: string; project?: string
+  }
+  if (out.token && out.user) {
     globalThis.localStorage?.setItem('cronos.token', out.token)
     globalThis.localStorage?.setItem('cronos.user', JSON.stringify(out.user))
     announceSignIn()
