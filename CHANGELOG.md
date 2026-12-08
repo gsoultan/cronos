@@ -22,6 +22,38 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Radial bar charts.** `chart: radial` draws each category of `x` as a ring,
+the largest outermost, swept from twelve o'clock as far as its value against
+the largest's three quarters of a turn, over a pale track, with each ring's
+name and figure in the quarter the arcs leave clear. Up to eight rings, and a
+note saying how many more there were. The rings sweep round as the chart
+comes into view; the PDF draws the same rings. Offered in the builder under
+Compare, and added to the demo's sales performance report.
+
+**Butterfly charts.** `chart: butterfly` reads two `metrics` and draws each
+category of `x` as two bars back to back from a middle column of names, the
+first to the left and the second to the right on one scale, each with its
+figure: a population pyramid, leavers against hires, one region against
+another. The bars reach out from the middle as the chart comes into view; the
+PDF draws the same. Offered in the builder under Compare, and the demo's
+people report now shows who left and who was hired in each department.
+
+**Slope charts.** `chart: slope` takes an `x` (usually a date at a grain), a
+`series` and a `y`, and draws each series from its value in the first bucket
+to its value in the last: a line rising in blue or falling in red, with the
+figure and the name at both ends, the labels on a side pushed apart where two
+values are close. Who grew and who shrank between two periods, which a line
+through every month between buries. The lines draw themselves across as the
+chart comes into view; the PDF draws the same. Offered in the builder under
+Over time, and added to the demo's sales performance report.
+
+**Lollipop charts.** `chart: lollipop` draws a bar chart as a thin stem from
+nothing and a dot at each value, largest first, with the figure past the dot:
+a long ranking that reads as a list rather than a wall of bars. Split by `series`, each
+category gets a stem a series. The stems reach out and the dots land as the
+chart comes into view; the PDF draws the same stems and dots. Offered in the
+builder under Compare, and added to the demo's sales performance report.
+
 **Charts arrive as they come into view.** Columns rise from their baseline, bars
 reach out from theirs, lines draw themselves with their shading wiped in
 behind, and points, slices and cells settle into place one after another, in

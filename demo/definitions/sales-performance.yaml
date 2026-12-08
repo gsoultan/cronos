@@ -148,6 +148,32 @@ spec:
           x: {field: category}
           y: {field: revenue, aggregate: sum}
 
+        # The four regions as rings, the largest outermost: the year's split at
+        # a glance, for the top of the page.
+        - kind: chart
+          chart: radial
+          title: Revenue by region
+          x: {field: region}
+          y: {field: revenue, aggregate: sum}
+
+        # Every account manager's margin, largest first: a stem and a dot each
+        # reads as a ranking where a dozen solid bars read as a wall.
+        - kind: chart
+          chart: lollipop
+          title: Gross margin by account manager
+          x: {field: rep}
+          y: {field: margin, aggregate: sum}
+
+        # Each account manager's December peak against the year's last month:
+        # who held on to it and who fell back, with the months between left out.
+        - kind: chart
+          chart: slope
+          title: Account managers, December peak to October
+          filter: ordered_at >= '2025-12-01'
+          x: {field: ordered_at, grain: month}
+          series: {field: rep}
+          y: {field: revenue, aggregate: sum}
+
         - kind: chart
           chart: bump
           title: Account managers ranked by revenue
@@ -254,6 +280,26 @@ spec:
           chart: waffle
           title: Revenue by category, out of a hundred
           x: {field: category}
+          y: {field: revenue, aggregate: sum}
+
+        - kind: chart
+          chart: radial
+          title: Revenue by region
+          x: {field: region}
+          y: {field: revenue, aggregate: sum}
+
+        - kind: chart
+          chart: lollipop
+          title: Gross margin by account manager
+          x: {field: rep}
+          y: {field: margin, aggregate: sum}
+
+        - kind: chart
+          chart: slope
+          title: Account managers, December peak to October
+          filter: ordered_at >= '2025-12-01'
+          x: {field: ordered_at, grain: month}
+          series: {field: rep}
           y: {field: revenue, aggregate: sum}
 
         - kind: chart

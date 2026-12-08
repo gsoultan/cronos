@@ -55,7 +55,7 @@ func (b *Block) writeChart(blk definition.Block, ds definition.Dataset) {
 	case blk.Chart.Mixes():
 		b.writeTracks(blk, ds)
 		return
-	case blk.Chart == definition.DumbbellChart:
+	case blk.Chart == definition.DumbbellChart || blk.Chart == definition.ButterflyChart:
 		b.writeDumbbells(blk, ds)
 		return
 	case blk.Chart == definition.VarianceChart:

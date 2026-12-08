@@ -20,6 +20,9 @@ import { dumbbellBlock } from './blocks/dumbbell'
 import { varianceBlock } from './blocks/variance'
 import { divergingBlock } from './blocks/diverging'
 import { bumpBlock } from './blocks/bump'
+import { slopeBlock } from './blocks/slope'
+import { butterflyBlock } from './blocks/butterfly'
+import { radialBlock } from './blocks/radial'
 import { mekkoBlock } from './blocks/mekko'
 import { waffleBlock } from './blocks/waffle'
 import { treeBlock } from './blocks/hierarchy'
@@ -82,6 +85,8 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
   }
   switch (b.chart) {
     case 'bar':
+    // A lollipop is a bar chart drawn as stems and dots.
+    case 'lollipop':
       return barBlock(b)
     case 'column':
       return columnBlock(b)
@@ -151,6 +156,12 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return mekkoBlock(b)
     case 'bump':
       return bumpBlock(b)
+    case 'slope':
+      return slopeBlock(b)
+    case 'butterfly':
+      return butterflyBlock(b)
+    case 'radial':
+      return radialBlock(b)
     default:
       return unsupported(`${b.chart} charts need a newer viewer`)
   }

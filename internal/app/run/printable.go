@@ -71,6 +71,8 @@ func drawOn(c *document.Chart, b Block) {
 		bullets(c, b)
 	case b.Spans != nil:
 		printTimeline(c, b)
+	case b.Dumbbells != nil && b.Chart == "butterfly":
+		printButterfly(c, b)
 	case b.Dumbbells != nil:
 		printDumbbell(c, b)
 	case b.Variances != nil:
@@ -87,6 +89,13 @@ func drawOn(c *document.Chart, b Block) {
 		printDiverging(c, b)
 	case b.Chart == "bump":
 		printBump(c, b)
+	case b.Chart == "radial":
+		printRadial(c, b.Series)
+		c.Aspect, c.Height = 1, radialSide
+	case b.Chart == "slope":
+		printSlope(c, b)
+	case b.Chart == "lollipop":
+		printLollipops(c, b)
 	case b.Bins != nil:
 		printBins(c, b)
 	case b.Boxes != nil:

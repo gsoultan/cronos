@@ -9,7 +9,7 @@ function seed(kind: TileKind, visible: Field[]): Tile['metrics'] {
   if (!first) return []
   // A dumbbell runs from one measure to another, and the server refuses one
   // with a single metric: opened with one, it could never be saved as it was.
-  if (kind === 'dumbbell' || kind === 'variance') {
+  if (kind === 'dumbbell' || kind === 'variance' || kind === 'butterfly') {
     return [{ field: first, aggregate: 'sum' }, { field: measures[1]?.name ?? first, aggregate: 'sum' }]
   }
   // A candlestick is four: where each period opened, its high, its low, and
@@ -122,12 +122,12 @@ export function build(kind: TileKind, title: string, fields: Field[]): Omit<Tile
  * "show this as a line instead" is one click and nothing to set again.
  */
 const FAMILIES: TileKind[][] = [
-  ['bar', 'column', 'line', 'area', 'pie', 'donut', 'treemap', 'pareto', 'waterfall', 'radar', 'calendar', 'control', 'waffle'],
+  ['bar', 'column', 'line', 'area', 'pie', 'donut', 'treemap', 'pareto', 'waterfall', 'radar', 'calendar', 'control', 'waffle', 'lollipop', 'radial'],
   ['stat', 'gauge'],
   ['scatter', 'bubble'],
   ['histogram', 'boxplot'],
-  ['heatmap', 'pivot', 'sankey', 'sunburst', 'diverging', 'bump', 'cohort', 'marimekko', 'tree'],
-  ['combo', 'funnel', 'dumbbell', 'variance', 'candlestick'],
+  ['heatmap', 'pivot', 'sankey', 'sunburst', 'diverging', 'bump', 'cohort', 'marimekko', 'tree', 'slope'],
+  ['combo', 'funnel', 'dumbbell', 'variance', 'butterfly', 'candlestick'],
 ]
 
 /** The kinds a block can become without losing what it reads. */

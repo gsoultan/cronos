@@ -214,6 +214,52 @@ export function shape(kind: TileKind) {
         <rect key={i} x={x} y={8 + i * 11} width={w} height="7" rx="2" fill={s(i % 3 === 1 ? 2 : 1)} />
       ))
 
+    case 'radial':
+      // Three rings swept from twelve o'clock, the outermost furthest.
+      return ([[28, 1, 0.75], [20, 2, 0.55], [12, 3, 0.38]] as const).map(([r, k, f]) => {
+        const a = f * 2 * Math.PI
+        return (
+          <g key={k} fill="none" strokeWidth="5" strokeLinecap="round">
+            <circle cx="60" cy="35" r={r} stroke="var(--color-line)" opacity="0.5" />
+            <path d={`M60 ${35 - r}A${r} ${r} 0 ${f > 0.5 ? 1 : 0} 1 ${60 + r * Math.sin(a)} ${35 - r * Math.cos(a)}`} stroke={s(k)} />
+          </g>
+        )
+      })
+
+    case 'butterfly':
+      // A column of names down the middle, a bar either side of it a row.
+      return ([[30, 22], [42, 36], [26, 44], [14, 30]] as const).map(([l, r], i) => (
+        <g key={i}>
+          <rect x={52 - l} y={8 + i * 14} width={l} height="10" rx="2" fill={s(1)} />
+          <rect x="68" y={8 + i * 14} width={r} height="10" rx="2" fill={s(2)} />
+        </g>
+      ))
+
+    case 'slope':
+      // Two rules, and a line a row between them: two rising, one falling.
+      return (
+        <>
+          <line x1="22" x2="22" y1="6" y2="64" stroke="var(--color-line)" strokeWidth="1.5" />
+          <line x1="98" x2="98" y1="6" y2="64" stroke="var(--color-line)" strokeWidth="1.5" />
+          {([[46, 14, 1], [34, 40, 0], [56, 30, 1]] as const).map(([a, b, up], i) => (
+            <g key={i} stroke={up ? 'var(--cr-up, #2a78d6)' : 'var(--cr-down, #e34948)'} fill={up ? 'var(--cr-up, #2a78d6)' : 'var(--cr-down, #e34948)'}>
+              <line x1="22" x2="98" y1={a} y2={b} strokeWidth="2.5" strokeLinecap="round" />
+              <circle cx="22" cy={a} r="4" stroke="none" />
+              <circle cx="98" cy={b} r="4" stroke="none" />
+            </g>
+          ))}
+        </>
+      )
+
+    case 'lollipop':
+      // A stem a row from the left, each ending in a dot.
+      return [96, 74, 54, 34].map((w, i) => (
+        <g key={i}>
+          <rect x="8" y={13 + i * 14} width={w - 8} height="2" rx="1" fill={s(1)} />
+          <circle cx={w} cy={14 + i * 14} r="5" fill={s(1)} />
+        </g>
+      ))
+
     case 'dumbbell':
       // An open dot and a filled one a row, joined: where each ran from and to.
       return ([[14, 70], [30, 96], [52, 40], [20, 58]] as const).map(([a, b], i) => (

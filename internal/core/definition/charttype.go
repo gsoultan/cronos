@@ -117,6 +117,25 @@ const (
 	// it went, and a wick from its low to its high — a price's period, its
 	// direction and its range at once.
 	CandlestickChart ChartType = "candlestick"
+	// LollipopChart is a bar chart drawn with less ink: each category of x a
+	// thin stem from nothing and a dot at its value. A long ranked list reads
+	// as a list rather than a wall of solid bars.
+	LollipopChart ChartType = "lollipop"
+	// SlopeChart draws each series' value in the first bucket of x and the
+	// last as two dots joined by a line, rising or falling: who grew and who
+	// shrank between two periods, and by how much against the others, which
+	// a line through every period between buries.
+	SlopeChart ChartType = "slope"
+	// ButterflyChart draws each category of x as two bars back to back from
+	// a middle column of names, the first of two metrics to the left and the
+	// second to the right, on one scale: men and women by age band, this
+	// region against that one — a population pyramid, a tornado.
+	ButterflyChart ChartType = "butterfly"
+	// RadialChart draws each category of x as a ring, the largest outermost,
+	// its arc swept from twelve o'clock as far as its value against the
+	// largest's three quarters of a turn: a handful of categories at a
+	// glance, for a dashboard's front page.
+	RadialChart ChartType = "radial"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -127,7 +146,7 @@ var chartTypes = []ChartType{
 	RadarChart, BulletChart, HistogramChart, BoxplotChart, SankeyChart, SunburstChart,
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
 	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
-	WaffleChart, TreeChart, CandlestickChart,
+	WaffleChart, TreeChart, CandlestickChart, LollipopChart, SlopeChart, ButterflyChart, RadialChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -147,7 +166,7 @@ func (c ChartType) Categorical() bool {
 	case BarChart, ColumnChart, LineChart, AreaChart, PieChart, DonutChart,
 		WaterfallChart, TreemapChart, HeatmapChart, RadarChart, SankeyChart, SunburstChart,
 		CalendarChart, ParetoChart, DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
-		WaffleChart, TreeChart:
+		WaffleChart, TreeChart, LollipopChart, SlopeChart, RadialChart:
 		return true
 	}
 	return false
@@ -168,9 +187,11 @@ func (c ChartType) Metered() bool {
 }
 
 // Pairs reports whether the chart reads exactly two metrics against each
-// category of x: where a dumbbell runs from and to, and the plan a variance
-// is measured from and the actual it is measured to.
-func (c ChartType) Pairs() bool { return c == DumbbellChart || c == VarianceChart }
+// category of x: where a dumbbell runs from and to, the plan a variance is
+// measured from and the actual it is measured to, and a butterfly's two sides.
+func (c ChartType) Pairs() bool {
+	return c == DumbbellChart || c == VarianceChart || c == ButterflyChart
+}
 
 // Gridded reports whether the chart needs two dimensions to place a value.
 func (c ChartType) Gridded() bool { return c == HeatmapChart }
@@ -180,7 +201,7 @@ func (c ChartType) Gridded() bool { return c == HeatmapChart }
 // a chart of this type without one is refused rather than drawn as half of it.
 func (c ChartType) Paired() bool {
 	return c == HeatmapChart || c == SankeyChart || c == SunburstChart || c == DivergingChart ||
-		c == BumpChart || c == CohortChart || c == MarimekkoChart || c == TreeChart
+		c == BumpChart || c == CohortChart || c == MarimekkoChart || c == TreeChart || c == SlopeChart
 }
 
 // Folded reports whether the chart reads one number for the whole set, with no
@@ -201,9 +222,13 @@ func (c ChartType) Targeted() bool { return c == GaugeChart || c == BulletChart 
 func (c ChartType) Ordinal() bool { return c == FunnelChart || c == TreemapChart }
 
 // Ranked reports whether the chart's categories are read largest first
-// whatever they are: a funnel and a treemap for their shape, and a Pareto
-// chart because its running share only means something added up that way.
-func (c ChartType) Ranked() bool { return c.Ordinal() || c == ParetoChart }
+// whatever they are: a funnel and a treemap for their shape, a Pareto chart
+// because its running share only means something added up that way, and a
+// lollipop because a ranking is what it is drawn for, and a radial bar chart
+// because its largest ring is the outermost.
+func (c ChartType) Ranked() bool {
+	return c.Ordinal() || c == ParetoChart || c == LollipopChart || c == RadialChart
+}
 
 // Diverging reports whether the chart's marks have a sign, so they take two
 // hues either side of a neutral rather than one.
@@ -239,7 +264,7 @@ func (c ChartType) Stacks() bool { return c == BarChart || c == ColumnChart || c
 // MultiSeries reports whether the type can draw more than one series at once.
 func (c ChartType) MultiSeries() bool {
 	switch c {
-	case BarChart, ColumnChart, LineChart, AreaChart, ScatterChart, BubbleChart, RadarChart:
+	case BarChart, ColumnChart, LineChart, AreaChart, ScatterChart, BubbleChart, RadarChart, LollipopChart:
 		return true
 	// A timeline colours its bars by series: a status, a team, a phase.
 	case TimelineChart:
@@ -250,7 +275,7 @@ func (c ChartType) MultiSeries() bool {
 	// sunburst's parts sit in. A treemap nests with it: the outer rectangles
 	// are the series and the inner ones are x.
 	case HeatmapChart, TreemapChart, SankeyChart, SunburstChart, DivergingChart, BumpChart, CohortChart,
-		MarimekkoChart, TreeChart:
+		MarimekkoChart, TreeChart, SlopeChart:
 		return true
 	// A map colours its points by category, on the layers that have not
 	// already given colour to the value — which Block.validateMapSeries

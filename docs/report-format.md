@@ -741,6 +741,10 @@ The type is a closed set, checked when the report is stored:
 | `waffle` | `x` dimension, `y` | A hundred squares, each category filling its share of them |
 | `tree` | `x` + `series` (its parent) dimensions, `y` | A hierarchy, each box joined to its parent, with its branch's total |
 | `candlestick` | `x` dimension, four `metrics` | Each period's open, high, low and close: a wick and a body |
+| `lollipop` | `x` dimension, `y` measure | A thin stem a category from nothing, and a dot at its value |
+| `slope` | `x` + `series` dimensions, `y` | Each series' first bucket against its last, joined by a line |
+| `butterfly` | `x` dimension, two `metrics` | Two bars a category back to back from a column of names |
+| `radial` | `x` dimension, `y` measure | A ring a category, the largest outermost, swept as far as its value |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -753,7 +757,12 @@ same class of reason as stacking a line: it is already part-to-whole.
 
 A `column` chart is the bar chart stood up: for categories read left to right,
 it has a scale down its left and each column's figure over its top while its
-band has room for it. A `radar` needs three categories or more — with two it
+band has room for it. A `lollipop` is the bar chart drawn with less ink: each
+category a thin stem from nothing and a dot at its value, its figure past the
+dot, largest first unless `sort:` says otherwise — for a ranking twenty rows
+long, where solid bars read as a wall. A
+`series` draws a stem and a dot a series in each category's row; it cannot
+stack. A `radar` needs three categories or more — with two it
 is a line — and is for a profile across a handful of measures of one kind; its
 rings are at the scale's ticks, and it cannot stack.
 
@@ -1005,6 +1014,60 @@ has a `sort:`. Only values above zero take up space. `series` is required, and
   title: Revenue by region and channel
   x: {field: region}
   series: {field: channel}
+  y: {field: revenue, aggregate: sum}
+```
+
+A `radial` bar chart draws each category of `x` as a ring, the largest
+outermost: its arc sweeps clockwise from twelve o'clock as far as its value
+against the largest's three quarters of a turn, over a pale track of the
+whole, and its name and figure sit in the quarter the arcs leave clear. It is
+for a handful of categories on a dashboard's front page, so it draws the
+largest eight and says how many there were; a bar chart is the better choice
+past that. Values below nothing draw no arc. `series` is refused.
+
+```yaml
+- kind: chart
+  chart: radial
+  title: Revenue by region
+  x: {field: region}
+  y: {field: revenue, aggregate: sum}
+```
+
+A `butterfly` chart reads two `metrics`, like a dumbbell, and draws each
+category of `x` as two bars back to back: its name in a middle column, the
+first metric running left from it and the second running right, both on one
+scale from nothing, each with its figure past its end and the two named in the
+key. Women and men by age band, leavers and hires by department, this region
+against that one — a population pyramid or a tornado chart. Rows come in the
+order the categories sort unless `sort:` says otherwise, so age bands stay in
+order. A value below nothing draws no bar. `y` and `series` are refused.
+
+```yaml
+- kind: chart
+  chart: butterfly
+  title: Left and hired this year, by department
+  x: {field: department}
+  metrics:
+    - {field: leaver, aggregate: count, label: Left}
+    - {field: hire, aggregate: count, label: Hired}
+```
+
+A `slope` chart compares two periods: each value of `series` is a line from
+its measure in the first bucket of `x` to its measure in the last, blue where
+it rose and red where it fell, with its figure and name at both ends. The
+buckets between are left out — a line through all of them is a `line` chart.
+`x` is usually a date at a grain (`grain: year` for this year against last),
+and the first and last buckets are the first and last the filters leave.
+Labels on each side keep their order and are pushed apart where two values
+are close; on a narrow screen the names are written once, on the right.
+`series` is required, and a series with one bucket has nothing to compare.
+
+```yaml
+- kind: chart
+  chart: slope
+  title: Revenue by category, November to October
+  x: {field: ordered_at, grain: month}
+  series: {field: category}
   y: {field: revenue, aggregate: sum}
 ```
 
