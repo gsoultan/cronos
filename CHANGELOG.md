@@ -22,6 +22,10 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
+distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
+host that budgeted its page around 45 KB should allow for the rest.
+
 **Beeswarm charts.** `chart: beeswarm` draws each category of `x` as a swarm of
 dots up `y`'s scale, each pushed sideways where it would overlap another, with
 a rule at the median: where the rows cluster and which ones stand apart. A dot
