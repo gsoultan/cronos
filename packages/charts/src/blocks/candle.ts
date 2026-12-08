@@ -25,14 +25,11 @@ export function candleBlock(b: ChartBlock): HTMLElement {
 
   const tips = withTips(panel)
   const at = host(panel)
-  let entered = false
   sized(at, (width) => {
     const c = cartesian({ width, height: PLOT_HEIGHT, m: measure(at), y,
       categories: candles.map((k) => k.label), references: b.references })
     candles.forEach((k, i) => drawCandle(c, k, i, tips))
     c.nameReferences()
-    if (!entered) c.svg.classList.add('enter')
-    entered = true
     at.replaceChildren(c.svg)
   })
   panel.append(el('div', { class: 'legend', part: 'legend' },

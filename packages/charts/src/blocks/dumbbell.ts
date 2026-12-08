@@ -31,11 +31,8 @@ export function dumbbellBlock(b: ChartBlock): HTMLElement {
 
   const tips = withTips(panel)
   const at = host(panel)
-  let entered = false
   sized(at, (width) => {
     const root = draw(width, rows, x, b.ends ?? [], measure(at), tips)
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
   const [from, to] = b.ends ?? []

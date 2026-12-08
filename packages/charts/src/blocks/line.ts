@@ -32,7 +32,6 @@ export function lineBlock(b: ChartBlock, area: boolean, height = PLOT_HEIGHT): H
   const tips = withTips(panel)
   const at = host(panel)
   const shown = groups.map(() => true)
-  let entered = false
   const draw = (width: number) => {
     // A forecast's periods follow the data's along the same axis.
     const ahead = b.forecast?.ahead ?? []
@@ -56,8 +55,6 @@ export function lineBlock(b: ChartBlock, area: boolean, height = PLOT_HEIGHT): H
     // series as well as the category under it.
     crosshair(c, xs, groups, tops, buckets, tips, b.groups && groups.length === 1 ? groups[0]?.label : undefined)
     c.nameReferences()
-    if (!entered) c.svg.classList.add('enter')
-    entered = true
     at.replaceChildren(c.svg)
   }
   const redraw = sized(at, draw)
@@ -84,6 +81,7 @@ function series(c: Cartesian, g: Group, pts: [number, number][], area: boolean,
     else shade.style.fill = `url(#${fade(c, colour)})`
     c.marks.append(shade)
   }
+  for (const [x, y] of pts) c.hold(x - 4, y - 4, 8, 8)
   const line = svg('path', { class: 'line', part: 'line', d: trace(drawn), pathLength: 1 })
   line.style.stroke = colour
   c.marks.append(line)

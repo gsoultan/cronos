@@ -31,7 +31,6 @@ export function treemapBlock(b: ChartBlock): HTMLElement {
   const at = host(panel)
   const nested = rects.some((r) => r.depth === 1)
   const frames = new Map(rects.filter((r) => nested && r.depth === 0).map((r) => [r.label, r]))
-  let entered = false
   sized(at, (width) => {
     const m = measure(at)
     const height = Math.round(Math.min(width * 0.62, 340))
@@ -65,8 +64,6 @@ export function treemapBlock(b: ChartBlock): HTMLElement {
           label(x + 7, y + 31, fit(r.formatted, w - 12, 11, m), 'tree-value', 'start'))
       }
     }
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
   return panel

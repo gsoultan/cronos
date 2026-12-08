@@ -455,6 +455,9 @@ export interface DrawOptions {
   /** Asks for the rows behind a chart's mark. Without it a chart offers
    *  only to filter. */
   rows?: RowsReader
+  /** Drawn in place, without the entrance: a screen redrawing figures that
+   *  changed while it was being watched, rather than a chart arriving. */
+  still?: boolean
 }
 
 /** A report filter a click on a chart sets — see run.ChartPick — on its

@@ -28,7 +28,7 @@ export function sunburstBlock(b: ChartBlock): HTMLElement {
   if (grand <= 0) return nothing(panel, 'Nothing to divide up.')
 
   const tips = withTips(panel)
-  const dial = svg('svg', { viewBox: `0 0 ${SIZE} ${SIZE}`, class: 'pie sunburst enter', part: 'chart', 'aria-hidden': 'true' })
+  const dial = svg('svg', { viewBox: `0 0 ${SIZE} ${SIZE}`, class: 'pie sunburst', part: 'chart', 'aria-hidden': 'true' })
   const pad = 0.01
   let from = 0
   for (const p of parents) {

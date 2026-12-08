@@ -24,14 +24,11 @@ export function waffleBlock(b: ChartBlock): HTMLElement {
 
   const tips = withTips(panel)
   const at = host(panel)
-  let entered = false
   sized(at, (width) => {
     const root = draw(width, squares, tips)
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
-  panel.append(el('div', { class: 'legend', part: 'legend' }, ...squares.map((s) => {
+  panel.append(el('div', { class: 'legend centred', part: 'legend' }, ...squares.map((s) => {
     const swatch = el('i', { class: 'swatch' })
     swatch.style.background = hue(s.slot)
     return el('span', { class: 'key' }, swatch, `${s.label} ${s.said}`)

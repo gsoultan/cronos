@@ -29,11 +29,8 @@ export function divergingBlock(b: ChartBlock): HTMLElement {
 
   const tips = withTips(panel)
   const at = host(panel)
-  let entered = false
   sized(at, (width) => {
     const root = draw(width, rows, levels, x, measure(at), tips)
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
   panel.append(el('div', { class: 'legend', part: 'legend' }, ...levels.map((l) => {

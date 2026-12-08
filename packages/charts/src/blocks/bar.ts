@@ -33,11 +33,8 @@ export function barBlock(b: ChartBlock): HTMLElement {
   const tips = withTips(panel)
   const at = host(panel)
   const shown = groups.map(() => true)
-  let entered = false
   const redraw = sized(at, (width) => {
     const svgEl = draw(width, b, groups, shown, measure(at), tips)
-    if (!entered) svgEl.classList.add('enter')
-    entered = true
     at.replaceChildren(svgEl)
   })
   const key = legend(groups, (i, on) => { shown[i] = on; redraw() })
@@ -145,7 +142,7 @@ function mark(into: SVGGElement, x: number, y: number, w: number, h: number, v: 
   tips: Tips, name: string, datum: Bar, radius = 4): SVGPathElement {
   // A value of nothing still shows, as a sliver: a bar that is not there
   // reads as a row that was filtered out.
-  const path = svg('path', { class: 'fill', part: 'bar', d: bar(x, y, Math.max(w, 2), h, v < 0 ? 'left' : 'right', radius) })
+  const path = svg('path', { class: v < 0 ? 'fill neg' : 'fill', part: 'bar', d: bar(x, y, Math.max(w, 2), h, v < 0 ? 'left' : 'right', radius) })
   path.style.fill = hue(slot)
   tips.bind(path, name, datum.formatted)
   into.append(path)

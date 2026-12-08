@@ -27,11 +27,8 @@ export function treeBlock(b: ChartBlock): HTMLElement {
 
   const tips = withTips(panel)
   const at = host(panel)
-  let entered = false
   sized(at, (width) => {
     const root = draw(width, tree, measure(at), tips)
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
   return panel
@@ -54,7 +51,7 @@ function draw(width: number, tree: Tree, m: Measure, tips: Tips): SVGSVGElement 
     const p = place(parent)
     const c = place(t)
     const mid = p.x + w + (c.x - p.x - w) / 2
-    links.append(svg('path', { class: 'tree-link',
+    links.append(svg('path', { class: 'tree-link', pathLength: 1,
       d: `M${n(p.x + w)} ${n(p.y)}H${n(mid)}V${n(c.y)}H${n(c.x)}` }))
   }
   for (const t of tree.nodes) {

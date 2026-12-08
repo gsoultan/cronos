@@ -33,7 +33,6 @@ export function scatterBlock(b: ChartBlock): HTMLElement {
   const at = host(panel)
   const sizedPoints = points.some((p) => p.weight !== undefined)
   const order = sizedPoints ? [...points].sort((p, q) => (q.weight ?? 0) - (p.weight ?? 0)) : points
-  let entered = false
   sized(at, (width) => {
     const c = cartesian({ width, height: PLOT_HEIGHT, m: measure(at), y, x, references: b.references })
     if (b.quadrants) quadrants(c, b.quadrants)
@@ -48,8 +47,6 @@ export function scatterBlock(b: ChartBlock): HTMLElement {
       c.marks.append(dot)
     }
     c.nameReferences()
-    if (!entered) c.svg.classList.add('enter')
-    entered = true
     at.replaceChildren(c.svg)
   })
   return panel

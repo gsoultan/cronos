@@ -25,20 +25,24 @@ export function sankeyBlock(b: ChartBlock): HTMLElement {
 
   const tips = withTips(panel)
   const at = host(panel)
-  let entered = false
   sized(at, (width) => {
     const root = draw(width, s.nodes, s.links, measure(at), tips)
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
   return panel
 }
 
 function draw(width: number, nodes: SankeyNode[], links: SankeyLink[], m: Measure, tips: Tips): SVGSVGElement {
+  // A side's names carry their figures where both fit on a line in its third
+  // of the width; where they do not, the figure goes on a line of its own
+  // under a node tall enough to hold two, and is left to the tooltip under
+  // one that is not. Cut to fit, "Wholesale · $…" said less than either.
   const said = (node: SankeyNode) => `${node.label} · ${node.formatted}`
-  const room = (sideOf: number) => Math.min(width * 0.3,
-    Math.max(0, ...nodes.filter((node) => node.side === sideOf).map((node) => m(said(node), LABEL_PX))) + 10)
+  const widest = (side: number, text: (node: SankeyNode) => string) =>
+    Math.max(0, ...nodes.filter((node) => node.side === side).map((node) => m(text(node), LABEL_PX))) + 10
+  const inline = [0, 1].map((side) => widest(side, said) <= width * 0.3)
+  const room = (side: number) => Math.min(width * 0.3,
+    inline[side] ? widest(side, said) : widest(side, (node) => node.label))
   const x0 = room(0)
   const x1 = width - room(1) - NODE
   const perSide = Math.max(nodes.filter((node) => node.side === 0).length, nodes.filter((node) => node.side === 1).length)
@@ -73,10 +77,16 @@ function draw(width: number, nodes: SankeyNode[], links: SankeyLink[], m: Measur
     rect.addEventListener('pointerenter', () => { root.classList.add('tracing'); for (const p of through) p.classList.add('on') })
     rect.addEventListener('pointerleave', () => { root.classList.remove('tracing'); for (const p of through) p.classList.remove('on') })
     bars.append(rect)
-    const mid = y(node.y + node.h / 2) + 4
-    words.append(left
-      ? label(x0 - 6, mid, fit(said(node), x0 - 8, LABEL_PX, m), 'name', 'end')
-      : label(x1 + NODE + 6, mid, fit(said(node), width - x1 - NODE - 8, LABEL_PX, m), 'name', 'start'))
+    const one = inline[node.side] ?? true
+    const two = !one && y(node.h) >= 28
+    const mid = y(node.y + node.h / 2) + (two ? -3 : 4)
+    const tx = left ? x0 - 6 : x1 + NODE + 6
+    const anchor = left ? 'end' : 'start'
+    const name = fit(node.label, left ? x0 - 8 : width - x1 - NODE - 8, LABEL_PX, m)
+    const text = label(tx, mid, name, 'name', anchor)
+    if (one) text.append(' · ', svg('tspan', { class: 'flow-figure' }, node.formatted))
+    words.append(text)
+    if (two) words.append(label(tx, mid + 14, node.formatted, 'name flow-figure', anchor))
   })
   return root
 }

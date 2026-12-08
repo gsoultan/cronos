@@ -34,11 +34,8 @@ export function heatmapBlock(b: ChartBlock): HTMLElement {
   // A cohort's rows are its x, and its first column is each row's size
   // rather than a share, so it stays out of the key of shares.
   const cohort = b.chart === 'cohort'
-  let entered = false
   sized(at, (width) => {
     const root = grid(width, rows, columns, byKey, measure(at), tips, cohort)
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
   const key = rampLegend(stops(cohort ? cells.filter((c) => c.column !== columns[0]) : cells))

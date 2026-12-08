@@ -22,11 +22,8 @@ export function bumpBlock(b: ChartBlock): HTMLElement {
   if (groups.length === 0 || (groups[0]?.bars.length ?? 0) === 0) return nothing(panel)
   const tips = withTips(panel)
   const at = host(panel)
-  let entered = false
   sized(at, (width) => {
     const root = draw(width, groups, measure(at), tips)
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
   return panel
@@ -55,7 +52,7 @@ function draw(width: number, groups: Group[], m: Measure, tips: Tips): SVGSVGEle
     const colour = hue(g.slot)
     if (ranks.length > 1) {
       const line = svg('polyline', {
-        class: 'bump-line', points: ranks.map((r, i) => `${n(x(i))},${n(y(r))}`).join(' '),
+        class: 'bump-line', pathLength: 1, points: ranks.map((r, i) => `${n(x(i))},${n(y(r))}`).join(' '),
       })
       line.style.stroke = colour
       tips.bind(line, g.label, `#${ranks[0]} → #${ranks[ranks.length - 1]}`)

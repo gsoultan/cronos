@@ -366,6 +366,7 @@ tr:last-child td { border-bottom: 0 }
 /* Text in a chart, by role. Muted for the scale, secondary for names, ink for
    the numbers a reader came for. */
 .tick { font-size: 11px; fill: var(--cr-ink-muted); font-variant-numeric: tabular-nums }
+.tick.year { fill: var(--cr-ink-secondary); font-weight: 600 }
 .name { font-size: 12px; fill: var(--cr-ink-secondary) }
 .value { font-size: 12px; font-weight: 550; fill: var(--cr-ink); font-variant-numeric: tabular-nums }
 .drop { font-size: 11px; fill: var(--cr-ink-muted); font-variant-numeric: tabular-nums }
@@ -375,7 +376,7 @@ tr:last-child td { border-bottom: 0 }
 .gridline { stroke: var(--cr-line); stroke-width: 1; shape-rendering: crispEdges }
 .gridline.base, .gridline.zero { stroke: color-mix(in srgb, var(--cr-ink-muted) 55%, transparent) }
 .reference { stroke: var(--cr-ink); stroke-width: 1.25; stroke-dasharray: 5 4; opacity: .7 }
-.reference-chip { fill: var(--cr-surface); opacity: .92 }
+.reference-chip { fill: var(--cr-surface); stroke: var(--cr-line) }
 .reference-label { font-size: 11px; font-weight: 600; fill: var(--cr-ink); font-variant-numeric: tabular-nums }
 
 .line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round }
@@ -420,10 +421,13 @@ tr:last-child td { border-bottom: 0 }
 .flow-band:hover, .flow-band.on { fill-opacity: 0.6 }
 .tracing .flow-band:not(.on) { fill-opacity: 0.08 }
 .flow-node { fill: var(--cr-ink-muted) }
+.flow-figure { fill: var(--cr-ink); font-weight: 600; font-variant-numeric: tabular-nums }
 
 /* A stat's line: its shape under the figure, washed, each period's point
    there to be pointed at and seen only then, the latest one always. */
 /* A stat against its target: a bar to the target, and the share in words. */
+.bullet-said { fill: var(--cr-ink-muted); font-variant-numeric: tabular-nums }
+.bullet-figure { fill: var(--cr-ink); font-weight: 600 }
 .goal { margin-top: 10px }
 .goal-track { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--cr-line) }
 .goal-fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--cr-series-1, #2a78d6) }
@@ -485,20 +489,59 @@ tr:last-child td { border-bottom: 0 }
 .centre { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; fill: var(--cr-ink); text-anchor: middle; font-variant-numeric: tabular-nums }
 .centre-label { font-size: 12px; fill: var(--cr-ink-muted); text-anchor: middle }
 
-/* Marks arrive rather than appear, the first time a chart is drawn: columns
-   rise, bars reach, lines draw themselves, the rest fade in. Never again on a
-   resize, and never for a reader who asked their system for less motion. */
+/* Marks arrive rather than appear, once, as the chart comes into view (see
+   motion.ts): columns rise from their baseline, bars reach from theirs, lines
+   draw themselves left to right with their shading wiped in beside them,
+   points and slices settle into place one after another, and the figures
+   follow the marks they name. Never again on a resize, never in print, and
+   never for a reader who asked their system for less motion. */
 @keyframes cr-rise { from { transform: scaleY(0) } }
 @keyframes cr-reach { from { transform: scaleX(0) } }
 @keyframes cr-draw { from { stroke-dashoffset: 1 } }
+@keyframes cr-wipe { from { clip-path: inset(0 100% 0 0) } }
+@keyframes cr-pop { from { opacity: 0; transform: scale(0.3) } }
+@keyframes cr-settle { from { opacity: 0; transform: scale(0.94) } }
 @keyframes cr-fade { from { opacity: 0 } }
-.enter .col { transform-box: fill-box; transform-origin: 50% 100%; animation: cr-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both }
-.enter .fill { transform-box: fill-box; transform-origin: 0 50%; animation: cr-reach 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both }
-.enter .line, .enter .reading { stroke-dasharray: 1; animation: cr-draw 0.9s cubic-bezier(0.3, 0.6, 0.2, 1) both }
-.enter .area, .enter .point, .enter .dot, .enter .slice, .enter .cell, .enter .cell-value, .enter .tree-cell,
-.enter .band, .enter .neck, .enter .labels, .enter .value, .enter .shade, .enter .target, .enter .radar,
-.enter .box, .enter .flow-band, .enter .flow-node {
-  animation: cr-fade 0.6s ease-out both }
+.motion {
+  --cr-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cr-sweep: cubic-bezier(0.45, 0, 0.2, 1);
+}
+.motion .col, .motion .candle, .motion .fill, .motion .span, .motion .band, .motion .dumbbell-link,
+.motion .point:not(.on), .motion .dot, .motion .bump-dot, .motion .dumbbell-from, .motion .dumbbell-to,
+.motion .cell, .motion .tree-cell, .motion .square, .motion .part, .motion .box, .motion .radar, .motion .tree-box,
+.motion .flow-node {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: cr-settle 0.6s var(--cr-ease) var(--cr-delay, 0ms) both;
+}
+.motion .col, .motion .candle { transform-origin: 50% 100%; animation-name: cr-rise; animation-duration: 0.75s }
+.motion .col.neg { transform-origin: 50% 0 }
+.motion .fill, .motion .span, .motion .dumbbell-link { transform-origin: 0 50%; animation-name: cr-reach; animation-duration: 0.75s }
+.motion .fill.neg { transform-origin: 100% 50% }
+.motion .band { animation-name: cr-reach }
+.motion .point:not(.on), .motion .dot, .motion .bump-dot, .motion .dumbbell-from, .motion .dumbbell-to {
+  animation-name: cr-pop;
+  animation-delay: calc(var(--cr-delay, 0ms) + 0.2s);
+}
+.motion .dumbbell-to { animation-delay: calc(var(--cr-delay, 0ms) + 0.55s) }
+.motion .slice { transform-box: view-box; transform-origin: 50% 50%; animation: cr-settle 0.7s var(--cr-ease) var(--cr-delay, 0ms) both }
+.motion .line, .motion .reading, .motion .bump-line, .motion .tree-link {
+  stroke-dasharray: 1;
+  /* Faded in over its first moment too: a round cap draws a dot where the
+     line starts, before there is any line. */
+  animation: cr-draw 1.1s var(--cr-sweep) both, cr-fade 0.2s linear both;
+}
+.motion .area:not(.radar), .motion .flow-band, .motion .forecast-range, .motion .forecast-trend, .motion .limits {
+  animation: cr-wipe 1.1s var(--cr-sweep) 0.15s both;
+}
+.motion .labels, .motion .value, .motion .cell-value, .motion .sun-label, .motion .centre, .motion .centre-label,
+.motion .neck, .motion .shade, .motion .target, .motion .thread, .motion .forecast-point,
+.motion .whisker, .motion .median, .motion .gauge-note {
+  animation: cr-fade 0.5s ease-out 0.5s both;
+}
+/* Held at its first frame until the chart is in view. */
+.waiting * { animation-play-state: paused !important }
+@media print { .motion * { animation: none !important } }
 
 /* -- Maps --------------------------------------------------------------- */
 
@@ -905,6 +948,15 @@ button.key[aria-pressed='false'] .swatch { background: transparent !important; b
 .gauge .centre { font-size: 26px }
 .gauge .tick { text-anchor: middle }
 .gauge-note { text-align: center }
+/* A dial or a pie is a figure of its own size, and the panel beside it in its
+   row may be twice as tall: centred in the room it has, rather than hung from
+   the heading over an empty half. */
+.panel:has(> .gauge), .panel:has(> .pie-wrap) { display: flex; flex-direction: column }
+.panel > .gauge { margin: auto auto 0; width: min(280px, 100%) }
+.panel > .gauge-note { margin-bottom: auto }
+.panel > .pie-wrap { margin: auto 0 }
+/* A key under a figure drawn in the middle of its panel sits under it. */
+.legend.centred { justify-content: center }
 
 /* -- Treemap ------------------------------------------------------------- */
 

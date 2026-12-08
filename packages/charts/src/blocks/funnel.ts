@@ -27,7 +27,6 @@ export function funnelBlock(b: ChartBlock): HTMLElement {
 
   const tips = withTips(panel)
   const at = host(panel)
-  let entered = false
   sized(at, (width) => {
     const m = measure(at)
     const height = stages.length * THICK + (stages.length - 1) * GAP + 4
@@ -63,8 +62,6 @@ export function funnelBlock(b: ChartBlock): HTMLElement {
         label(0, y + THICK / 2 + 4, fit(s.label, nameW, PX, m), 'name', 'start'),
         label(width, y + THICK / 2 + 4, tail(i), 'value', 'end'))
     })
-    if (!entered) root.classList.add('enter')
-    entered = true
     at.replaceChildren(root)
   })
   return panel

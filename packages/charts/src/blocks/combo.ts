@@ -30,7 +30,6 @@ export function comboBlock(b: ChartBlock): HTMLElement {
   const at = host(panel)
   const shown = tracks.map(() => true)
   const second = tracks.find((t) => t.secondary)
-  let entered = false
   const redraw = sized(at, (width) => {
     const c = cartesian({
       width, height: PLOT_HEIGHT, m: measure(at), y, categories: buckets.map((x) => x.label),
@@ -40,8 +39,6 @@ export function comboBlock(b: ChartBlock): HTMLElement {
     columns(c, tracks.filter((t, i) => shown[i] && t.draw === 'bar'), scale, tips)
     tracks.forEach((t, i) => { if (shown[i] && t.draw === 'line') line(c, t, scale(t), tips) })
     c.nameReferences()
-    if (!entered) c.svg.classList.add('enter')
-    entered = true
     at.replaceChildren(c.svg)
   })
   // Always a key, even at two measures: a combo's premise is that its marks
@@ -74,6 +71,7 @@ function columns(c: Cartesian, bars: Track[], scale: (t: Track) => Axis, tips: T
       tips.bind(path, `${t.label} · ${v.label}`, v.formatted)
       stands(path, v.label)
       c.marks.append(path)
+      c.hold(left + 1, Math.min(top, zero), lane - 2, Math.abs(zero - top))
     })
   })
 }
@@ -88,6 +86,7 @@ function line(c: Cartesian, t: Track, a: Axis, tips: Tips) {
   path.style.stroke = hue(t.slot)
   c.marks.append(path)
   pts.forEach(([x, y], i) => {
+    c.hold(x - 5, y - 5, 10, 10)
     const dot = svg('circle', { class: 'point', cx: n(x), cy: n(y), r: 4 })
     dot.style.fill = hue(t.slot)
     const v = t.bars[i]
