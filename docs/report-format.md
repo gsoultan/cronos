@@ -747,6 +747,7 @@ The type is a closed set, checked when the report is stored:
 | `butterfly` | `x` dimension, two `metrics` | Two bars a category back to back from a column of names |
 | `radial` | `x` dimension, `y` measure | A ring a category, the largest outermost, swept as far as its value |
 | `density` | `y` number; `x` dimension optional | A smooth curve of how the rows spread, one a category, laid over each other |
+| `beeswarm` | `y` number; `x` dimension optional | Each category's rows as dots up the scale, swarmed sideways where they would overlap |
 | `ridgeline` | `y` number; `x` dimension optional | Each category's density in a row of its own, overlapping the row behind |
 | `violin` | `y` number; `x` dimension optional | Each category's density mirrored about its middle, with its middle half and median |
 
@@ -835,6 +836,23 @@ grows a row's height for each category past a handful.
   chart: ridgeline
   title: Salary by department
   x: {field: department}
+  y: {field: salary}
+```
+
+A `beeswarm` reads the same fields and draws each category of `x` as dots up
+the scale a `boxplot` stands on, each pushed out to the side of its column's
+middle where it would overlap another, so a swarm is as wide as its rows are
+thick and the odd ones out stand alone; a short rule across it is the median.
+A dot is a row where a category has a hundred rows or fewer. Past that it is a
+hundredth of them, at their mean — the same ranked groups the other charts
+here read — and the tooltip says so: the swarm keeps its shape, and the wire
+carries a hundred dots, not four million.
+
+```yaml
+- kind: chart
+  chart: beeswarm
+  title: Salary by location
+  x: {field: location}
   y: {field: salary}
 ```
 

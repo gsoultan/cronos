@@ -56,6 +56,7 @@ export const PALETTE: PaletteEntry[] = [
   { kind: 'boxplot', label: 'Box plot', hint: 'Its spread, by category', use: 'Compare the spread of a number across groups.', needs: ['1 measure', '1 category'], also: 'distribution spread median quartile' },
   { kind: 'density', label: 'Density', hint: 'Its shape, as a curve', use: 'Where a number bunches and thins out, as a smooth curve: one per group, laid over each other.', needs: ['1 measure'], also: 'distribution spread kde curve shape smooth histogram bell' },
   { kind: 'ridgeline', label: 'Ridgeline', hint: 'Many shapes, a row each', use: 'The spread of a number for many groups in order, a curve per row: months, age bands, teams.', needs: ['1 measure', '1 category'], also: 'joyplot distribution spread kde curve rows over time' },
+  { kind: 'beeswarm', label: 'Beeswarm', hint: 'Every row, as a dot', use: 'Each row of a group as a dot, swarmed so you can see where they cluster and the odd ones out.', needs: ['1 measure', '1 category'], also: 'swarm strip dot plot jitter distribution spread outliers points' },
   { kind: 'violin', label: 'Violin', hint: 'Its shape, by category', use: 'A box plot that shows where the rows are: each group\'s spread as a mirrored curve.', needs: ['1 measure', '1 category'], also: 'distribution spread median quartile shape kde box' },
   { kind: 'heatmap', label: 'Heatmap', hint: 'Two dimensions at once', use: 'Hot spots across two dimensions at once.', needs: ['1 measure', '2 categories'], also: 'matrix grid intensity' },
   { kind: 'map', label: 'Map', hint: 'Regions, points and flows', use: 'Where things are: regions, points and routes.', needs: ['places or coordinates'], also: 'geo geography location region country' },
@@ -75,7 +76,7 @@ export const GROUPS: { name: string; kinds: TileKind[] }[] = [
   { name: 'Compare', kinds: ['bar', 'lollipop', 'column', 'combo', 'dumbbell', 'butterfly', 'variance', 'diverging', 'pareto', 'radar', 'radial'] },
   { name: 'Over time', kinds: ['line', 'area', 'control', 'cohort', 'bump', 'slope', 'waterfall', 'calendar', 'timeline', 'candlestick'] },
   { name: 'Part of a whole', kinds: ['pie', 'donut', 'waffle', 'treemap', 'sunburst', 'marimekko', 'funnel'] },
-  { name: 'Spread and relation', kinds: ['scatter', 'bubble', 'histogram', 'boxplot', 'violin', 'density', 'ridgeline', 'heatmap'] },
+  { name: 'Spread and relation', kinds: ['scatter', 'bubble', 'histogram', 'boxplot', 'violin', 'density', 'ridgeline', 'beeswarm', 'heatmap'] },
   { name: 'Maps and flows', kinds: ['map', 'sankey', 'tree'] },
   { name: 'Tables', kinds: ['table', 'pivot'] },
 ]

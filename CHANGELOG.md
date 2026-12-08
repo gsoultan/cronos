@@ -26,6 +26,15 @@ needs a deployment to act says so under **Upgrading**.
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.
 
+**Beeswarm charts.** `chart: beeswarm` draws each category of `x` as a swarm of
+dots up `y`'s scale, each pushed sideways where it would overlap another, with
+a rule at the median: where the rows cluster and which ones stand apart. A dot
+is a row up to a hundred rows a category and a hundredth of them past that, at
+their mean, so a swarm costs at most a hundred dots. Fields as a box plot's;
+the dots pop in as the chart comes into view, and the PDF draws the same
+swarms. Offered in the builder under Spread and relation, and added to the
+demo's people report. The embed bundle grows by 0.4 KB gzip.
+
 **Ridgeline charts.** `chart: ridgeline` draws a density curve for each
 category of `x` in a row of its own, first at the top and named down the
 left, each rising into the row behind it: many categories' shapes in order

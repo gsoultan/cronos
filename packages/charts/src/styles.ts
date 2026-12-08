@@ -431,6 +431,10 @@ tr:last-child td { border-bottom: 0 }
 .violin-middle { stroke: var(--cr-ink-secondary); stroke-width: 5; stroke-linecap: round }
 .violin-median { fill: var(--cr-surface); stroke: var(--cr-ink-secondary); stroke-width: 1.5 }
 
+/* A beeswarm's median: a short firm rule across the swarm. */
+.swarm-median { stroke: var(--cr-ink); stroke-width: 2; stroke-linecap: round }
+.marks:hover .swarm:not(:hover) { opacity: 0.45 }
+
 /* A sankey's bands in their source's colour, softened, and the ones through
    a node pointed at lit while the rest fall back. A target is drawn in the
    scale's ink: its colour would claim it is one of the sources. */

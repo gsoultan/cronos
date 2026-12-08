@@ -138,6 +138,9 @@ export interface Spread {
   q3: number
   said: [string, string, string]
   curve?: number[]
+  /** A beeswarm's dots, low to high: each ranked group at its mean, and
+   *  how many rows it stands for. */
+  dots?: { at: number; rows: number }[]
 }
 
 /** One period of a candlestick chart; `said` is open, high, low and close,

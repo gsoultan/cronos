@@ -93,6 +93,15 @@ export function shape(kind: TileKind) {
           </g>
         ))
 
+    case 'beeswarm':
+      // Two swarms, widest where the dots are thickest, a rule at each median.
+      return ([[34, [[0, 12], [0, 20], [-6, 26], [6, 26], [0, 32], [-12, 34], [12, 34], [-6, 38], [6, 38], [0, 44], [-6, 50], [6, 50], [0, 58]]], [86, [[0, 16], [-6, 22], [6, 22], [0, 28], [0, 36], [-6, 40], [6, 40], [-12, 44], [12, 44], [0, 46], [-6, 52], [6, 52], [0, 60]]]] as const).map(([x, dots]) => (
+        <g key={x}>
+          {dots.map(([dx, y], i) => <circle key={i} cx={x + dx} cy={y} r="3" fill={s(1)} />)}
+          <line x1={x - 16} x2={x + 16} y1={x === 34 ? 34 : 42} y2={x === 34 ? 34 : 42} stroke="var(--color-ink)" strokeWidth="2" />
+        </g>
+      ))
+
     case 'ridgeline':
       // Three curves a row each, each rising into the row behind it.
       return [1, 2, 3].map((k) => {
