@@ -144,6 +144,11 @@ const (
 	// middle line, standing along y's scale, with its middle half and median
 	// inside: a box plot that shows where the rows are, two humps and all.
 	ViolinChart ChartType = "violin"
+	// RidgelineChart draws each category of x's density in a row of its own,
+	// first at the top, each curve rising into the row behind it: many
+	// categories' shapes in order — months, age bands — which laid over each
+	// other are a tangle.
+	RidgelineChart ChartType = "ridgeline"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -155,7 +160,7 @@ var chartTypes = []ChartType{
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
 	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
 	WaffleChart, TreeChart, CandlestickChart, LollipopChart, SlopeChart, ButterflyChart, RadialChart,
-	DensityChart, ViolinChart,
+	DensityChart, ViolinChart, RidgelineChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -261,8 +266,10 @@ func (c ChartType) Distributes() bool {
 // Quantiles reports whether the chart draws a number's spread from its rows
 // in a hundred ranked groups a category, read as a box plot reads them — y
 // the number, x what it is split by — rather than folded to five numbers:
-// a density's curve, a violin.
-func (c ChartType) Quantiles() bool { return c == DensityChart || c == ViolinChart }
+// a density's curve, a violin, a ridgeline's rows.
+func (c ChartType) Quantiles() bool {
+	return c == DensityChart || c == ViolinChart || c == RidgelineChart
+}
 
 // Upright reports whether a chart drawn from quantiles stands its number up
 // the side, its categories along the bottom as a box plot's are.

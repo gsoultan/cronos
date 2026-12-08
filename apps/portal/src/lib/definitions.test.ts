@@ -1738,3 +1738,13 @@ test('a violin writes its measure unfolded and reads back', () => {
   expect(back.drops).toEqual([])
   expect(back.input.blocks[0]).toMatchObject({ kind: 'violin', field: 'engagement', groupBy: 'department' })
 })
+
+test('a ridgeline writes its measure unfolded and reads back', () => {
+  const emitted = report({
+    name: 'Shapes', slug: 'shapes', dataset: 'people',
+    blocks: [{ kind: 'ridgeline', title: 'Pay', field: 'salary', aggregate: 'sum', groupBy: 'department' }],
+  })
+  expect(emitted).toContain('chart: ridgeline')
+  expect(emitted).not.toContain('aggregate')
+  expect(readReport(emitted).input.blocks[0]).toMatchObject({ kind: 'ridgeline', field: 'salary', groupBy: 'department' })
+})

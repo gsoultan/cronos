@@ -422,6 +422,8 @@ tr:last-child td { border-bottom: 0 }
 .density .median { stroke-width: 1.25; stroke-dasharray: 3 3 }
 .density { transition: opacity 0.15s }
 .marks:hover .density:not(:hover) { opacity: 0.35 }
+.ridge .area { fill-opacity: 0.55 }
+.ridge .line { stroke-width: 1.75 }
 
 /* A violin: its shape washed and edged as a box plot's box is, its middle
    half a firm bar in the scale's ink and its median a dot in the surface. */

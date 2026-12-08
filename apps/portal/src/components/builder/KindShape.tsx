@@ -93,6 +93,16 @@ export function shape(kind: TileKind) {
           </g>
         ))
 
+    case 'ridgeline':
+      // Three curves a row each, each rising into the row behind it.
+      return [1, 2, 3].map((k) => {
+        const base = 18 + k * 14
+        return (
+          <path key={k} d={`M6 ${base}C30 ${base} ${34 + k * 10} ${base - 22} ${54 + k * 8} ${base - 22}S${84 + k * 4} ${base} 114 ${base}Z`}
+            fill={s(k)} fillOpacity="0.55" stroke={s(k)} strokeWidth="1.5" />
+        )
+      })
+
     case 'violin':
       // Three mirrored shapes, each with its middle half and median inside.
       return ([[24, 'M24 8C30 24 34 34 30 46S26 60 24 64C22 60 18 54 18 46S18 24 24 8Z'], [60, 'M60 14C62 22 72 28 70 38S62 52 60 62C58 52 50 48 50 38S58 22 60 14Z'], [96, 'M96 20C100 30 106 40 104 48S98 58 96 62C94 58 88 56 88 48S92 30 96 20Z']] as const).map(([x, d]) => (
