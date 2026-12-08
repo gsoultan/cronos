@@ -77,6 +77,8 @@ func readChart(out *Block, blk definition.Block, ds definition.Dataset, rows Row
 		var y Axis
 		out.Boxes, y, err = readBoxes(blk, rows)
 		out.YAxis = &y
+	case blk.Chart.Quantiles():
+		err = out.readQuantiles(blk, rows)
 	case blk.Chart.Mixes():
 		var y Axis
 		out.Tracks, y, out.Axis2, err = readCombo(blk, rows)

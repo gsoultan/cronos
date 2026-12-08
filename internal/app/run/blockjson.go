@@ -166,6 +166,11 @@ func (b Block) shapeJSON(out map[string]any) {
 		out["gauge"] = b.Gauge
 	case b.Boxes != nil:
 		out["boxes"] = b.Boxes
+	case b.Spreads != nil:
+		out["spreads"] = b.Spreads
+		if b.XAxis != nil {
+			out["xAxis"] = b.XAxis
+		}
 	case b.Sankey != nil:
 		out["sankey"] = b.Sankey
 	case b.Days != nil:

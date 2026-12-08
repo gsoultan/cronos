@@ -95,6 +95,9 @@ func (b *Block) writeChart(blk definition.Block, ds definition.Dataset) {
 		return
 	case blk.Chart == definition.FunnelChart:
 		b.writeStages(blk, ds, y)
+	case blk.Chart.Quantiles():
+		b.writeSpreads(y)
+		return
 	case blk.Chart == definition.HistogramChart:
 		b.writeBins(formatOf(ds, blk.X.Field), y)
 	}
@@ -202,6 +205,18 @@ func (b *Block) writeStages(blk definition.Block, ds definition.Dataset, y numbe
 		}
 		b.Stages[i].Formatted = writeOne(nf, b.Stages[i].Value, b.Stages[i].Formatted)
 	}
+}
+
+// writeSpreads formats a chart drawn from quantiles: its quartiles and its
+// scale are the number's own.
+func (b *Block) writeSpreads(nf numberFormat) {
+	for i := range b.Spreads {
+		s := &b.Spreads[i]
+		s.Said = [3]string{writeOne(nf, s.Q1, s.Said[0]), writeOne(nf, s.Median, s.Said[1]),
+			writeOne(nf, s.Q3, s.Said[2])}
+	}
+	writeAxis(b.XAxis, nf)
+	writeAxis(b.YAxis, nf)
 }
 
 // writeBins formats a histogram: its edges are the binned number's, and its

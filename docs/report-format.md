@@ -746,6 +746,7 @@ The type is a closed set, checked when the report is stored:
 | `slope` | `x` + `series` dimensions, `y` | Each series' first bucket against its last, joined by a line |
 | `butterfly` | `x` dimension, two `metrics` | Two bars a category back to back from a column of names |
 | `radial` | `x` dimension, `y` measure | A ring a category, the largest outermost, swept as far as its value |
+| `density` | `y` number; `x` dimension optional | A smooth curve of how the rows spread, one a category, laid over each other |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -789,6 +790,28 @@ aggregate: the spread of sums is not the spread of anything. Quartiles are
 nearest-rank and the median is the mean of the middle two, the same in every
 database cronos reads, because they are worked out from row ranks rather than
 from a percentile function only some of them have.
+
+A `density` chart reads its fields as a `boxplot` does — `y` the number, row
+by row with no aggregate, and `x` what it is split by, or nothing — and draws
+each category's spread as a smooth curve along the number's scale: where it
+bunches and where it thins out, which a histogram's bins chop into steps. The
+curves are laid over each other, washed beneath, with a dashed rule at each
+median; the tooltip says the median, the middle half and the row count. Each
+curve encloses the same area, so the heights are shapes rather than counts: a
+category of nine rows reads against one of nine thousand. It is a kernel
+density estimate (a Gaussian kernel, Silverman's bandwidth) over each
+category's rows read in a hundred ranked groups, so what crosses the wire is a
+hundred rows a category however many it has; quartiles are placed within
+their group to a hundredth of the rows. At most 24 categories are drawn, and a
+handful read best. `series` is refused — `x` already splits it.
+
+```yaml
+- kind: chart
+  chart: density
+  title: Salary by department
+  x: {field: department}
+  y: {field: salary}
+```
 
 A `sankey` draws where a measure goes: each category of `x` a node down the
 left, each of `series` a node down the right, and a band between every pair

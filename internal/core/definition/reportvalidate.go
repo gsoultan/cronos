@@ -309,8 +309,9 @@ func (b Block) validateChartFields(output string, i int) error {
 	return nil
 }
 
-// validateSpread checks a histogram or a box plot, which read a number row by
-// row: a histogram the number along x, a box plot y's in each category of x.
+// validateSpread checks a histogram, a box plot or a chart read from
+// quantiles, which read a number row by row: a histogram the number along x,
+// the others y's in each category of x.
 func (b Block) validateSpread(output string, i int) error {
 	switch {
 	case len(b.Metrics) > 0:
@@ -328,6 +329,12 @@ func (b Block) validateSpread(output string, i int) error {
 	case b.Chart == BoxplotChart && b.Y.Field == "":
 		return fmt.Errorf("%w: %s box plot %d measures no field — y names the number whose "+
 			"spread it draws", ErrInvalid, output, i)
+	case b.Chart.Quantiles() && b.Y.Field == "":
+		return fmt.Errorf("%w: %s %s chart %d measures no field — y names the number whose "+
+			"spread it draws", ErrInvalid, output, b.Chart, i)
+	case b.Chart.Quantiles() && b.Y.Aggregate != "":
+		return fmt.Errorf("%w: %s %s chart %d folds y with %s — it reads every row's value, "+
+			"so y takes no aggregate", ErrInvalid, output, b.Chart, i, b.Y.Aggregate)
 	case b.Chart == BoxplotChart && b.Y.Aggregate != "":
 		// A quartile of sums is a quartile of whatever the grouping made,
 		// which is not the spread anybody asked about.

@@ -1,4 +1,4 @@
-import { CATEGORICAL, MULTI_SERIES, PLOTS, type Field, type Tile } from './types'
+import { BOXED, CATEGORICAL, MULTI_SERIES, PLOTS, type Field, type Tile } from './types'
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
@@ -46,7 +46,7 @@ export function describe(block: Tile, fields: Field[]): string {
   if (block.kind === 'timeline') {
     return `A bar from ${name(block.startField)} to ${name(block.endField)}${block.groupBy ? ` for each ${name(block.groupBy)}` : ''}${where}.`
   }
-  if (CATEGORICAL.includes(block.kind) || block.kind === 'boxplot') {
+  if (CATEGORICAL.includes(block.kind) || BOXED.includes(block.kind)) {
     const by = block.grain && fields.find((f) => f.name === block.groupBy)?.type === 'date'
       ? `each ${block.grain} of ${name(block.groupBy)}` : `each ${name(block.groupBy)}`
     const verb = block.stacked === 'percent' ? 'as shares stacked by'

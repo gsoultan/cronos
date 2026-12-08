@@ -1,6 +1,6 @@
 import { detectMap } from './maps'
 import type { Place } from '../components/ReportLayout'
-import { CATEGORICAL, METERED, MULTI_SERIES, PAIRED, PLOTS, type Field, type Tile, type TileKind } from './types'
+import { BOXED, CATEGORICAL, METERED, MULTI_SERIES, PAIRED, PLOTS, type Field, type Tile, type TileKind } from './types'
 
 /** The measures a metered kind opens with. */
 function seed(kind: TileKind, visible: Field[]): Tile['metrics'] {
@@ -83,7 +83,7 @@ export function build(kind: TileKind, title: string, fields: Field[]): Omit<Tile
       ? undefined
       : dimensions[0]?.name,
     // A box plot reads every row's value, so it folds with nothing.
-    aggregate: kind === 'boxplot' ? undefined : 'sum',
+    aggregate: BOXED.includes(kind) ? undefined : 'sum',
     // A plot needs two measures before it draws anything, so the second one
     // is seeded too — with the same field when the dataset has only one,
     // which is a chart the author can see and fix rather than a blank panel.
@@ -125,7 +125,7 @@ const FAMILIES: TileKind[][] = [
   ['bar', 'column', 'line', 'area', 'pie', 'donut', 'treemap', 'pareto', 'waterfall', 'radar', 'calendar', 'control', 'waffle', 'lollipop', 'radial'],
   ['stat', 'gauge'],
   ['scatter', 'bubble'],
-  ['histogram', 'boxplot'],
+  ['histogram', 'boxplot', 'density'],
   ['heatmap', 'pivot', 'sankey', 'sunburst', 'diverging', 'bump', 'cohort', 'marimekko', 'tree', 'slope'],
   ['combo', 'funnel', 'dumbbell', 'variance', 'butterfly', 'candlestick'],
 ]

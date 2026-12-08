@@ -126,6 +126,19 @@ export interface Box {
   said: [string, string, string, string, string]
 }
 
+/** One category of a chart drawn from quantiles: its rows, quartiles and
+ *  median, `said` those three formatted, and a density's `curve`, read at
+ *  even steps from `xAxis.min` to its max, between nothing and one. */
+export interface Spread {
+  label: string
+  n: number
+  q1: number
+  median: number
+  q3: number
+  said: [string, string, string]
+  curve?: number[]
+}
+
 /** One period of a candlestick chart; `said` is open, high, low and close,
  *  formatted, and `up` whether it closed at or above where it opened. */
 export interface Candle {
@@ -781,6 +794,8 @@ export interface ChartBlock {
    *  category, read against `yAxis`. */
   bins?: Bin[]
   boxes?: Box[]
+  /** A chart drawn from quantiles: a spread a category. */
+  spreads?: Spread[]
   sankey?: Sankey
   /** A calendar's days, in date order. */
   days?: Day[]

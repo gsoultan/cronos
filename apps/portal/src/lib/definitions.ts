@@ -1,7 +1,7 @@
 import { carryOver, document, fromYaml, toYaml, unmodelled, type Yaml } from './yaml'
 import { reference, referenced, sourceSecret } from './secrets'
 import { DEFAULT_TIME_GRAIN } from './maps'
-import type { BasemapProvider, Field, Param, Tile, TileKind, TileMap } from './types'
+import { BOXED, type BasemapProvider, type Field, type Param, type Tile, type TileKind, type TileMap } from './types'
 
 /**
  * Form state to a definition document.
@@ -547,6 +547,7 @@ const CHARTS: Record<string, string> = {
   sankey: 'sankey', sunburst: 'sunburst', calendar: 'calendar', pareto: 'pareto', timeline: 'timeline',
   dumbbell: 'dumbbell', variance: 'variance', diverging: 'diverging', bump: 'bump', control: 'control', cohort: 'cohort', marimekko: 'marimekko', waffle: 'waffle', tree: 'tree',
   candlestick: 'candlestick', lollipop: 'lollipop', slope: 'slope', butterfly: 'butterfly', radial: 'radial',
+  density: 'density',
 }
 
 /** The chart types whose horizontal axis is a measure rather than a bucket. */
@@ -705,7 +706,7 @@ function xOf(chart: string, b: ReportBlockInput): Yaml {
 function yOf(chart: string, b: ReportBlockInput): Yaml {
   // A timeline's bars are as long as their dates: it reads no measure.
   if (chart === 'combo' || chart === 'dumbbell' || chart === 'variance' || chart === 'butterfly' || chart === 'candlestick' || chart === 'timeline' || staged(chart, b)) return undefined
-  if (chart === 'boxplot') return { field: b.field }
+  if (BOXED.includes(chart as TileKind)) return { field: b.field }
   if (chart === 'histogram' && !b.field) return undefined
   return { field: b.field, aggregate: b.aggregate ?? 'sum' }
 }
