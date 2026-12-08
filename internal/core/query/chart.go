@@ -42,6 +42,8 @@ func (b Builder) chartSQL(ds definition.Dataset, blk definition.Block, inner str
 		return b.rangeSQL(ds, blk, inner)
 	case blk.Chart == definition.BoxplotChart:
 		return b.boxSQL(ds, blk, inner)
+	case blk.Chart.Quantiles():
+		return b.quantileSQL(ds, blk, inner)
 	case blk.Chart == definition.TimelineChart:
 		return b.timelineSQL(ds, blk, inner)
 	case blk.Chart == definition.CalendarChart:

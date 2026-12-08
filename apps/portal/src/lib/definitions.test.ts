@@ -1713,3 +1713,16 @@ test('a database reached through a worker names it, and keeps it on an edit', ()
   expect(readDataSource(yaml).input.worker).toBe('mulford-office')
   expect(dataSource({ ...input, worker: undefined })).not.toContain('worker:')
 })
+
+test('a density writes its measure unfolded and its grouping, and reads them back', () => {
+  const input = {
+    name: 'Shapes', slug: 'shapes', dataset: 'billing',
+    blocks: [{ kind: 'density', title: 'Invoice sizes', field: 'total', aggregate: 'sum', groupBy: 'status' }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('chart: density')
+  expect(emitted).not.toContain('aggregate')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'density', field: 'total', groupBy: 'status' })
+})

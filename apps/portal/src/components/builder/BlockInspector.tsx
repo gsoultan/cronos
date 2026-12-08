@@ -7,7 +7,7 @@ import {
   MAX_RADIUS_KM, names, plays, readsPoints, readsShapes, relayer, shades, studioStyle, styleOptions, switchBasemap, takesSeries,
   DEFAULT_TIME_GRAIN, TIME_GRAINS, type BasemapChoice,
 } from '../../lib/maps'
-import { CATEGORICAL, GRIDDED, METERED, MULTI_SERIES, PAIRED, PLOTS, STACKABLE, TARGETED } from '../../lib/types'
+import { BOXED, CATEGORICAL, GRIDDED, METERED, MULTI_SERIES, PAIRED, PLOTS, STACKABLE, TARGETED } from '../../lib/types'
 import type {
   Dataset, Field as FieldDef, Tile, TileMap, TileMetric, TileTarget,
 } from '../../lib/types'
@@ -129,8 +129,8 @@ export function BlockInspector({
       {/* A histogram counts its rows: what it bins is chosen below. */}
       {block.kind !== 'table' && (!is(METERED, block.kind) || byRows(block)) && block.kind !== 'histogram' && block.kind !== 'timeline' && (
         <>
-          <Field label="Measure" help={block.kind === 'boxplot'
-            ? 'The number whose spread each box draws, read row by row.'
+          <Field label="Measure" help={is(BOXED, block.kind)
+            ? `The number whose spread each ${block.kind === 'boxplot' ? 'box' : 'shape'} draws, read row by row.`
             : 'The number this block is about.'}>
             <Select data={opts(measures)} value={block.field ?? null} allowDeselect={false}
               placeholder={measures.length ? 'Choose a measure' : 'This dataset has no measures'}
@@ -139,7 +139,7 @@ export function BlockInspector({
           </Field>
           {/* A box plot reads every row's value; a quartile of sums is not
               the spread anybody asked about. */}
-          {block.kind !== 'boxplot' && (
+          {!is(BOXED, block.kind) && (
             <Field label="Summarised as">
               <Select data={AGGREGATES} value={block.aggregate ?? 'sum'} allowDeselect={false}
                 onChange={(v) => onChange({ aggregate: (v ?? 'sum') as Tile['aggregate'] })} />
@@ -225,7 +225,7 @@ export function BlockInspector({
           Then this only groups them, and saying "Labelled by" would name the
           wrong control. */}
       {(is(CATEGORICAL, block.kind) || is(PLOTS, block.kind) || block.kind === 'map'
-        || block.kind === 'combo' || block.kind === 'dumbbell' || block.kind === 'variance' || block.kind === 'butterfly' || block.kind === 'candlestick' || block.kind === 'bullet' || block.kind === 'boxplot'
+        || block.kind === 'combo' || block.kind === 'dumbbell' || block.kind === 'variance' || block.kind === 'butterfly' || block.kind === 'candlestick' || block.kind === 'bullet' || is(BOXED, block.kind)
         || block.kind === 'timeline' || byRows(block)) && (
         <Field label={block.kind === 'map' && !block.map?.region ? 'Labelled by'
           : block.kind === 'pivot' ? 'Across the top' : 'Grouped by'}
@@ -648,7 +648,7 @@ function grained(block: Tile, fields: FieldDef[]): boolean {
   return fields.find((f) => f.name === block.groupBy)?.type === 'date'
 }
 
-const optionalGroup = (kind: Tile['kind']) => kind === 'bullet' || kind === 'boxplot'
+const optionalGroup = (kind: Tile['kind']) => kind === 'bullet' || is(BOXED, kind)
 
 const STACKS = [
   { value: 'beside', label: 'Beside each other' },
@@ -674,6 +674,7 @@ function groupHelp({ kind, map }: Tile, fields: FieldDef[]): string {
   if (kind === 'radar') return 'One spoke per value of this field. Three or more.'
   if (kind === 'bullet') return 'One bullet per value, each against its target. Leave empty for one.'
   if (kind === 'boxplot') return 'One box per value of this field. Leave empty for one over every row.'
+  if (kind === 'density') return 'One curve per value of this field, laid over each other. Leave empty for one.'
   return 'One bar, point or slice per value of this field.'
 }
 

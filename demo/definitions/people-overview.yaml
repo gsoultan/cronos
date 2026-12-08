@@ -99,6 +99,15 @@ spec:
           x: {field: tenure}
           bins: 10
 
+        # Pay by level as curves rather than boxes: where each level's
+        # salaries bunch, and how far one level's reach into the next.
+        - kind: chart
+          chart: density
+          title: How salaries spread, by level
+          filter: status = 'Active'
+          x: {field: level}
+          y: {field: salary}
+
         - kind: chart
           chart: heatmap
           title: Where each department works
@@ -166,6 +175,12 @@ spec:
         - kind: chart
           chart: boxplot
           title: Salary by level
+          filter: status = 'Active'
+          x: {field: level}
+          y: {field: salary}
+        - kind: chart
+          chart: density
+          title: How salaries spread, by level
           filter: status = 'Active'
           x: {field: level}
           y: {field: salary}

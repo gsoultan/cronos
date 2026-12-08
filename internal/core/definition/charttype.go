@@ -136,6 +136,10 @@ const (
 	// largest's three quarters of a turn: a handful of categories at a
 	// glance, for a dashboard's front page.
 	RadialChart ChartType = "radial"
+	// DensityChart draws how y's rows spread as a smooth curve, one for each
+	// category of x laid over the others: where a number bunches and where it
+	// thins out, which a histogram's bins chop into steps.
+	DensityChart ChartType = "density"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -147,6 +151,7 @@ var chartTypes = []ChartType{
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
 	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
 	WaffleChart, TreeChart, CandlestickChart, LollipopChart, SlopeChart, ButterflyChart, RadialChart,
+	DensityChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -245,7 +250,15 @@ func (c ChartType) Plots() bool { return c == ScatterChart || c == BubbleChart }
 // Distributes reports whether the chart draws how a number's rows spread,
 // read row by row in the database rather than folded per category: a
 // histogram's bins, a box plot's quartiles.
-func (c ChartType) Distributes() bool { return c == HistogramChart || c == BoxplotChart }
+func (c ChartType) Distributes() bool {
+	return c == HistogramChart || c == BoxplotChart || c.Quantiles()
+}
+
+// Quantiles reports whether the chart draws a number's spread from its rows
+// in a hundred ranked groups a category, read as a box plot reads them — y
+// the number, x what it is split by — rather than folded to five numbers:
+// a density's curve.
+func (c ChartType) Quantiles() bool { return c == DensityChart }
 
 // Divides reports whether the chart shows parts of a whole, so the whole is
 // worth saying: a donut carries it in its middle.

@@ -54,6 +54,7 @@ export const PALETTE: PaletteEntry[] = [
   { kind: 'bubble', label: 'Bubble', hint: 'Three measures at once', use: 'Three measures in one picture: across, up, and size.', needs: ['3 measures'], also: 'scatter size relationship' },
   { kind: 'histogram', label: 'Histogram', hint: 'How a number spreads', use: 'How values are spread out: where most of them sit.', needs: ['1 measure'], also: 'distribution spread frequency bins' },
   { kind: 'boxplot', label: 'Box plot', hint: 'Its spread, by category', use: 'Compare the spread of a number across groups.', needs: ['1 measure', '1 category'], also: 'distribution spread median quartile' },
+  { kind: 'density', label: 'Density', hint: 'Its shape, as a curve', use: 'Where a number bunches and thins out, as a smooth curve: one per group, laid over each other.', needs: ['1 measure'], also: 'distribution spread kde curve shape smooth histogram bell' },
   { kind: 'heatmap', label: 'Heatmap', hint: 'Two dimensions at once', use: 'Hot spots across two dimensions at once.', needs: ['1 measure', '2 categories'], also: 'matrix grid intensity' },
   { kind: 'map', label: 'Map', hint: 'Regions, points and flows', use: 'Where things are: regions, points and routes.', needs: ['places or coordinates'], also: 'geo geography location region country' },
   { kind: 'sankey', label: 'Sankey', hint: 'Where it flows', use: 'How amounts flow from one stage or place to another.', needs: ['1 measure', '2 categories'], also: 'flow from to journey' },
@@ -72,7 +73,7 @@ export const GROUPS: { name: string; kinds: TileKind[] }[] = [
   { name: 'Compare', kinds: ['bar', 'lollipop', 'column', 'combo', 'dumbbell', 'butterfly', 'variance', 'diverging', 'pareto', 'radar', 'radial'] },
   { name: 'Over time', kinds: ['line', 'area', 'control', 'cohort', 'bump', 'slope', 'waterfall', 'calendar', 'timeline', 'candlestick'] },
   { name: 'Part of a whole', kinds: ['pie', 'donut', 'waffle', 'treemap', 'sunburst', 'marimekko', 'funnel'] },
-  { name: 'Spread and relation', kinds: ['scatter', 'bubble', 'histogram', 'boxplot', 'heatmap'] },
+  { name: 'Spread and relation', kinds: ['scatter', 'bubble', 'histogram', 'boxplot', 'density', 'heatmap'] },
   { name: 'Maps and flows', kinds: ['map', 'sankey', 'tree'] },
   { name: 'Tables', kinds: ['table', 'pivot'] },
 ]

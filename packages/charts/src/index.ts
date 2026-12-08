@@ -23,6 +23,7 @@ import { bumpBlock } from './blocks/bump'
 import { slopeBlock } from './blocks/slope'
 import { butterflyBlock } from './blocks/butterfly'
 import { radialBlock } from './blocks/radial'
+import { densityBlock } from './blocks/density'
 import { mekkoBlock } from './blocks/mekko'
 import { waffleBlock } from './blocks/waffle'
 import { treeBlock } from './blocks/hierarchy'
@@ -162,6 +163,8 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return butterflyBlock(b)
     case 'radial':
       return radialBlock(b)
+    case 'density':
+      return densityBlock(b)
     default:
       return unsupported(`${b.chart} charts need a newer viewer`)
   }

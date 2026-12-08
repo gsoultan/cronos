@@ -22,6 +22,16 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Density charts.** `chart: density` draws how a number spreads as a smooth
+curve — where it bunches and where it thins out — one curve for each category
+of `x`, laid over each other, with a dashed rule at each median. It reads its
+fields as a box plot does: `y` the number, with no aggregate, and `x` optional.
+Each category's rows are ranked in the database and read as a hundred groups,
+so a curve costs a hundred rows however many it stands for. The curves wipe in
+and draw themselves as the chart comes into view; the PDF draws the same.
+Offered in the builder under Spread and relation, and added to the demo's
+people report. The embed bundle grows by 0.5 KB gzip.
+
 **Releases are Linux only.** The `darwin/arm64` archives are gone: a release
 now ships `linux/amd64` and `linux/arm64` archives for both editions, and the
 `.deb`, `.rpm` and `.apk` packages as before. Nothing changes for a Linux host

@@ -93,6 +93,12 @@ export function shape(kind: TileKind) {
           </g>
         ))
 
+    case 'density':
+      // Two smooth curves laid over each other, washed beneath.
+      return ([['M6 62C26 62 30 14 50 14S74 56 114 62', 1], ['M6 62C40 62 56 34 74 34S96 60 114 62', 2]] as const).map(([d, k]) => (
+        <path key={k} d={`${d}Z`} fill={s(k)} fillOpacity="0.16" stroke={s(k)} strokeWidth="2" />
+      ))
+
     case 'sankey':
       return (
         <>

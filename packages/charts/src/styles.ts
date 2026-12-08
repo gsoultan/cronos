@@ -416,6 +416,13 @@ tr:last-child td { border-bottom: 0 }
 .whisker { stroke: var(--cr-ink-muted); stroke-width: 1.25 }
 .marks:hover .box:not(:hover) { opacity: 0.5 }
 
+/* A density: each curve washed beneath and firm along its top, its median a
+   thin rule up to it; the one pointed at stays while the rest fall back. */
+.density .area { fill-opacity: 0.14 }
+.density .median { stroke-width: 1.25; stroke-dasharray: 3 3 }
+.density { transition: opacity 0.15s }
+.marks:hover .density:not(:hover) { opacity: 0.35 }
+
 /* A sankey's bands in their source's colour, softened, and the ones through
    a node pointed at lit while the rest fall back. A target is drawn in the
    scale's ink: its colour would claim it is one of the sources. */
