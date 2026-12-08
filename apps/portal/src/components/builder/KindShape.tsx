@@ -82,6 +82,12 @@ export function shape(kind: TileKind) {
           stroke="var(--color-surface)" strokeWidth="1" />
       ))
 
+    case 'dotplot':
+      // Stacks of dots, one a row, tallest in the middle.
+      return [1, 2, 4, 5, 4, 3, 2, 1].map((h, i) => Array.from({ length: h }, (_, k) => (
+        <circle key={`${i}-${k}`} cx={15 + i * 13} cy={58 - k * 11} r="5" fill={s(1)} />
+      )))
+
     case 'boxplot':
       return [[24, 18, 30, 40, 52, 58], [60, 10, 20, 28, 38, 46], [96, 22, 32, 36, 44, 54]].map(
         ([x = 0, hi = 0, q3 = 0, med = 0, q1 = 0, lo = 0]) => (
@@ -92,6 +98,31 @@ export function shape(kind: TileKind) {
             <line x1={x - 9} x2={x + 9} y1={med} y2={med} stroke={s(1)} strokeWidth="2.5" />
           </g>
         ))
+
+    case 'beeswarm':
+      // Two swarms, widest where the dots are thickest, a rule at each median.
+      return ([[34, [[0, 12], [0, 20], [-6, 26], [6, 26], [0, 32], [-12, 34], [12, 34], [-6, 38], [6, 38], [0, 44], [-6, 50], [6, 50], [0, 58]]], [86, [[0, 16], [-6, 22], [6, 22], [0, 28], [0, 36], [-6, 40], [6, 40], [-12, 44], [12, 44], [0, 46], [-6, 52], [6, 52], [0, 60]]]] as const).map(([x, dots]) => (
+        <g key={x}>
+          {dots.map(([dx, y], i) => <circle key={i} cx={x + dx} cy={y} r="3" fill={s(1)} />)}
+          <line x1={x - 16} x2={x + 16} y1={x === 34 ? 34 : 42} y2={x === 34 ? 34 : 42} stroke="var(--color-ink)" strokeWidth="2" />
+        </g>
+      ))
+
+    case 'ecdf':
+      // Two stepped lines climbing from none to all, the second further right.
+      return [[1, 'M14 64H22V58H30V48H38V34H46V22H54V14H66V10H106'], [2, 'M14 64H40V60H52V52H62V40H72V28H82V18H94V10H106']].map(([k, d]) => (
+        <path key={k} d={d as string} fill="none" stroke={s(k as number)} strokeWidth="3" strokeLinejoin="round" />
+      ))
+
+    case 'ridgeline':
+      // Three curves a row each, each rising into the row behind it.
+      return [1, 2, 3].map((k) => {
+        const base = 18 + k * 14
+        return (
+          <path key={k} d={`M6 ${base}C30 ${base} ${34 + k * 10} ${base - 22} ${54 + k * 8} ${base - 22}S${84 + k * 4} ${base} 114 ${base}Z`}
+            fill={s(k)} fillOpacity="0.55" stroke={s(k)} strokeWidth="1.5" />
+        )
+      })
 
     case 'violin':
       // Three mirrored shapes, each with its middle half and median inside.

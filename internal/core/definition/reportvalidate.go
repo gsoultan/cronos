@@ -297,7 +297,7 @@ func (b Block) validateChartFields(output string, i int) error {
 	case len(b.Bands) > 0 && b.Chart != BulletChart:
 		return fmt.Errorf("%w: %s chart %d sets bands, which shade a bullet chart's track "+
 			"and a %s chart has none", ErrInvalid, output, i, b.Chart)
-	case b.Bins != 0 && b.Chart != HistogramChart:
+	case b.Bins != 0 && !b.Chart.Binned():
 		return fmt.Errorf("%w: %s chart %d sets bins, which cut a histogram's range and a %s "+
 			"chart has none", ErrInvalid, output, i, b.Chart)
 	case b.Stacked.On() && b.Series.Field == "":
@@ -317,15 +317,20 @@ func (b Block) validateSpread(output string, i int) error {
 	case len(b.Metrics) > 0:
 		return fmt.Errorf("%w: %s %s %d lists metrics — it reads one number's rows",
 			ErrInvalid, output, b.Chart, i)
-	case b.Chart == HistogramChart && b.X.Field == "":
-		return fmt.Errorf("%w: %s histogram %d bins no field — x names the number it bins",
-			ErrInvalid, output, i)
-	case b.Chart == HistogramChart && b.X.Grain != "":
-		return fmt.Errorf("%w: %s histogram %d bins %q by %s — a histogram bins a number, "+
-			"and a date bucketed by %[5]s is a column chart", ErrInvalid, output, i, b.X.Field, b.X.Grain)
-	case b.Chart == HistogramChart && b.Bins != 0 && (b.Bins < 2 || b.Bins > MaxBins):
-		return fmt.Errorf("%w: %s histogram %d asks for %d bins — want 2 to %d",
-			ErrInvalid, output, i, b.Bins, MaxBins)
+	case b.Chart.Binned() && b.X.Field == "":
+		return fmt.Errorf("%w: %s %s %d bins no field — x names the number it bins",
+			ErrInvalid, output, b.Chart, i)
+	case b.Chart.Binned() && b.X.Grain != "":
+		return fmt.Errorf("%w: %s %s %d bins %q by %s — a %[3]s bins a number, "+
+			"and a date bucketed by %[6]s is a column chart", ErrInvalid, output, b.Chart, i, b.X.Field, b.X.Grain)
+	case b.Chart.Binned() && b.Bins != 0 && (b.Bins < 2 || b.Bins > MaxBins):
+		return fmt.Errorf("%w: %s %s %d asks for %d bins — want 2 to %d",
+			ErrInvalid, output, b.Chart, i, b.Bins, MaxBins)
+	case b.Chart == DotplotChart && b.Y.Field != "":
+		// A dot is a row: a dot for a sum of rows would be a column chart
+		// drawn in beads.
+		return fmt.Errorf("%w: %s dotplot %d measures %q — a dot plot counts rows, so it "+
+			"takes no y; a histogram folds a measure", ErrInvalid, output, i, b.Y.Field)
 	case b.Chart == BoxplotChart && b.Y.Field == "":
 		return fmt.Errorf("%w: %s box plot %d measures no field — y names the number whose "+
 			"spread it draws", ErrInvalid, output, i)

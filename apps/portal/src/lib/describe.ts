@@ -43,6 +43,9 @@ export function describe(block: Tile, fields: Field[]): string {
   if (block.kind === 'histogram') {
     return `How ${name(block.xField)} is spread: how many rows fall in each range${where}.`
   }
+  if (block.kind === 'dotplot') {
+    return `How ${name(block.xField)} is spread: a dot for each row, stacked in its range${where}.`
+  }
   if (block.kind === 'timeline') {
     return `A bar from ${name(block.startField)} to ${name(block.endField)}${block.groupBy ? ` for each ${name(block.groupBy)}` : ''}${where}.`
   }

@@ -2,7 +2,7 @@
  * The wrapper's own budget.
  *
  * The element is not in it: a React host loads that from its cronos server at
- * run time (src/load.ts), and packages/embed holds that file to its own 45 KB.
+ * run time (src/load.ts), and packages/embed holds that file to its own 48 KB.
  * This is what the host's bundle grows by, and it should stay glue.
  */
 import { gzipSync } from 'node:zlib'

@@ -125,9 +125,22 @@ func (out *Block) readQuantiles(blk definition.Block, rows Rows) error {
 	for i, g := range groups {
 		out.Spreads[i] = g.spread()
 	}
-	shapes := curves(groups, a)
-	for i := range out.Spreads {
-		out.Spreads[i].Curve = shapes[i]
+	switch blk.Chart {
+	case definition.BeeswarmChart:
+		for i, g := range groups {
+			out.Spreads[i].Dots = g.dots()
+		}
+	case definition.EcdfChart:
+		for i, g := range groups {
+			out.Spreads[i].Rises = g.rises()
+		}
+		share := shareAxis(nil)
+		out.YAxis = &share
+	default:
+		shapes := curves(groups, a)
+		for i := range out.Spreads {
+			out.Spreads[i].Curve = shapes[i]
+		}
 	}
 	if blk.Chart.Upright() {
 		out.YAxis = &a
@@ -135,4 +148,13 @@ func (out *Block) readQuantiles(blk definition.Block, rows Rows) error {
 		out.XAxis = &a
 	}
 	return nil
+}
+
+// dots are the category's groups as a beeswarm draws them, each at its mean.
+func (s spreadRows) dots() []Dot {
+	out := make([]Dot, len(s.groups))
+	for i, g := range s.groups {
+		out[i] = Dot{At: g.mean, Rows: g.rows}
+	}
+	return out
 }

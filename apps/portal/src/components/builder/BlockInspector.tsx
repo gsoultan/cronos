@@ -7,7 +7,7 @@ import {
   MAX_RADIUS_KM, names, plays, readsPoints, readsShapes, relayer, shades, studioStyle, styleOptions, switchBasemap, takesSeries,
   DEFAULT_TIME_GRAIN, TIME_GRAINS, type BasemapChoice,
 } from '../../lib/maps'
-import { BOXED, CATEGORICAL, GRIDDED, METERED, MULTI_SERIES, PAIRED, PLOTS, STACKABLE, TARGETED } from '../../lib/types'
+import { BINNED, BOXED, CATEGORICAL, GRIDDED, METERED, MULTI_SERIES, PAIRED, PLOTS, STACKABLE, TARGETED } from '../../lib/types'
 import type {
   Dataset, Field as FieldDef, Tile, TileMap, TileMetric, TileTarget,
 } from '../../lib/types'
@@ -127,7 +127,7 @@ export function BlockInspector({
       </Field>
 
       {/* A histogram counts its rows: what it bins is chosen below. */}
-      {block.kind !== 'table' && (!is(METERED, block.kind) || byRows(block)) && block.kind !== 'histogram' && block.kind !== 'timeline' && (
+      {block.kind !== 'table' && (!is(METERED, block.kind) || byRows(block)) && !is(BINNED, block.kind) && block.kind !== 'timeline' && (
         <>
           <Field label="Measure" help={is(BOXED, block.kind)
             ? `The number whose spread each ${block.kind === 'boxplot' ? 'box' : 'shape'} draws, read row by row.`
@@ -153,7 +153,7 @@ export function BlockInspector({
           onChange={(trend) => onChange({ trend })} />
       )}
 
-      {block.kind === 'histogram' && (
+      {is(BINNED, block.kind) && (
         <>
           <Field label="Binned field" help="The number cut into bins along the bottom.">
             <Select data={opts(measures)} value={block.xField ?? null} allowDeselect={false}
@@ -163,7 +163,7 @@ export function BlockInspector({
           </Field>
           <Field label="Bins" required={false}
             help="About how many. They fall on round numbers, so the count is near this.">
-            <NumberInput value={block.bins ?? ''} min={2} max={60} placeholder="12"
+            <NumberInput value={block.bins ?? ''} min={2} max={60} placeholder={block.kind === 'dotplot' ? '24' : '12'}
               data-testid="histogram-bins"
               onChange={(v) => onChange({ bins: typeof v === 'number' && v >= 2 ? Math.min(v, 60) : undefined })} />
           </Field>
@@ -644,7 +644,7 @@ const byRows = (block: Tile) => block.kind === 'funnel' && !block.metrics?.lengt
 function grained(block: Tile, fields: FieldDef[]): boolean {
   if (!block.groupBy || is(PLOTS, block.kind) || block.kind === 'calendar' || block.kind === 'map'
     || block.kind === 'timeline') return false
-  if (block.kind === 'gauge' || block.kind === 'histogram' || (block.kind === 'funnel' && !byRows(block))) return false
+  if (block.kind === 'gauge' || is(BINNED, block.kind) || (block.kind === 'funnel' && !byRows(block))) return false
   return fields.find((f) => f.name === block.groupBy)?.type === 'date'
 }
 
@@ -674,6 +674,9 @@ function groupHelp({ kind, map }: Tile, fields: FieldDef[]): string {
   if (kind === 'radar') return 'One spoke per value of this field. Three or more.'
   if (kind === 'bullet') return 'One bullet per value, each against its target. Leave empty for one.'
   if (kind === 'boxplot') return 'One box per value of this field. Leave empty for one over every row.'
+  if (kind === 'ecdf') return 'One line per value of this field, laid over each other. Leave empty for one.'
+  if (kind === 'beeswarm') return 'One swarm of dots per value of this field. Leave empty for one.'
+  if (kind === 'ridgeline') return 'One row per value of this field, the first at the top. Leave empty for one.'
   if (kind === 'violin') return 'One violin per value of this field. Leave empty for one over every row.'
   if (kind === 'density') return 'One curve per value of this field, laid over each other. Leave empty for one.'
   return 'One bar, point or slice per value of this field.'

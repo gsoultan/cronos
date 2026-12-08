@@ -144,6 +144,26 @@ const (
 	// middle line, standing along y's scale, with its middle half and median
 	// inside: a box plot that shows where the rows are, two humps and all.
 	ViolinChart ChartType = "violin"
+	// RidgelineChart draws each category of x's density in a row of its own,
+	// first at the top, each curve rising into the row behind it: many
+	// categories' shapes in order — months, age bands — which laid over each
+	// other are a tangle.
+	RidgelineChart ChartType = "ridgeline"
+	// BeeswarmChart draws each category of x's rows as dots up y's scale,
+	// pushed sideways where they would overlap so the swarm is as wide as the
+	// rows are thick: every row where there are a hundred or fewer, a
+	// hundredth of them each where there are more.
+	BeeswarmChart ChartType = "beeswarm"
+	// EcdfChart draws each category of x as the share of its rows at or below
+	// each value along the number's scale, a stepped line climbing from none
+	// to all: where a quarter, a half, nine in ten of them are, read straight
+	// off, and categories compared without bins or smoothing.
+	EcdfChart ChartType = "ecdf"
+	// DotplotChart cuts x's range into bins as a histogram does and stacks a
+	// dot for each row in its bin — or for each few rows, the same number
+	// each, where there are too many to stack — so the counts are dots to
+	// tally rather than heights to read off a scale.
+	DotplotChart ChartType = "dotplot"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -155,7 +175,7 @@ var chartTypes = []ChartType{
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
 	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
 	WaffleChart, TreeChart, CandlestickChart, LollipopChart, SlopeChart, ButterflyChart, RadialChart,
-	DensityChart, ViolinChart,
+	DensityChart, ViolinChart, RidgelineChart, BeeswarmChart, EcdfChart, DotplotChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -255,18 +275,26 @@ func (c ChartType) Plots() bool { return c == ScatterChart || c == BubbleChart }
 // read row by row in the database rather than folded per category: a
 // histogram's bins, a box plot's quartiles.
 func (c ChartType) Distributes() bool {
-	return c == HistogramChart || c == BoxplotChart || c.Quantiles()
+	return c.Binned() || c == BoxplotChart || c.Quantiles()
 }
+
+// Binned reports whether the chart cuts x's range into bins on round numbers
+// and counts the rows in each: a histogram's columns, a dot plot's stacks.
+func (c ChartType) Binned() bool { return c == HistogramChart || c == DotplotChart }
 
 // Quantiles reports whether the chart draws a number's spread from its rows
 // in a hundred ranked groups a category, read as a box plot reads them — y
 // the number, x what it is split by — rather than folded to five numbers:
-// a density's curve, a violin.
-func (c ChartType) Quantiles() bool { return c == DensityChart || c == ViolinChart }
+// a density's curve, a violin, a ridgeline's rows, a beeswarm's dots, a
+// cumulative share's rises.
+func (c ChartType) Quantiles() bool {
+	return c == DensityChart || c == ViolinChart || c == RidgelineChart || c == BeeswarmChart ||
+		c == EcdfChart
+}
 
 // Upright reports whether a chart drawn from quantiles stands its number up
 // the side, its categories along the bottom as a box plot's are.
-func (c ChartType) Upright() bool { return c == ViolinChart }
+func (c ChartType) Upright() bool { return c == ViolinChart || c == BeeswarmChart }
 
 // Divides reports whether the chart shows parts of a whole, so the whole is
 // worth saying: a donut carries it in its middle.

@@ -10,29 +10,50 @@ import "github.com/gsoultan/cronos/internal/core/document"
 // printDensity draws a density chart as the screen does: each category's
 // curve along the number's scale, washed underneath in its colour and drawn
 // firm along its top, a dashed rule up to it at its median, the first
-// category in front — and a key where there is more than one.
+// category in front — and a key where there is more than one. A ridgeline
+// draws each in a row of its own, first at the top, named down the left.
 func printDensity(c *document.Chart, b Block) {
 	if len(b.Spreads) == 0 || b.XAxis == nil {
 		return
 	}
-	for i := len(b.Spreads) - 1; i >= 0; i-- {
-		top := curvePoints(b.Spreads[i].Curve, 0.06, 1)
+	ridges := b.Chart == "ridgeline"
+	n := len(b.Spreads)
+	// A ridgeline's rows, first at the top, each curve nearly two rows tall.
+	step := 1 / (float64(n) + 0.8)
+	floor, tall := func(int) float64 { return 1 }, 0.94
+	if ridges {
+		floor = func(i int) float64 { return 1 - float64(n-1-i)*step }
+		tall = 1.8 * step
+		c.Height = rowsHeight(n, 9)
+	}
+	for j := range n {
+		i := n - 1 - j
+		if ridges {
+			i = j
+		}
+		top := curvePoints(b.Spreads[i].Curve, floor(i)-tall, floor(i))
 		if len(top) == 0 {
 			continue
 		}
-		area := append([][2]float64{{0, 1}}, smoothed(top)...)
-		area = append(area, [2]float64{1, 1})
+		area := append([][2]float64{{0, floor(i)}}, smoothed(top)...)
+		area = append(area, [2]float64{1, floor(i)})
 		s := b.Spreads[i]
 		at := norm(s.Median, b.XAxis.Min, b.XAxis.Max)
-		median := stroke(0.6, tone(i), [2]float64{at, 1}, [2]float64{at, 1 - 0.94*heightAt(s.Curve, at)})
+		median := stroke(0.6, tone(i), [2]float64{at, floor(i)}, [2]float64{at, floor(i) - tall*heightAt(s.Curve, at)})
+		wash := tone(i) + "-wash"
+		if ridges {
+			// Firm enough to stand in front of the row behind it.
+			wash = tone(i) + "-soft"
+			c.Ticks = append(c.Ticks, document.Tick{At: 1 - floor(i), Label: s.Label})
+		}
 		median.Dash = true
 		c.Marks = append(c.Marks,
-			document.Mark{Kind: document.PolyMark, Tone: tone(i) + "-wash", Points: area},
+			document.Mark{Kind: document.PolyMark, Tone: wash, Points: area},
 			stroke(1.2, tone(i), smoothed(lifted(top, s.Curve))...), median)
 	}
 	c.Marks = append(c.Marks, stroke(0.6, "neutral", [2]float64{0, 1}, [2]float64{1, 1}))
 	c.XTicks = ticksOf(b.XAxis)
-	if len(b.Spreads) > 1 {
+	if len(b.Spreads) > 1 && !ridges {
 		for i, s := range b.Spreads {
 			c.Keys = append(c.Keys, document.Key{Tone: tone(i), Label: s.Label})
 		}

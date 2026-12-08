@@ -1,7 +1,7 @@
 import { carryOver, document, fromYaml, toYaml, unmodelled, type Yaml } from './yaml'
 import { reference, referenced, sourceSecret } from './secrets'
 import { DEFAULT_TIME_GRAIN } from './maps'
-import { BOXED, type BasemapProvider, type Field, type Param, type Tile, type TileKind, type TileMap } from './types'
+import { BINNED, BOXED, type BasemapProvider, type Field, type Param, type Tile, type TileKind, type TileMap } from './types'
 
 /**
  * Form state to a definition document.
@@ -543,11 +543,11 @@ const CHARTS: Record<string, string> = {
   scatter: 'scatter', bubble: 'bubble', map: 'map',
   combo: 'combo', funnel: 'funnel', waterfall: 'waterfall',
   heatmap: 'heatmap', gauge: 'gauge', treemap: 'treemap',
-  radar: 'radar', bullet: 'bullet', histogram: 'histogram', boxplot: 'boxplot',
+  radar: 'radar', bullet: 'bullet', histogram: 'histogram', dotplot: 'dotplot', boxplot: 'boxplot',
   sankey: 'sankey', sunburst: 'sunburst', calendar: 'calendar', pareto: 'pareto', timeline: 'timeline',
   dumbbell: 'dumbbell', variance: 'variance', diverging: 'diverging', bump: 'bump', control: 'control', cohort: 'cohort', marimekko: 'marimekko', waffle: 'waffle', tree: 'tree',
   candlestick: 'candlestick', lollipop: 'lollipop', slope: 'slope', butterfly: 'butterfly', radial: 'radial',
-  density: 'density', violin: 'violin',
+  density: 'density', violin: 'violin', ridgeline: 'ridgeline', beeswarm: 'beeswarm', ecdf: 'ecdf',
 }
 
 /** The chart types whose horizontal axis is a measure rather than a bucket. */
@@ -652,7 +652,7 @@ function block(b: ReportBlockInput): Yaml {
       metrics: METERED.has(chart) ? metrics(b.metrics) : undefined,
       target: TARGETED.has(chart) ? targetOf(b.target) : undefined,
       bands: chart === 'bullet' && b.bands?.length ? b.bands : undefined,
-      bins: chart === 'histogram' && b.bins ? b.bins : undefined,
+      bins: BINNED.includes(chart as TileKind) && b.bins ? b.bins : undefined,
       better: chart === 'variance' && b.better ? b.better : undefined,
       sigma: chart === 'control' && b.sigma ? b.sigma : undefined,
       forecast: chart === 'line' && !b.series && b.forecast ? b.forecast : undefined,
@@ -691,7 +691,7 @@ function block(b: ReportBlockInput): Yaml {
  * have: an empty field was, so saving one unchanged changed its file.
  */
 function xOf(chart: string, b: ReportBlockInput): Yaml {
-  if (chart === 'histogram') return b.xField ? { field: b.xField } : undefined
+  if (BINNED.includes(chart as TileKind)) return b.xField ? { field: b.xField } : undefined
   if (staged(chart, b) || chart === 'gauge' || !b.groupBy) return undefined
   // A calendar's cells are days whatever its x says, so it says nothing.
   return { field: b.groupBy, grain: PLOTTED.has(chart) || chart === 'calendar' || chart === 'timeline' ? undefined : b.grain || undefined }
@@ -707,7 +707,8 @@ function yOf(chart: string, b: ReportBlockInput): Yaml {
   // A timeline's bars are as long as their dates: it reads no measure.
   if (chart === 'combo' || chart === 'dumbbell' || chart === 'variance' || chart === 'butterfly' || chart === 'candlestick' || chart === 'timeline' || staged(chart, b)) return undefined
   if (BOXED.includes(chart as TileKind)) return { field: b.field }
-  if (chart === 'histogram' && !b.field) return undefined
+  // A dot plot counts its rows: a dot is a row.
+  if (chart === 'dotplot' || (chart === 'histogram' && !b.field)) return undefined
   return { field: b.field, aggregate: b.aggregate ?? 'sum' }
 }
 
@@ -1229,14 +1230,14 @@ function readBlock(v: Yaml): ReportBlockInput {
       title: str(b.title), dataset: str(b.dataset) || undefined,
       // A histogram's x is the number it bins, which the builder keeps where
       // it keeps a plot's horizontal measure; everything else's is a grouping.
-      groupBy: chart === 'histogram' ? undefined : str(x.field), grain: str(x.grain) || undefined,
+      groupBy: BINNED.includes(chart as TileKind) ? undefined : str(x.field), grain: str(x.grain) || undefined,
       field: str(y.field), aggregate: str(y.aggregate) || undefined,
       series: str(asMap(b.series).field) || undefined,
       stacked: b.stacked === true ? true : b.stacked === 'percent' ? 'percent' : undefined,
       facet: b.facet === true || undefined,
       today: chart === 'timeline' && b.today === true ? true : undefined,
-      xField: (chart === 'histogram' ? str(x.field) : str(asMap(b.xValue).field)) || undefined,
-      bins: chart === 'histogram' ? num(b.bins) : undefined,
+      xField: (BINNED.includes(chart as TileKind) ? str(x.field) : str(asMap(b.xValue).field)) || undefined,
+      bins: BINNED.includes(chart as TileKind) ? num(b.bins) : undefined,
       better: chart === 'variance' ? str(b.better) || undefined : undefined,
       sigma: chart === 'control' ? num(b.sigma) : undefined,
       forecast: chart === 'line' ? num(b.forecast) : undefined,

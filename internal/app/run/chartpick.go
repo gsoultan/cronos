@@ -47,7 +47,7 @@ type ChartPick struct {
 func pickable(c definition.ChartType) bool {
 	switch c {
 	case definition.WaterfallChart, definition.FunnelChart, definition.GaugeChart,
-		definition.HistogramChart, definition.MapChart, "":
+		definition.HistogramChart, definition.DotplotChart, definition.MapChart, "":
 		return false
 	}
 	return true

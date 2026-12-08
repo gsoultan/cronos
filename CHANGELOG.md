@@ -22,6 +22,46 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
+distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
+host that budgeted its page around 45 KB should allow for the rest.
+
+**Dot plots.** `chart: dotplot` cuts `x`'s range into bins as a histogram does
+and stacks a dot in each for every row, so the counts are dots to tally. Past
+twenty rows in the fullest bin a dot stands for a round number of rows, which
+a key under the chart says. Fields as a histogram's, with no `y`; `bins`
+defaults to 24. The dots pop in as the chart comes into view, and the PDF
+draws the same stacks. Offered in the builder under Spread and relation, and
+added to the demo's people report. The embed bundle grows by 0.3 KB gzip.
+
+**Cumulative share charts.** `chart: ecdf` draws each category of `x` as the
+share of its rows at or below each value of `y`, a line climbing from none on
+the left to all on the right, with the share up the left in quarters: read
+across from 50% for a category's median or from 90% for its slow tail, or up
+from a threshold for the share inside it. No bins or smoothing to choose. A
+rise is a row up to a hundred rows a category and a hundredth of them past
+that. Fields as a box plot's; the lines draw in as the chart comes into view,
+and the PDF draws the same lines. Offered in the builder under Spread and
+relation, and added to the demo's service desk report. The embed bundle grows
+by 0.2 KB gzip.
+
+**Beeswarm charts.** `chart: beeswarm` draws each category of `x` as a swarm of
+dots up `y`'s scale, each pushed sideways where it would overlap another, with
+a rule at the median: where the rows cluster and which ones stand apart. A dot
+is a row up to a hundred rows a category and a hundredth of them past that, at
+their mean, so a swarm costs at most a hundred dots. Fields as a box plot's;
+the dots pop in as the chart comes into view, and the PDF draws the same
+swarms. Offered in the builder under Spread and relation, and added to the
+demo's people report. The embed bundle grows by 0.4 KB gzip.
+
+**Ridgeline charts.** `chart: ridgeline` draws a density curve for each
+category of `x` in a row of its own, first at the top and named down the
+left, each rising into the row behind it: many categories' shapes in order
+without the tangle of laying them over each other. Fields as a box plot's; the
+rows wipe in as the chart comes into view, and the PDF draws the same rows.
+Offered in the builder under Spread and relation, and added to the demo's
+people report. The embed bundle grows by 0.1 KB gzip.
+
 **Violin charts.** `chart: violin` draws each category of `x` as its density
 mirrored about the middle of its column, on the scale a box plot uses, with its
 middle half a firm bar and its median a dot: a box plot that shows where the

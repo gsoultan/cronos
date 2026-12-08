@@ -25,6 +25,9 @@ import { butterflyBlock } from './blocks/butterfly'
 import { radialBlock } from './blocks/radial'
 import { densityBlock } from './blocks/density'
 import { violinBlock } from './blocks/violin'
+import { beeswarmBlock } from './blocks/beeswarm'
+import { ecdfBlock } from './blocks/ecdf'
+import { dotplotBlock } from './blocks/dotplot'
 import { mekkoBlock } from './blocks/mekko'
 import { waffleBlock } from './blocks/waffle'
 import { treeBlock } from './blocks/hierarchy'
@@ -164,10 +167,18 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return butterflyBlock(b)
     case 'radial':
       return radialBlock(b)
+    // A ridgeline is the same curves, a row each.
     case 'density':
+    case 'ridgeline':
       return densityBlock(b)
     case 'violin':
       return violinBlock(b)
+    case 'beeswarm':
+      return beeswarmBlock(b)
+    case 'ecdf':
+      return ecdfBlock(b)
+    case 'dotplot':
+      return dotplotBlock(b)
     default:
       return unsupported(`${b.chart} charts need a newer viewer`)
   }

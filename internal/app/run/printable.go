@@ -96,11 +96,17 @@ func drawOn(c *document.Chart, b Block) {
 		printSlope(c, b)
 	case b.Chart == "lollipop":
 		printLollipops(c, b)
+	case b.Chart == "dotplot":
+		printDotplot(c, b)
 	case b.Bins != nil:
 		printBins(c, b)
+	case b.Chart == "beeswarm":
+		printBeeswarm(c, b)
+	case b.Chart == "ecdf":
+		printEcdf(c, b)
 	case b.Chart == "violin":
 		printViolins(c, b)
-	case b.Chart == "density":
+	case b.Chart == "density" || b.Chart == "ridgeline":
 		printDensity(c, b)
 	case b.Boxes != nil:
 		printBoxes(c, b)

@@ -1738,3 +1738,46 @@ test('a violin writes its measure unfolded and reads back', () => {
   expect(back.drops).toEqual([])
   expect(back.input.blocks[0]).toMatchObject({ kind: 'violin', field: 'engagement', groupBy: 'department' })
 })
+
+test('a ridgeline writes its measure unfolded and reads back', () => {
+  const emitted = report({
+    name: 'Shapes', slug: 'shapes', dataset: 'people',
+    blocks: [{ kind: 'ridgeline', title: 'Pay', field: 'salary', aggregate: 'sum', groupBy: 'department' }],
+  })
+  expect(emitted).toContain('chart: ridgeline')
+  expect(emitted).not.toContain('aggregate')
+  expect(readReport(emitted).input.blocks[0]).toMatchObject({ kind: 'ridgeline', field: 'salary', groupBy: 'department' })
+})
+
+test('a beeswarm writes its measure unfolded and reads back', () => {
+  const emitted = report({
+    name: 'Shapes', slug: 'shapes', dataset: 'people',
+    blocks: [{ kind: 'beeswarm', title: 'Pay', field: 'salary', aggregate: 'sum', groupBy: 'location' }],
+  })
+  expect(emitted).toContain('chart: beeswarm')
+  expect(emitted).not.toContain('aggregate')
+  expect(readReport(emitted).input.blocks[0]).toMatchObject({ kind: 'beeswarm', field: 'salary', groupBy: 'location' })
+})
+
+test('a cumulative share writes its measure unfolded and reads back', () => {
+  const emitted = report({
+    name: 'Shapes', slug: 'shapes', dataset: 'tickets',
+    blocks: [{ kind: 'ecdf', title: 'Resolution', field: 'hours', aggregate: 'sum', groupBy: 'priority' }],
+  })
+  expect(emitted).toContain('chart: ecdf')
+  expect(emitted).not.toContain('aggregate')
+  expect(readReport(emitted).input.blocks[0]).toMatchObject({ kind: 'ecdf', field: 'hours', groupBy: 'priority' })
+})
+
+test('a dot plot bins its number, counts with no measure, and round trips', () => {
+  const yaml = report({
+    name: 'R', slug: 'r', dataset: 'people',
+    blocks: [{ kind: 'dotplot', title: 'Tenure', xField: 'tenure', field: 'salary', aggregate: 'sum', bins: 30 }],
+  })
+  expect(yaml).toContain('chart: dotplot')
+  expect(yaml).toContain('x:\n            field: tenure')
+  expect(yaml).not.toContain('y:')
+  expect(yaml).toContain('bins: 30')
+  const back = readReport(yaml).input.blocks[0]
+  expect([back?.kind, back?.xField, back?.bins, back?.groupBy]).toEqual(['dotplot', 'tenure', 30, undefined])
+})

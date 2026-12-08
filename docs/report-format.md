@@ -726,6 +726,7 @@ The type is a closed set, checked when the report is stored:
 | `radar` | `x` dimension, `y` measure | A spoke per category, a shape per series |
 | `bullet` | `y` measure, plus `target:`; `x` optional | A bar per category against its target |
 | `histogram` | `x` number; `y` measure optional; `bins:` | How a number's rows spread across its range |
+| `dotplot` | `x` number; `bins` optional | A histogram's bins drawn as stacks of dots, a dot a row or a round number of rows |
 | `boxplot` | `y` number; `x` dimension optional | Each category's quartiles, median and whiskers |
 | `sankey` | `x` + `series` dimensions, `y` | A band from each category of `x` to each of `series` |
 | `sunburst` | `x` + `series` dimensions, `y` | `series` as an inner ring, its parts of `x` around it |
@@ -747,6 +748,9 @@ The type is a closed set, checked when the report is stored:
 | `butterfly` | `x` dimension, two `metrics` | Two bars a category back to back from a column of names |
 | `radial` | `x` dimension, `y` measure | A ring a category, the largest outermost, swept as far as its value |
 | `density` | `y` number; `x` dimension optional | A smooth curve of how the rows spread, one a category, laid over each other |
+| `beeswarm` | `y` number; `x` dimension optional | Each category's rows as dots up the scale, swarmed sideways where they would overlap |
+| `ecdf` | `y` number; `x` dimension optional | The share of each category's rows at or below each value, a stepped line from none to all |
+| `ridgeline` | `y` number; `x` dimension optional | Each category's density in a row of its own, overlapping the row behind |
 | `violin` | `y` number; `x` dimension optional | Each category's density mirrored about its middle, with its middle half and median |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
@@ -822,6 +826,72 @@ bar. It is a box plot that shows two humps where a box draws one. Every violin
 is drawn to one width at the thickest point any of them reaches, so they
 compare by shape; the tooltip gives each one's median, middle half and rows,
 and a click picks its category where the report has a filter on `x`.
+
+A `ridgeline` draws the same curves as a `density`, each category of `x` in
+a row of its own, the first at the top and named down the left, each curve
+rising into the row behind it: the shapes of many categories in their order —
+months, age bands, teams — which laid over each other are a tangle. The panel
+grows a row's height for each category past a handful.
+
+```yaml
+- kind: chart
+  chart: ridgeline
+  title: Salary by department
+  x: {field: department}
+  y: {field: salary}
+```
+
+A `beeswarm` reads the same fields and draws each category of `x` as dots up
+the scale a `boxplot` stands on, each pushed out to the side of its column's
+middle where it would overlap another, so a swarm is as wide as its rows are
+thick and the odd ones out stand alone; a short rule across it is the median.
+A dot is a row where a category has a hundred rows or fewer. Past that it is a
+hundredth of them, at their mean — the same ranked groups the other charts
+here read — and the tooltip says so: the swarm keeps its shape, and the wire
+carries a hundred dots, not four million.
+
+```yaml
+- kind: chart
+  chart: beeswarm
+  title: Salary by location
+  x: {field: location}
+  y: {field: salary}
+```
+
+A `dotplot` reads a `histogram`'s fields — `x` the number, `bins` about how
+many ranges to cut it into, 24 unless it says — and stacks a dot in its range
+for each row, so the counts are dots to tally rather than heights to read off
+a scale; there is no scale up the side. Where the fullest range has more than
+twenty rows a dot stands for 2, 5, 10, 20, 50… rows, the least that fits, and
+a key under the chart says how many; a range's stack is its rows to the
+nearest dot, and a range with any rows keeps at least one. A dot plot counts
+rows, so it takes no `y`.
+
+```yaml
+- kind: chart
+  chart: dotplot
+  title: Engagement scores
+  x: {field: engagement}
+```
+
+An `ecdf` — a cumulative share — reads the same fields and draws each
+category of `x` as a line along the number's scale, flat where no row falls
+and rising through each one, from none of the rows on the left to all of them
+on the right; the share stands up the left in quarters. Read across from 50%
+to find a category's median and from 90% for its slow tail, or up from a
+value — an SLA, a price — for the share at or below it. Lines further right
+run higher, and unlike a density there are no bins or smoothing to choose. A
+rise is a row where a category has a hundred rows or fewer, and past that a
+hundredth of them, climbing across the values they span: the same ranked
+groups, so the line is exact to within a hundredth of the rows.
+
+```yaml
+- kind: chart
+  chart: ecdf
+  title: Share of tickets resolved within each hour
+  x: {field: priority}
+  y: {field: resolution_h}
+```
 
 ```yaml
 - kind: chart

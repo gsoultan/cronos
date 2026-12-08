@@ -1,6 +1,6 @@
 import { detectMap } from './maps'
 import type { Place } from '../components/ReportLayout'
-import { BOXED, CATEGORICAL, METERED, MULTI_SERIES, PAIRED, PLOTS, type Field, type Tile, type TileKind } from './types'
+import { BINNED, BOXED, CATEGORICAL, METERED, MULTI_SERIES, PAIRED, PLOTS, type Field, type Tile, type TileKind } from './types'
 
 /** The measures a metered kind opens with. */
 function seed(kind: TileKind, visible: Field[]): Tile['metrics'] {
@@ -74,12 +74,12 @@ export function build(kind: TileKind, title: string, fields: Field[]): Omit<Tile
     title,
     // A histogram counts rows unless told otherwise, and bins the number
     // it keeps where a plot keeps its horizontal measure, below.
-    field: kind === 'histogram' ? undefined : measure,
+    field: BINNED.includes(kind) ? undefined : measure,
     // A number and a gauge are one figure for the whole set, so they are
     // grouped by nothing — nor is a histogram, which bins rather than
     // groups. A gauge used to be seeded with a grouping it hid, and the
     // server refused the report the canvas wrote from it.
-    groupBy: kind === 'stat' || kind === 'gauge' || kind === 'histogram' || kind === 'timeline'
+    groupBy: kind === 'stat' || kind === 'gauge' || BINNED.includes(kind) || kind === 'timeline'
       ? undefined
       : dimensions[0]?.name,
     // A box plot reads every row's value, so it folds with nothing.
@@ -87,7 +87,7 @@ export function build(kind: TileKind, title: string, fields: Field[]): Omit<Tile
     // A plot needs two measures before it draws anything, so the second one
     // is seeded too — with the same field when the dataset has only one,
     // which is a chart the author can see and fix rather than a blank panel.
-    xField: PLOTS.includes(kind) || kind === 'histogram' ? measure : undefined,
+    xField: PLOTS.includes(kind) || BINNED.includes(kind) ? measure : undefined,
     sizeField: kind === 'bubble' ? measure : undefined,
     // A timeline runs between two dates, and opened with neither it drew
     // nothing at all. The first two the dataset has, or one for both.
@@ -125,7 +125,7 @@ const FAMILIES: TileKind[][] = [
   ['bar', 'column', 'line', 'area', 'pie', 'donut', 'treemap', 'pareto', 'waterfall', 'radar', 'calendar', 'control', 'waffle', 'lollipop', 'radial'],
   ['stat', 'gauge'],
   ['scatter', 'bubble'],
-  ['histogram', 'boxplot', 'density', 'violin'],
+  ['histogram', 'dotplot', 'boxplot', 'density', 'violin', 'ridgeline', 'beeswarm', 'ecdf'],
   ['heatmap', 'pivot', 'sankey', 'sunburst', 'diverging', 'bump', 'cohort', 'marimekko', 'tree', 'slope'],
   ['combo', 'funnel', 'dumbbell', 'variance', 'butterfly', 'candlestick'],
 ]
