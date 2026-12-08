@@ -117,6 +117,14 @@ spec:
           x: {field: department}
           y: {field: engagement}
 
+        # The same pay a department a row: where each one sits, in one look.
+        - kind: chart
+          chart: ridgeline
+          title: How salaries spread, by department
+          filter: status = 'Active'
+          x: {field: department}
+          y: {field: salary}
+
         - kind: chart
           chart: heatmap
           title: Where each department works
@@ -199,6 +207,12 @@ spec:
           filter: status = 'Active'
           x: {field: department}
           y: {field: engagement}
+        - kind: chart
+          chart: ridgeline
+          title: How salaries spread, by department
+          filter: status = 'Active'
+          x: {field: department}
+          y: {field: salary}
         - kind: chart
           chart: butterfly
           title: Left and hired this year, by department

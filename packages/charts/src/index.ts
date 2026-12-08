@@ -164,7 +164,9 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return butterflyBlock(b)
     case 'radial':
       return radialBlock(b)
+    // A ridgeline is the same curves, a row each.
     case 'density':
+    case 'ridgeline':
       return densityBlock(b)
     case 'violin':
       return violinBlock(b)

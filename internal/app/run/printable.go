@@ -100,7 +100,7 @@ func drawOn(c *document.Chart, b Block) {
 		printBins(c, b)
 	case b.Chart == "violin":
 		printViolins(c, b)
-	case b.Chart == "density":
+	case b.Chart == "density" || b.Chart == "ridgeline":
 		printDensity(c, b)
 	case b.Boxes != nil:
 		printBoxes(c, b)

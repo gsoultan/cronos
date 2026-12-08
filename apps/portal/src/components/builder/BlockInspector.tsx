@@ -674,6 +674,7 @@ function groupHelp({ kind, map }: Tile, fields: FieldDef[]): string {
   if (kind === 'radar') return 'One spoke per value of this field. Three or more.'
   if (kind === 'bullet') return 'One bullet per value, each against its target. Leave empty for one.'
   if (kind === 'boxplot') return 'One box per value of this field. Leave empty for one over every row.'
+  if (kind === 'ridgeline') return 'One row per value of this field, the first at the top. Leave empty for one.'
   if (kind === 'violin') return 'One violin per value of this field. Leave empty for one over every row.'
   if (kind === 'density') return 'One curve per value of this field, laid over each other. Leave empty for one.'
   return 'One bar, point or slice per value of this field.'

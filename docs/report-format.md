@@ -747,6 +747,7 @@ The type is a closed set, checked when the report is stored:
 | `butterfly` | `x` dimension, two `metrics` | Two bars a category back to back from a column of names |
 | `radial` | `x` dimension, `y` measure | A ring a category, the largest outermost, swept as far as its value |
 | `density` | `y` number; `x` dimension optional | A smooth curve of how the rows spread, one a category, laid over each other |
+| `ridgeline` | `y` number; `x` dimension optional | Each category's density in a row of its own, overlapping the row behind |
 | `violin` | `y` number; `x` dimension optional | Each category's density mirrored about its middle, with its middle half and median |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
@@ -822,6 +823,20 @@ bar. It is a box plot that shows two humps where a box draws one. Every violin
 is drawn to one width at the thickest point any of them reaches, so they
 compare by shape; the tooltip gives each one's median, middle half and rows,
 and a click picks its category where the report has a filter on `x`.
+
+A `ridgeline` draws the same curves as a `density`, each category of `x` in
+a row of its own, the first at the top and named down the left, each curve
+rising into the row behind it: the shapes of many categories in their order —
+months, age bands, teams — which laid over each other are a tangle. The panel
+grows a row's height for each category past a handful.
+
+```yaml
+- kind: chart
+  chart: ridgeline
+  title: Salary by department
+  x: {field: department}
+  y: {field: salary}
+```
 
 ```yaml
 - kind: chart

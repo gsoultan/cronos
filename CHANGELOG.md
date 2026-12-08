@@ -22,6 +22,18 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
+distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
+host that budgeted its page around 45 KB should allow for the rest.
+
+**Ridgeline charts.** `chart: ridgeline` draws a density curve for each
+category of `x` in a row of its own, first at the top and named down the
+left, each rising into the row behind it: many categories' shapes in order
+without the tangle of laying them over each other. Fields as a box plot's; the
+rows wipe in as the chart comes into view, and the PDF draws the same rows.
+Offered in the builder under Spread and relation, and added to the demo's
+people report. The embed bundle grows by 0.1 KB gzip.
+
 **Violin charts.** `chart: violin` draws each category of `x` as its density
 mirrored about the middle of its column, on the scale a box plot uses, with its
 middle half a firm bar and its median a dot: a box plot that shows where the
