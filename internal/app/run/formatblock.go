@@ -216,7 +216,11 @@ func (b *Block) writeSpreads(nf numberFormat) {
 			writeOne(nf, s.Q3, s.Said[2])}
 	}
 	writeAxis(b.XAxis, nf)
-	writeAxis(b.YAxis, nf)
+	// A cumulative share's upright scale is a share of its rows, written as
+	// one when it was read.
+	if b.Chart != string(definition.EcdfChart) {
+		writeAxis(b.YAxis, nf)
+	}
 }
 
 // writeBins formats a histogram: its edges are the binned number's, and its

@@ -102,6 +102,12 @@ export function shape(kind: TileKind) {
         </g>
       ))
 
+    case 'ecdf':
+      // Two stepped lines climbing from none to all, the second further right.
+      return [[1, 'M14 64H22V58H30V48H38V34H46V22H54V14H66V10H106'], [2, 'M14 64H40V60H52V52H62V40H72V28H82V18H94V10H106']].map(([k, d]) => (
+        <path key={k} d={d as string} fill="none" stroke={s(k as number)} strokeWidth="3" strokeLinejoin="round" />
+      ))
+
     case 'ridgeline':
       // Three curves a row each, each rising into the row behind it.
       return [1, 2, 3].map((k) => {

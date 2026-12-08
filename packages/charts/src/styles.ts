@@ -433,7 +433,9 @@ tr:last-child td { border-bottom: 0 }
 
 /* A beeswarm's median: a short firm rule across the swarm. */
 .swarm-median { stroke: var(--cr-ink); stroke-width: 2; stroke-linecap: round }
-.marks:hover .swarm:not(:hover) { opacity: 0.45 }
+.marks:hover .swarm:not(:hover), .marks:hover .ecdf:not(:hover) { opacity: 0.45 }
+/* A cumulative share's line, and a wider stroke along it to hover. */
+.ecdf-hit { fill: none; stroke: transparent; stroke-width: 12 }
 
 /* A sankey's bands in their source's colour, softened, and the ones through
    a node pointed at lit while the rest fall back. A target is drawn in the

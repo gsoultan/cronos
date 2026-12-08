@@ -114,6 +114,14 @@ spec:
             - {field: sla_h, aggregate: avg, label: SLA}
             - {field: resolution_h, aggregate: avg, label: Took}
 
+        # How many of each priority's tickets were closed by each hour: read
+        # across from 50% for the typical one and from 90% for the slow tail.
+        - kind: chart
+          chart: ecdf
+          title: Share of tickets resolved within each hour, by priority
+          x: {field: priority}
+          y: {field: resolution_h}
+
         # How each team was rated, split at the middle: which lean to good,
         # and how much of each is poor.
         - kind: chart
@@ -232,6 +240,11 @@ spec:
         - kind: chart
           chart: boxplot
           title: Resolution time by priority (h)
+          x: {field: priority}
+          y: {field: resolution_h}
+        - kind: chart
+          chart: ecdf
+          title: Share of tickets resolved within each hour, by priority
           x: {field: priority}
           y: {field: resolution_h}
         - kind: chart

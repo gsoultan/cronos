@@ -26,6 +26,17 @@ needs a deployment to act says so under **Upgrading**.
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.
 
+**Cumulative share charts.** `chart: ecdf` draws each category of `x` as the
+share of its rows at or below each value of `y`, a line climbing from none on
+the left to all on the right, with the share up the left in quarters: read
+across from 50% for a category's median or from 90% for its slow tail, or up
+from a threshold for the share inside it. No bins or smoothing to choose. A
+rise is a row up to a hundred rows a category and a hundredth of them past
+that. Fields as a box plot's; the lines draw in as the chart comes into view,
+and the PDF draws the same lines. Offered in the builder under Spread and
+relation, and added to the demo's service desk report. The embed bundle grows
+by 0.2 KB gzip.
+
 **Beeswarm charts.** `chart: beeswarm` draws each category of `x` as a swarm of
 dots up `y`'s scale, each pushed sideways where it would overlap another, with
 a rule at the median: where the rows cluster and which ones stand apart. A dot

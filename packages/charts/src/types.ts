@@ -141,6 +141,9 @@ export interface Spread {
   /** A beeswarm's dots, low to high: each ranked group at its mean, and
    *  how many rows it stands for. */
   dots?: { at: number; rows: number }[]
+  /** A cumulative share's rises, low to high: each ranked group's least and
+   *  greatest value and the share of the rows at or below it, 0 to 1. */
+  rises?: { from: number; to: number; share: number }[]
 }
 
 /** One period of a candlestick chart; `said` is open, high, low and close,

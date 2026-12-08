@@ -125,11 +125,18 @@ func (out *Block) readQuantiles(blk definition.Block, rows Rows) error {
 	for i, g := range groups {
 		out.Spreads[i] = g.spread()
 	}
-	if blk.Chart == definition.BeeswarmChart {
+	switch blk.Chart {
+	case definition.BeeswarmChart:
 		for i, g := range groups {
 			out.Spreads[i].Dots = g.dots()
 		}
-	} else {
+	case definition.EcdfChart:
+		for i, g := range groups {
+			out.Spreads[i].Rises = g.rises()
+		}
+		share := shareAxis(nil)
+		out.YAxis = &share
+	default:
 		shapes := curves(groups, a)
 		for i := range out.Spreads {
 			out.Spreads[i].Curve = shapes[i]

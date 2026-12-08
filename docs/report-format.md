@@ -748,6 +748,7 @@ The type is a closed set, checked when the report is stored:
 | `radial` | `x` dimension, `y` measure | A ring a category, the largest outermost, swept as far as its value |
 | `density` | `y` number; `x` dimension optional | A smooth curve of how the rows spread, one a category, laid over each other |
 | `beeswarm` | `y` number; `x` dimension optional | Each category's rows as dots up the scale, swarmed sideways where they would overlap |
+| `ecdf` | `y` number; `x` dimension optional | The share of each category's rows at or below each value, a stepped line from none to all |
 | `ridgeline` | `y` number; `x` dimension optional | Each category's density in a row of its own, overlapping the row behind |
 | `violin` | `y` number; `x` dimension optional | Each category's density mirrored about its middle, with its middle half and median |
 
@@ -854,6 +855,25 @@ carries a hundred dots, not four million.
   title: Salary by location
   x: {field: location}
   y: {field: salary}
+```
+
+An `ecdf` — a cumulative share — reads the same fields and draws each
+category of `x` as a line along the number's scale, flat where no row falls
+and rising through each one, from none of the rows on the left to all of them
+on the right; the share stands up the left in quarters. Read across from 50%
+to find a category's median and from 90% for its slow tail, or up from a
+value — an SLA, a price — for the share at or below it. Lines further right
+run higher, and unlike a density there are no bins or smoothing to choose. A
+rise is a row where a category has a hundred rows or fewer, and past that a
+hundredth of them, climbing across the values they span: the same ranked
+groups, so the line is exact to within a hundredth of the rows.
+
+```yaml
+- kind: chart
+  chart: ecdf
+  title: Share of tickets resolved within each hour
+  x: {field: priority}
+  y: {field: resolution_h}
 ```
 
 ```yaml
