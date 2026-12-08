@@ -113,7 +113,7 @@ type Block struct {
 	Bins  []Bin `json:"bins,omitempty"`
 	Boxes []Box `json:"boxes,omitempty"`
 	// Spreads are a chart's drawn from quantiles, one a category: a
-	// density's curves along XAxis.
+	// density's curves along XAxis, a violin's up YAxis.
 	Spreads []Spread `json:"spreads,omitempty"`
 	// Sankey is a flow chart, laid out.
 	Sankey *Sankey `json:"sankey,omitempty"`

@@ -128,7 +128,8 @@ export interface Box {
 
 /** One category of a chart drawn from quantiles: its rows, quartiles and
  *  median, `said` those three formatted, and a density's `curve`, read at
- *  even steps from `xAxis.min` to its max, between nothing and one. */
+ *  even steps from the scale's min to its max — `xAxis` for a density,
+ *  `yAxis` for a violin — between nothing and one. */
 export interface Spread {
   label: string
   n: number

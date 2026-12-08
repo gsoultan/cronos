@@ -129,6 +129,10 @@ func (out *Block) readQuantiles(blk definition.Block, rows Rows) error {
 	for i := range out.Spreads {
 		out.Spreads[i].Curve = shapes[i]
 	}
-	out.XAxis = &a
+	if blk.Chart.Upright() {
+		out.YAxis = &a
+	} else {
+		out.XAxis = &a
+	}
 	return nil
 }

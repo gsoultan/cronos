@@ -93,6 +93,15 @@ export function shape(kind: TileKind) {
           </g>
         ))
 
+    case 'violin':
+      // Three mirrored shapes, each with its middle half and median inside.
+      return ([[24, 'M24 8C30 24 34 34 30 46S26 60 24 64C22 60 18 54 18 46S18 24 24 8Z'], [60, 'M60 14C62 22 72 28 70 38S62 52 60 62C58 52 50 48 50 38S58 22 60 14Z'], [96, 'M96 20C100 30 106 40 104 48S98 58 96 62C94 58 88 56 88 48S92 30 96 20Z']] as const).map(([x, d]) => (
+        <g key={x}>
+          <path d={d} fill={s(1)} fillOpacity="0.18" stroke={s(1)} strokeWidth="1.5" />
+          <line x1={x} x2={x} y1={x === 60 ? 30 : 34} y2={x === 60 ? 46 : 52} stroke="var(--color-ink-secondary)" strokeWidth="4" strokeLinecap="round" />
+        </g>
+      ))
+
     case 'density':
       // Two smooth curves laid over each other, washed beneath.
       return ([['M6 62C26 62 30 14 50 14S74 56 114 62', 1], ['M6 62C40 62 56 34 74 34S96 60 114 62', 2]] as const).map(([d, k]) => (

@@ -24,6 +24,7 @@ import { slopeBlock } from './blocks/slope'
 import { butterflyBlock } from './blocks/butterfly'
 import { radialBlock } from './blocks/radial'
 import { densityBlock } from './blocks/density'
+import { violinBlock } from './blocks/violin'
 import { mekkoBlock } from './blocks/mekko'
 import { waffleBlock } from './blocks/waffle'
 import { treeBlock } from './blocks/hierarchy'
@@ -165,6 +166,8 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return radialBlock(b)
     case 'density':
       return densityBlock(b)
+    case 'violin':
+      return violinBlock(b)
     default:
       return unsupported(`${b.chart} charts need a newer viewer`)
   }

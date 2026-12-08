@@ -108,6 +108,15 @@ spec:
           x: {field: level}
           y: {field: salary}
 
+        # Engagement scores as shapes: a department with two camps reads as
+        # two bulges, which its average hides.
+        - kind: chart
+          chart: violin
+          title: How engagement spreads, by department
+          filter: status = 'Active'
+          x: {field: department}
+          y: {field: engagement}
+
         - kind: chart
           chart: heatmap
           title: Where each department works
@@ -184,6 +193,12 @@ spec:
           filter: status = 'Active'
           x: {field: level}
           y: {field: salary}
+        - kind: chart
+          chart: violin
+          title: How engagement spreads, by department
+          filter: status = 'Active'
+          x: {field: department}
+          y: {field: engagement}
         - kind: chart
           chart: butterfly
           title: Left and hired this year, by department
