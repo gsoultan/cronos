@@ -125,6 +125,14 @@ spec:
           x: {field: department}
           y: {field: salary}
 
+        # A dot a person: the clusters and the few paid well above the rest.
+        - kind: chart
+          chart: beeswarm
+          title: Every salary, by location
+          filter: status = 'Active'
+          x: {field: location}
+          y: {field: salary}
+
         - kind: chart
           chart: heatmap
           title: Where each department works
@@ -212,6 +220,12 @@ spec:
           title: How salaries spread, by department
           filter: status = 'Active'
           x: {field: department}
+          y: {field: salary}
+        - kind: chart
+          chart: beeswarm
+          title: Every salary, by location
+          filter: status = 'Active'
+          x: {field: location}
           y: {field: salary}
         - kind: chart
           chart: butterfly

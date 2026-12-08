@@ -125,7 +125,7 @@ const FAMILIES: TileKind[][] = [
   ['bar', 'column', 'line', 'area', 'pie', 'donut', 'treemap', 'pareto', 'waterfall', 'radar', 'calendar', 'control', 'waffle', 'lollipop', 'radial'],
   ['stat', 'gauge'],
   ['scatter', 'bubble'],
-  ['histogram', 'boxplot', 'density', 'violin', 'ridgeline'],
+  ['histogram', 'boxplot', 'density', 'violin', 'ridgeline', 'beeswarm'],
   ['heatmap', 'pivot', 'sankey', 'sunburst', 'diverging', 'bump', 'cohort', 'marimekko', 'tree', 'slope'],
   ['combo', 'funnel', 'dumbbell', 'variance', 'butterfly', 'candlestick'],
 ]

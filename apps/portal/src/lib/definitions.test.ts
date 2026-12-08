@@ -1748,3 +1748,13 @@ test('a ridgeline writes its measure unfolded and reads back', () => {
   expect(emitted).not.toContain('aggregate')
   expect(readReport(emitted).input.blocks[0]).toMatchObject({ kind: 'ridgeline', field: 'salary', groupBy: 'department' })
 })
+
+test('a beeswarm writes its measure unfolded and reads back', () => {
+  const emitted = report({
+    name: 'Shapes', slug: 'shapes', dataset: 'people',
+    blocks: [{ kind: 'beeswarm', title: 'Pay', field: 'salary', aggregate: 'sum', groupBy: 'location' }],
+  })
+  expect(emitted).toContain('chart: beeswarm')
+  expect(emitted).not.toContain('aggregate')
+  expect(readReport(emitted).input.blocks[0]).toMatchObject({ kind: 'beeswarm', field: 'salary', groupBy: 'location' })
+})

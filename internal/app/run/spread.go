@@ -28,4 +28,6 @@ type Spread struct {
 	// thickest any category reaches — so the categories' curves are drawn
 	// to one height and compared by shape, each enclosing the same area.
 	Curve []float64 `json:"curve,omitempty"`
+	// Dots are a beeswarm's, low to high: each ranked group at its mean.
+	Dots []Dot `json:"dots,omitempty"`
 }

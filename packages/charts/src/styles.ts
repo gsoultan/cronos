@@ -427,6 +427,9 @@ tr:last-child td { border-bottom: 0 }
 
 /* A violin: its shape washed and edged as a box plot's box is, its middle
    half a firm bar in the scale's ink and its median a dot in the surface. */
+/* A beeswarm's median: a short firm rule across the swarm. */
+.swarm-median { stroke: var(--cr-ink); stroke-width: 2; stroke-linecap: round }
+.marks:hover .swarm:not(:hover) { opacity: 0.45 }
 .violin-body { fill-opacity: 0.16; stroke-width: 1.5; stroke-linejoin: round }
 .violin-middle { stroke: var(--cr-ink-secondary); stroke-width: 5; stroke-linecap: round }
 .violin-median { fill: var(--cr-surface); stroke: var(--cr-ink-secondary); stroke-width: 1.5 }

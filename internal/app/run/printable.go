@@ -98,6 +98,8 @@ func drawOn(c *document.Chart, b Block) {
 		printLollipops(c, b)
 	case b.Bins != nil:
 		printBins(c, b)
+	case b.Chart == "beeswarm":
+		printBeeswarm(c, b)
 	case b.Chart == "violin":
 		printViolins(c, b)
 	case b.Chart == "density" || b.Chart == "ridgeline":

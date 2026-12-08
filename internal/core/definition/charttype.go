@@ -149,6 +149,11 @@ const (
 	// categories' shapes in order — months, age bands — which laid over each
 	// other are a tangle.
 	RidgelineChart ChartType = "ridgeline"
+	// BeeswarmChart draws each category of x's rows as dots up y's scale,
+	// pushed sideways where they would overlap so the swarm is as wide as the
+	// rows are thick: every row where there are a hundred or fewer, a
+	// hundredth of them each where there are more.
+	BeeswarmChart ChartType = "beeswarm"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -160,7 +165,7 @@ var chartTypes = []ChartType{
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
 	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
 	WaffleChart, TreeChart, CandlestickChart, LollipopChart, SlopeChart, ButterflyChart, RadialChart,
-	DensityChart, ViolinChart, RidgelineChart,
+	DensityChart, ViolinChart, RidgelineChart, BeeswarmChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -266,14 +271,14 @@ func (c ChartType) Distributes() bool {
 // Quantiles reports whether the chart draws a number's spread from its rows
 // in a hundred ranked groups a category, read as a box plot reads them — y
 // the number, x what it is split by — rather than folded to five numbers:
-// a density's curve, a violin, a ridgeline's rows.
+// a density's curve, a violin, a ridgeline's rows, a beeswarm's dots.
 func (c ChartType) Quantiles() bool {
-	return c == DensityChart || c == ViolinChart || c == RidgelineChart
+	return c == DensityChart || c == ViolinChart || c == RidgelineChart || c == BeeswarmChart
 }
 
 // Upright reports whether a chart drawn from quantiles stands its number up
 // the side, its categories along the bottom as a box plot's are.
-func (c ChartType) Upright() bool { return c == ViolinChart }
+func (c ChartType) Upright() bool { return c == ViolinChart || c == BeeswarmChart }
 
 // Divides reports whether the chart shows parts of a whole, so the whole is
 // worth saying: a donut carries it in its middle.

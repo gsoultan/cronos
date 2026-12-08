@@ -83,7 +83,7 @@ export type TileKind =
   | 'radar' | 'bullet' | 'histogram' | 'boxplot' | 'sankey' | 'sunburst' | 'calendar' | 'pareto' | 'timeline'
   | 'dumbbell' | 'variance' | 'diverging' | 'bump' | 'control' | 'cohort' | 'marimekko' | 'waffle' | 'tree' | 'candlestick'
   | 'lollipop' | 'slope' | 'butterfly' | 'radial'
-  | 'density' | 'violin' | 'ridgeline'
+  | 'density' | 'violin' | 'ridgeline' | 'beeswarm'
 
 /** The tiles that bucket a dimension and fold a measure. */
 export const CATEGORICAL: TileKind[] = [
@@ -110,11 +110,11 @@ export const TARGETED: TileKind[] = ['gauge', 'bullet']
 
 /** The tiles that read a number row by row: a histogram's bins, a box plot's
  *  quartiles. Neither folds its measure with an aggregate. */
-export const SPREAD: TileKind[] = ['histogram', 'boxplot', 'density', 'violin', 'ridgeline']
+export const SPREAD: TileKind[] = ['histogram', 'boxplot', 'density', 'violin', 'ridgeline', 'beeswarm']
 
 /** The tiles that read a measure's every row, split by an optional grouping
  *  and folded by nothing: a box plot, and the charts drawn from quantiles. */
-export const BOXED: TileKind[] = ['boxplot', 'density', 'violin', 'ridgeline']
+export const BOXED: TileKind[] = ['boxplot', 'density', 'violin', 'ridgeline', 'beeswarm']
 
 /** The tiles that read two measures against each other. */
 export const PLOTS: TileKind[] = ['scatter', 'bubble']
