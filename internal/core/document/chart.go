@@ -55,6 +55,12 @@ type Chart struct {
 	// result, or a chart type this renderer does not print. A page that simply
 	// omits a block looks like a report that was never written that way.
 	Note string `json:"note,omitempty"`
+	// Backdrop is a picture drawn behind the marks, filling the box: a map's
+	// basemap, where the deployment may print one. Not in the JSON the
+	// template reads — a picture is a file beside it, which the renderer
+	// writes and names in BackdropFile.
+	Backdrop     []byte `json:"-"`
+	BackdropFile string `json:"backdropFile,omitempty"`
 	// Panels are small multiples: a small chart per series, set in a grid
 	// under the title, each with its own name and the one scale between
 	// them. A chart with panels draws no marks of its own.

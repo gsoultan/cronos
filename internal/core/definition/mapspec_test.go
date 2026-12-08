@@ -40,6 +40,11 @@ func TestAMapReportValidates(t *testing.T) {
 		"google dark":    func(b *Block) { b.Map.Basemap = &Basemap{Provider: GoogleMaps, Style: "dark"} },
 		"the page's own": func(b *Block) { b.Map.Basemap = &Basemap{Provider: Mapbox, Style: AutoStyle} },
 		"a studio style": func(b *Block) { b.Map.Basemap = &Basemap{Provider: Mapbox, Style: "acme/ckx1y2z3"} },
+		"our own maps":   func(b *Block) { b.Map.Basemap = &Basemap{Provider: SelfHosted} },
+		"our own, themed": func(b *Block) {
+			b.Map.Basemap = &Basemap{Provider: SelfHosted, Style: AutoStyle}
+		},
+		"our own style": func(b *Block) { b.Map.Basemap = &Basemap{Provider: SelfHosted, Style: "positron"} },
 		"a billed key": func(b *Block) {
 			b.Map.Basemap = &Basemap{Provider: Mapbox, Key: "${secret:mapbox-acme}"}
 		},
@@ -118,6 +123,12 @@ func TestAMapReportIsRefused(t *testing.T) {
 		{"a region that is not one", func(b *Block) {
 			b.Map.Basemap = &Basemap{Provider: GoogleMaps, Region: "USA"}
 		}, "two-letter"},
+		{"a path for our own style", func(b *Block) {
+			b.Map.Basemap = &Basemap{Provider: SelfHosted, Style: "../admin"}
+		}, `style "../admin"`},
+		{"a key for our own maps", func(b *Block) {
+			b.Map.Basemap = &Basemap{Provider: SelfHosted, Key: "${secret:self-hosted-key}"}
+		}, "takes none"},
 		{"a style on a url", func(b *Block) {
 			b.Map.Basemap = &Basemap{URL: "https://t.example/{z}/{x}/{y}.png", Attribution: "©", Style: "dark"}
 		}, "only a named provider"},

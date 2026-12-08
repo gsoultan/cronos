@@ -301,3 +301,21 @@ func TestExplainSlowDefaultsToHalfASecond(t *testing.T) {
 		}
 	}
 }
+
+// The tile server is read as set, and a zoom that is not a number is zero,
+// which the tile server's adapter takes as its default.
+func TestTheTileServerIsReadAsSet(t *testing.T) {
+	signed(t)
+	t.Setenv("CRONOS_TILES_URL", "http://tiles:8080/styles/{style}/{z}/{x}/{y}{r}.png")
+	t.Setenv("CRONOS_TILES_ATTRIBUTION", "© Us")
+	t.Setenv("CRONOS_TILES_MAX_ZOOM", "fourteen")
+	s := load(t)
+	if s.Tiles.URL != "http://tiles:8080/styles/{style}/{z}/{x}/{y}{r}.png" || s.Tiles.Attribution != "© Us" ||
+		s.Tiles.MaxZoom != 0 {
+		t.Errorf("Tiles = %+v", s.Tiles)
+	}
+	t.Setenv("CRONOS_TILES_MAX_ZOOM", "14")
+	if s := load(t); s.Tiles.MaxZoom != 14 {
+		t.Errorf("MaxZoom = %d, want 14", s.Tiles.MaxZoom)
+	}
+}

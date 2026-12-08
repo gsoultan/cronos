@@ -91,6 +91,9 @@ type GeoMap struct {
 	Overlays []*GeoMap `json:"overlays,omitempty"`
 	Title    string    `json:"title,omitempty"`
 
+	// backdrop is the basemap for paper, where the deployment may print it —
+	// see Backdrops. Never on the wire: a browser draws the tiles itself.
+	backdrop *Backdrop
 	// cut is whether the map's own query had more rows than a map holds,
 	// which is the moment it is asked again as a large one.
 	cut bool

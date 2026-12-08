@@ -26,8 +26,10 @@ import (
 type Resolver struct {
 	secrets secret.Resolver
 	google  *googleTiles
-	log     *slog.Logger
-	warned  *warnings
+	// own is the deployment's own tile server, nil where none is set up.
+	own    *Own
+	log    *slog.Logger
+	warned *warnings
 	// project names whose keys these are, in a log line and in what is
 	// remembered about it — two projects each missing their own Mapbox token
 	// are two things for an operator to fix.
@@ -43,6 +45,9 @@ func New(secrets secret.Resolver, log *slog.Logger) *Resolver {
 		warned:  &warnings{last: map[string]time.Time{}},
 	}
 }
+
+// WithOwn draws self-hosted basemaps from the deployment's tile server.
+func (r *Resolver) WithOwn(o *Own) *Resolver { r.own = o; return r }
 
 /*
 For is the same resolver reading one project's keys.
@@ -76,6 +81,14 @@ func (r *Resolver) resolve(ctx context.Context, b definition.Basemap, around run
 		return r.template(b)
 	case definition.OpenStreetMap:
 		return openStreetMap(b), nil
+	case definition.SelfHosted:
+		if r.own == nil {
+			r.warn("self-hosted", "basemap unavailable", "provider", b.Provider,
+				"why", "no tile server is set up: set CRONOS_TILES_URL")
+			return nil, run.Unavailable{Reason: "This server has no maps of its own set up, " +
+				"so the map is drawn without its basemap."}
+		}
+		return r.own.tiles(b), nil
 	}
 	key, err := r.key(b)
 	if err != nil {

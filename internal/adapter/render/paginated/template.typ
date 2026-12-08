@@ -325,7 +325,11 @@
     // A stroke around a polygon is an edge of paper: the gap that keeps two
     // slices of a pie from reading as one fill.
     let edge = m.at("stroke", default: 0.0)
-    place(polygon(fill: c, stroke: if edge != none and edge > 0 { edge * 1pt + white } else { none },
+    // Over a basemap a region is shaded at the screen's strength, so the
+    // streets under it still read.
+    let alpha = m.at("opacity", default: 0.0)
+    let fill = if alpha != none and alpha > 0 and alpha < 1 { c.transparentize((1 - alpha) * 100%) } else { c }
+    place(polygon(fill: fill, stroke: if edge != none and edge > 0 { edge * 1pt + white } else { none },
       ..m.points.map(p => (p.at(0) * w, p.at(1) * h))))
   } else if m.kind == "text" {
     draw-text(m, w, h)
@@ -423,6 +427,12 @@
           // As tall as what is drawn: a wide map is shorter than the box it
           // asked for, and the page should not keep the difference blank.
           block(width: size.width, height: bh + (if xticks.len() > 0 { 11pt } else { 0pt }), place(dx: dx, {
+            // A map's basemap, where the deployment may print one: behind
+            // everything, filling the box the marks are placed in.
+            let backdrop = c.at("backdropFile", default: none)
+            if backdrop != none and backdrop != "" {
+              place(image(backdrop, width: bw, height: bh, fit: "stretch"))
+            }
             // A faint rule at each tick, behind the marks, to measure against.
             for t in ticks {
               place(dy: (1.0 - t.at) * bh, line(length: bw, stroke: 0.3pt + luma(222)))

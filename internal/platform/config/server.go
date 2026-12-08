@@ -184,6 +184,9 @@ type Server struct {
 	Webhook Webhook
 	AI      AI
 	Update  Update
+	// Tiles is the deployment's own map tile server, for basemaps drawn with
+	// provider: self-hosted. Empty means none.
+	Tiles Tiles
 	// GoogleSheetsAPI is where Google Sheets sources reach the Sheets API.
 	// Empty is Google's own. An operator's setting rather than a definition's,
 	// because an access token goes wherever it points.
@@ -286,6 +289,11 @@ func Load() (Server, error) {
 			BaseURL:  os.Getenv("CRONOS_AI_BASE_URL"),
 		},
 		Update: updateFrom(),
+		Tiles: Tiles{
+			URL:         os.Getenv("CRONOS_TILES_URL"),
+			Attribution: os.Getenv("CRONOS_TILES_ATTRIBUTION"),
+			MaxZoom:     atoi(os.Getenv("CRONOS_TILES_MAX_ZOOM")),
+		},
 	}
 	if origins := os.Getenv("CRONOS_ORIGINS"); origins != "" {
 		s.Origins = strings.Split(origins, ",")

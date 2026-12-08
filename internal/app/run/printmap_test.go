@@ -94,3 +94,57 @@ func TestALargeMapPrintsItsCells(t *testing.T) {
 		t.Errorf("four hundred places print no larger than one: %v vs %v", busy.W, lone.W)
 	}
 }
+
+// Over the deployment's own tiles a printed map carries them as its backdrop,
+// shades its regions as the screen does over the same tiles, leaves a lake
+// for the tiles to show rather than painting it white, and credits the tiles.
+func TestAMapOverItsOwnTilesPrintsThemBehindItsMarks(t *testing.T) {
+	var c document.Chart
+	tiles := &Backdrop{Image: []byte("jpeg"), Attribution: "© OpenMapTiles © OpenStreetMap contributors"}
+	printMap(&c, &GeoMap{
+		Bounds:   Bounds{MaxX: 1, MaxY: 1},
+		Layers:   []string{"polygon"},
+		Partial:  "Drawn from the first 5,000 rows.",
+		backdrop: tiles,
+		Shapes: []Shape{{
+			Label: "Region",
+			Path:  square(0.1, 0.1, 0.9, 0.9) + square(0.3, 0.3, 0.7, 0.7),
+		}},
+	})
+	if string(c.Backdrop) != "jpeg" {
+		t.Fatalf("backdrop = %q", c.Backdrop)
+	}
+	if got := painted(c); strings.Contains(got, "paper") {
+		t.Errorf("painted %q: a hole over tiles is a white lake", got)
+	}
+	for _, m := range c.Marks {
+		if m.Opacity != tiledShade {
+			t.Errorf("a region's shade covers %g of the tiles, want %g", m.Opacity, tiledShade)
+		}
+	}
+	if !strings.HasPrefix(c.Note, "Drawn from the first 5,000 rows.") ||
+		!strings.HasSuffix(c.Note, "Map: "+tiles.Attribution) {
+		t.Errorf("note = %q, want the partial line and the tiles' credit", c.Note)
+	}
+}
+
+// Without tiles nothing changes: opaque fills, holes in paper white, no credit.
+func TestAMapWithoutTilesPrintsAsItDid(t *testing.T) {
+	var c document.Chart
+	printMap(&c, &GeoMap{
+		Bounds: Bounds{MaxX: 1, MaxY: 1},
+		Layers: []string{"polygon"},
+		Shapes: []Shape{{Label: "Region", Path: square(0.1, 0.1, 0.9, 0.9) + square(0.3, 0.3, 0.7, 0.7)}},
+	})
+	if c.Backdrop != nil || c.Note != "" {
+		t.Errorf("backdrop = %q, note = %q", c.Backdrop, c.Note)
+	}
+	for _, m := range c.Marks {
+		if m.Opacity != 0 {
+			t.Errorf("opacity = %g over paper", m.Opacity)
+		}
+	}
+	if got := painted(c); got != "Region paper" {
+		t.Errorf("painted %q", got)
+	}
+}

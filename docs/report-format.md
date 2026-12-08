@@ -650,7 +650,8 @@ set large in the middle, a treemap's groups across the tops of their frames. A
 chart laid out in rows — bars, a funnel, a heatmap — is as tall as its rows, so
 two bars are two bars' height rather than stretched across a fixed box. A
 layout of charts and no table is a legitimate paginated output. A `map` prints
-too, in its own proportions and without its basemap — see "Maps" below. It used
+too, in its own proportions, without its basemap unless the deployment runs its
+own map server — see "Maps" below. It used
 to print a line saying to open the report in a browser.
 
 This paragraph used to say a bar chart in a PDF rendered as a static image, which
@@ -1717,16 +1718,19 @@ somebody else's page must not take their scroll wheel away from them.
 `basemap` is **empty by default and opt-in**. A basemap is a request from the
 reader's browser to a third party that cronos would have chosen for them; it
 discloses roughly where the data is, and each provider has terms. Name one of
-the providers cronos knows the terms of, or give a URL for anything else:
+the providers cronos knows the terms of, the deployment's own map server, or
+give a URL for anything else:
 
 | `provider` | `style` | Key |
 | :--- | :--- | :--- |
 | `openstreetmap` | `standard` | None. The OpenStreetMap Foundation's [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) forbids heavy use: right for a demo or a low-traffic internal report, wrong for an embedded product at volume. |
 | `mapbox` | `streets` (default), `outdoors`, `light`, `dark`, `satellite`, `satellite-streets`, `navigation-day`, `navigation-night`, `auto`, or a Mapbox Studio style as `owner/style` | A **public** token (`pk.`) with the `styles:tiles` scope, from `${secret:mapbox-token}`. A secret `sk.` token is refused rather than sent to every reader's browser. |
 | `google` | `roadmap` (default), `satellite`, `terrain`, `hybrid`, `dark` (the road map in night colours), `auto`; `language` and `region` localise the labels | A key with the Map Tiles API enabled, from `${secret:google-maps-key}`. |
+| `self-hosted` | `light` (default), `dark`, `auto`, or any other style the deployment's tile server publishes, named in lower-case letters, digits, `-` and `_` | None. The deployment's own OpenStreetMap tiles, served by cronos itself and printed in PDFs too — see "Map basemaps" in [deploying.md](deploying.md). Without a tile server set up, the map is drawn without its basemap and says so. |
 
 ```yaml
 basemap: {provider: openstreetmap}
+basemap: {provider: self-hosted, style: auto}
 basemap: {provider: mapbox, style: dark}
 basemap: {provider: google, style: hybrid, language: id, region: ID}
 basemap: {provider: mapbox, style: acme/ckx1y2z3, key: "${secret:mapbox-acme}"}
@@ -1738,7 +1742,7 @@ basemap:
 
 `style: auto` follows the page the map is drawn on: the provider's light map
 on a light page and its dark one on a dark page — Mapbox's `light` and `dark`,
-Google's `roadmap` and `dark`. The theme is the one a `data-theme` attribute on
+Google's `roadmap` and `dark`, the deployment's own `light` and `dark`. The theme is the one a `data-theme` attribute on
 the page or the embedded element names, and otherwise the reader's system
 setting; a reader who switches it gets the other map the next time the map
 moves. OpenStreetMap's tiles have one look, so it has no `auto`.
@@ -1778,10 +1782,19 @@ the Google maps a report of their own, as the demo's
 On **paper** a map is drawn in its own proportions, 90mm tall or as wide as
 the page allows — polygons, lines, hexagons, dots and arcs as vector marks, with
 the legend — and without its basemap. Its places are sized against its height,
-so a map of somewhere tall prints them as large as one of somewhere wide. The
-tiles are a third party's, requested by a reader's browser under that party's
-terms, and none of those terms is a server printing them into a document that is
-then mailed to five thousand people. A ring inside another is a hole, on paper
+so a map of somewhere tall prints them as large as one of somewhere wide. A
+provider's tiles are a third party's, requested by a reader's browser under
+that party's terms, and none of those terms is a server printing them into a
+document that is then mailed to five thousand people.
+
+A `self-hosted` basemap is the exception, because those tiles are the
+deployment's own: a PDF prints the map over them, in the light style whatever
+the map asks for on screen (`dark` is printed dark), cropped to exactly the box
+the marks are placed in and sharp at twice a screen's density. Regions and
+hexagons are shaded over the streets as the screen shades them, a lake inside a
+region shows the map under it rather than paper white, and the credit line is
+printed under the map. A tile server that cannot be reached prints the map
+without its basemap rather than holding the statement back, and logs why. A ring inside another is a hole, on paper
 and on screen alike, whichever way the data wound it; an island in a lake, and
 one region's exclave in another's hole, are drawn after the hole they sit in.
 

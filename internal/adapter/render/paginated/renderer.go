@@ -79,12 +79,14 @@ func (r *Renderer) Render(ctx context.Context, doc document.Document, out io.Wri
 // only things in the root, so they are the only things the typesetter can read
 // — an author's template included.
 func (r *Renderer) stage(root string, doc document.Document) error {
+	files := map[string][]byte{mainFile: template}
+	doc.Charts = backdrops(doc.Charts, files)
 	data, err := json.Marshal(staged{Document: doc,
 		HeaderFile: doc.Header.Template != "", FooterFile: doc.Footer.Template != ""})
 	if err != nil {
 		return fmt.Errorf("paginated: encode document: %w", err)
 	}
-	files := map[string][]byte{mainFile: template, dataFile: data}
+	files[dataFile] = data
 	if doc.Header.Template != "" {
 		files[headerFile] = []byte(doc.Header.Template)
 	}
@@ -97,6 +99,33 @@ func (r *Renderer) stage(root string, doc document.Document) error {
 		}
 	}
 	return nil
+}
+
+// backdrops names each chart's backdrop as a file beside the template, which
+// is the only way a picture reaches it, and adds the files to write. A copy of
+// the charts, so the caller's document is not changed by being rendered.
+//
+// Named by number and kind rather than anything in the chart: a title is an
+// author's, and a file name made of one is a path somebody else chose.
+func backdrops(charts []document.Chart, files map[string][]byte) []document.Chart {
+	out := make([]document.Chart, len(charts))
+	for i, c := range charts {
+		if len(c.Backdrop) > 0 {
+			c.BackdropFile = fmt.Sprintf("backdrop-%d.%s", i, pictureKind(c.Backdrop))
+			files[c.BackdropFile] = c.Backdrop
+		}
+		out[i] = c
+	}
+	return out
+}
+
+// pictureKind is jpg or png, from the picture's first bytes: Typst reads the
+// format from the name.
+func pictureKind(b []byte) string {
+	if len(b) > 3 && b[0] == 0xFF && b[1] == 0xD8 {
+		return "jpg"
+	}
+	return "png"
 }
 
 func copyOut(pdf string, out io.Writer) error {

@@ -166,6 +166,22 @@ func (s *Service) tiles(ctx context.Context, b definition.Basemap, around Bounds
 	return nil, "The basemap could not be loaded, so the map is drawn without it."
 }
 
+// backdrop is the basemap a printed map is drawn over, where the deployment
+// may print one; nil otherwise, and nil when it cannot be had. A PDF is not
+// held back for its streets: the map is printed over paper instead, and the
+// operator is told why in the log.
+func (s *Service) backdrop(ctx context.Context, b definition.Basemap, around Bounds) *Backdrop {
+	bd, ok := s.basemaps.(Backdrops)
+	if !ok {
+		return nil
+	}
+	d, err := bd.Backdrop(ctx, b, around)
+	if err != nil {
+		return nil
+	}
+	return d
+}
+
 func pick(r definition.Report, name string) (definition.Output, error) {
 	if name != "" {
 		out, ok := r.Output(name)

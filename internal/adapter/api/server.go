@@ -147,6 +147,10 @@ type Deps struct {
 	// Script is the built embed element, served to host pages. Absent — a
 	// binary built without scripts/embed-bundle.sh — the route is not mounted.
 	Script []byte
+	// Tiles is the deployment's own map tile server, served under /v1/tiles
+	// for maps drawn with provider: self-hosted. Nil, the route is not
+	// mounted.
+	Tiles Tiles
 
 	// Org and Project are the single tenant this process serves. The store is
 	// multi-tenant; the process is not, and the read fallback is gated on
@@ -204,6 +208,10 @@ var (
 	// everyone behind one NAT may do between them. Twenty a second sustained
 	// is far above anybody clicking and far below a loop.
 	renderRate, renderBurst = 20.0, 120.0
+	// Map tiles: a map opening on a large screen asks for forty at once,
+	// at twice the density, and a reader panning asks for a column more at
+	// a time.
+	tileRate, tileBurst = 60.0, 400.0
 	// Explaining: each one is a render and a paid call to somebody else's
 	// model. Per token like a render, and far tighter — six a minute is a
 	// reader asking follow-ups, and ten at once is a panel opened on a report
@@ -267,6 +275,13 @@ func Routes(d Deps) http.Handler {
 		// A page holding the element, for a native app's WebView. Mounted
 		// with the script because it is nothing without it.
 		mux.Handle("/v1/embed/frame", NewFrame())
+	}
+	// The deployment's own map tiles. No token, like the script — a tile is
+	// a picture of streets — and limited by address: a map opening asks for
+	// a few dozen at once, and panning a few dozen more.
+	if d.Tiles != nil {
+		mux.Handle("/v1/tiles/{style}/{z}/{x}/{file}", limited(NewTileProxy(d.Tiles, d.Log),
+			NewLimit(tileRate, tileBurst), "Too many map tiles. Try again shortly."))
 	}
 	// The portal's own read. A separate path from the embed one because the
 	// two have different callers and different audiences, and the audience

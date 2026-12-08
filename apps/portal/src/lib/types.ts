@@ -278,7 +278,7 @@ export interface TileTarget {
  * logo its licence requires, and where its key comes from. A closed set on the
  * server, so adding one is code there rather than a string an author invents.
  */
-export type BasemapProvider = 'openstreetmap' | 'mapbox' | 'google'
+export type BasemapProvider = 'openstreetmap' | 'mapbox' | 'google' | 'self-hosted'
 
 /**
  * The geography a map tile reads, and what it is drawn over.

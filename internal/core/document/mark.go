@@ -57,6 +57,10 @@ type Mark struct {
 	// reads as a series. Around a polygon it is an edge of paper, the gap
 	// that keeps two slices of a pie from reading as one fill.
 	Stroke float64 `json:"stroke,omitempty"`
+	// Opacity is how much of a polygon's fill covers what is under it, from
+	// 0 to 1; solid when empty. A region shaded over a basemap is shaded at
+	// the screen's strength, so the streets under it still read.
+	Opacity float64 `json:"opacity,omitempty"`
 	// Dash draws a line dashed: a reference across the plot, which is
 	// read against and is not one of the series.
 	Dash bool `json:"dash,omitempty"`

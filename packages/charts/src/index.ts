@@ -172,6 +172,7 @@ export { describeArea } from './map/sets'
 export { unaffectedNote } from './coverage'
 export { el, fill } from './dom'
 export { css, documentCss, LAYER } from './styles'
+export { rootTiles } from './map/rooted'
 export type {
   Arc, Axis, Bar, Bin, Block, Bounds, Box, Bullet, Candle, Cell, Day, Sankey, SankeyLink, SankeyNode, Cells, ChartBlock, Coverage, Credit, Delta, DrawOptions, Goal,
   ChartPick, FilterDef, FilterValues, FrameMark, Frames, Gauge, GeoMap, Group, LegendStop, MapArea, MapDetail, MapKey, MapPick,

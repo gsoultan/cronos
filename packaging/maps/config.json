@@ -1,0 +1,18 @@
+{
+  "options": {
+    "paths": {
+      "root": "/config",
+      "styles": "styles",
+      "mbtiles": "/data",
+      "fonts": "/usr/src/app/node_modules/tileserver-gl-styles/fonts"
+    },
+    "serveAllStyles": false
+  },
+  "styles": {
+    "light": { "style": "light.json" },
+    "dark": { "style": "dark.json" }
+  },
+  "data": {
+    "openmaptiles": { "mbtiles": "map.mbtiles" }
+  }
+}

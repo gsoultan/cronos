@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 //
 // printMap draws a map on paper: every layer the browser draws, as marks, in
-// the order the author listed them — and no basemap.
+// the order the author listed them — over the deployment's own basemap only.
 
 package run
 
@@ -32,7 +32,8 @@ const printTolerance = 0.001
 
 /*
 printMap draws a map on paper: every layer the browser draws, as marks, in the
-order the author listed them — and no basemap.
+order the author listed them — over its basemap only where the deployment may
+print it.
 
 A map was a line saying to open the report in a browser, because the geometry
 reached the viewer as SVG paths and a typesetter wants vertices. The paths are
@@ -40,10 +41,11 @@ ours, in a grammar of three letters, so reading the vertices back out of them is
 a loop rather than a parser — which is cheaper than carrying every ring twice
 through a render that is usually for a browser.
 
-The basemap stays off paper. Its tiles are a third party's, requested by the
-reader's browser under that party's terms, and none of those terms is a server
-fetching them to print into a document that is then mailed to five thousand
-people.
+A provider's basemap stays off paper. Its tiles are a third party's,
+requested by the reader's browser under that party's terms, and none of those
+terms is a server fetching them to print into a document that is then mailed
+to five thousand people. The deployment's own tile server is the exception —
+see Backdrops.
 */
 func printMap(c *document.Chart, m *GeoMap) {
 	b := m.Bounds
@@ -53,17 +55,26 @@ func printMap(c *document.Chart, m *GeoMap) {
 	}
 	c.Aspect, c.Height = w/h, mapHeight
 	at := func(x, y float64) [2]float64 { return [2]float64{(x - b.MinX) / w, (y - b.MinY) / h} }
-	onPaper(c, m, at)
+	tiled := m.backdrop != nil
+	onPaper(c, m, at, tiled)
 	// The datasets drawn over it, in order, on the same box.
 	for _, ov := range m.Overlays {
-		onPaper(c, ov, at)
+		onPaper(c, ov, at, tiled)
+	}
+	if m.backdrop != nil {
+		overTiles(c, m.backdrop)
 	}
 	c.Keys = mapKeys(m)
 	for _, ov := range m.Overlays {
 		c.Keys = append(c.Keys, mapKeys(ov)...)
 	}
-	// On paper as on screen: a map drawn from part of its data says so.
+	// On paper as on screen: a map drawn from part of its data says so —
+	// and one drawn over somebody's map data credits them, as the terms of
+	// every source of it ask.
 	c.Note = m.Partial
+	if m.backdrop != nil && m.backdrop.Attribution != "" {
+		c.Note = strings.TrimSpace(c.Note + " Map: " + m.backdrop.Attribution)
+	}
 	byHeight(c)
 }
 
@@ -85,14 +96,20 @@ func byHeight(c *document.Chart) {
 }
 
 // onPaper draws one map's layers as marks, in the order its author listed them.
-func onPaper(c *document.Chart, m *GeoMap, at func(x, y float64) [2]float64) {
+// tiled says the marks are printed over a basemap, which shades areas at the
+// screen's strength over the same tiles.
+func onPaper(c *document.Chart, m *GeoMap, at func(x, y float64) [2]float64, tiled bool) {
+	shade, cell := 0.0, 0.0
+	if tiled {
+		shade, cell = tiledShade, tiledCell
+	}
 	keyed := len(m.Keys) > 0
 	for _, layer := range m.Layers {
 		switch layer {
 		case "polygon":
-			areas(c, m.Shapes, at, rampTones(m))
+			areas(c, m.Shapes, at, rampTones(m), shade)
 		case "hexbin", "h3":
-			areas(c, m.Hexes, at, rampTones(m))
+			areas(c, m.Hexes, at, rampTones(m), cell)
 		case "line":
 			strokes(c, m.Lines, at, rampTones(m))
 		case "heat":
@@ -123,7 +140,12 @@ func onPaper(c *document.Chart, m *GeoMap, at func(x, y float64) [2]float64) {
 // fills, and shapes largest first, whited out both the island and the exclave.
 // Whether a ring is a hole is its own shape's question; how deep it sits is
 // everybody's.
-func areas(c *document.Chart, shapes []Shape, at func(x, y float64) [2]float64, tones string) {
+//
+// over is how much of a basemap under them the fills cover, or zero over
+// paper. Over a basemap a hole is left unpainted rather than painted white —
+// see overTiles.
+func areas(c *document.Chart, shapes []Shape, at func(x, y float64) [2]float64, tones string,
+	over float64) {
 	type ring struct {
 		pts   [][2]float64
 		shape int
@@ -155,13 +177,16 @@ func areas(c *document.Chart, shapes []Shape, at func(x, y float64) [2]float64, 
 	})
 
 	for _, r := range rings {
+		if r.hole && over > 0 {
+			continue
+		}
 		if r.hole {
 			c.Marks = append(c.Marks, document.Mark{Kind: document.PolyMark, Points: r.pts, Tone: "paper"})
 			continue
 		}
 		s := shapes[r.shape]
 		c.Marks = append(c.Marks, document.Mark{Kind: document.PolyMark, Points: r.pts,
-			Tone: shadeTone(tones, s.Step), Label: s.Label, Value: s.Formatted})
+			Tone: shadeTone(tones, s.Step), Label: s.Label, Value: s.Formatted, Opacity: over})
 	}
 }
 
@@ -423,3 +448,22 @@ func inside(p [2]float64, ring [][2]float64) bool {
 	}
 	return in
 }
+
+// tiledShade and tiledCell are how much of the tiles a region's and a
+// hexagon's shade covers on paper: what the screen draws them at over the
+// same tiles (.tiled in packages/charts/src/styles.ts).
+const (
+	tiledShade = 0.62
+	tiledCell  = 0.8
+)
+
+/*
+overTiles puts a map's basemap behind its marks.
+
+A hole was cut out of a region by painting it in paper white over the region's
+fill, which over a basemap is a white lake. Over tiles a hole is left unpainted
+instead, so it is shaded with its region: a lake tinted the colour of the
+county it sits in, which reads as the county's, rather than a blank that reads
+as missing.
+*/
+func overTiles(c *document.Chart, b *Backdrop) { c.Backdrop = b.Image }
