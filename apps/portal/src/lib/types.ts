@@ -82,11 +82,12 @@ export type TileKind =
   | 'combo' | 'funnel' | 'waterfall' | 'heatmap' | 'gauge' | 'treemap'
   | 'radar' | 'bullet' | 'histogram' | 'boxplot' | 'sankey' | 'sunburst' | 'calendar' | 'pareto' | 'timeline'
   | 'dumbbell' | 'variance' | 'diverging' | 'bump' | 'control' | 'cohort' | 'marimekko' | 'waffle' | 'tree' | 'candlestick'
+  | 'lollipop'
 
 /** The tiles that bucket a dimension and fold a measure. */
 export const CATEGORICAL: TileKind[] = [
   'bar', 'column', 'line', 'area', 'pie', 'donut', 'waterfall', 'heatmap', 'treemap', 'radar',
-  'sankey', 'sunburst', 'calendar', 'pareto', 'pivot', 'diverging', 'bump', 'control', 'cohort', 'marimekko', 'waffle', 'tree',
+  'sankey', 'sunburst', 'calendar', 'pareto', 'pivot', 'diverging', 'bump', 'control', 'cohort', 'marimekko', 'waffle', 'tree', 'lollipop',
 ]
 
 /** The tiles that read a list of measures rather than one. */
@@ -116,7 +117,7 @@ export const PLOTS: TileKind[] = ['scatter', 'bubble']
 /** The tiles that can draw more than one series at once. */
 export const MULTI_SERIES: TileKind[] = [
   'bar', 'column', 'line', 'area', 'scatter', 'bubble', 'heatmap', 'treemap', 'radar',
-  'sankey', 'sunburst', 'pivot', 'timeline', 'diverging', 'bump', 'cohort', 'marimekko', 'tree',
+  'sankey', 'sunburst', 'pivot', 'timeline', 'diverging', 'bump', 'cohort', 'marimekko', 'tree', 'lollipop',
 ]
 
 /** The tiles a series dimension stacks on rather than drawing beside. */

@@ -22,6 +22,13 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Lollipop charts.** `chart: lollipop` draws a bar chart as a thin stem from
+nothing and a dot at each value, largest first, with the figure past the dot:
+a long ranking that reads as a list rather than a wall of bars. Split by `series`, each
+category gets a stem a series. The stems reach out and the dots land as the
+chart comes into view; the PDF draws the same stems and dots. Offered in the
+builder under Compare, and added to the demo's sales performance report.
+
 **Charts arrive as they come into view.** Columns rise from their baseline, bars
 reach out from theirs, lines draw themselves with their shading wiped in
 behind, and points, slices and cells settle into place one after another, in
