@@ -22,6 +22,13 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Releases are Linux only.** The `darwin/arm64` archives are gone: a release
+now ships `linux/amd64` and `linux/arm64` archives for both editions, and the
+`.deb`, `.rpm` and `.apk` packages as before. Nothing changes for a Linux host
+or the image, and a running server's self-update finds its archive under the
+same name. On a Mac, run the image or build from source; a source build there
+cannot update itself, and says the release has no archive for it.
+
 **Maps over your own map server, on screen and in PDFs.** `basemap: {provider:
 self-hosted}` draws a map over OpenStreetMap tiles you render yourself — no
 key, no account, no usage policy, and no reader's browser asking a third

@@ -35,13 +35,12 @@ builds:
     binary: cronosd
     main: ./cmd/cronosd
     env: [CGO_ENABLED=0]
-    goos: [linux, darwin]
+    # Linux only. cronos is a server, and the hosts it runs on are Linux
+    # machines and Linux containers; a macOS archive was a build that had to
+    # be verified before every release for a platform nobody deploys to.
+    # scripts/check-release-parity.sh fails if another goos appears here.
+    goos: [linux]
     goarch: [amd64, arm64]
-    ignore:
-      # Nobody is running cronos on an amd64 Mac in 2026, and every extra
-      # platform is a build that has to be verified before a release is cut.
-      - goos: darwin
-        goarch: amd64
     flags: [-trimpath]
     # Stamped the same way the Dockerfile stamps it, so a binary from either
     # channel answers -version identically.
@@ -52,9 +51,8 @@ builds:
     binary: cronos-token
     main: ./cmd/cronos-token
     env: [CGO_ENABLED=0]
-    goos: [linux, darwin]
+    goos: [linux]
     goarch: [amd64, arm64]
-    ignore: [{goos: darwin, goarch: amd64}]
     flags: [-trimpath]
     ldflags:
       - -s -w -X github.com/gsoultan/cronos/internal/platform/build.version={{ .Version }}
@@ -63,9 +61,8 @@ builds:
     binary: cronos-user
     main: ./cmd/cronos-user
     env: [CGO_ENABLED=0]
-    goos: [linux, darwin]
+    goos: [linux]
     goarch: [amd64, arm64]
-    ignore: [{goos: darwin, goarch: amd64}]
     flags: [-trimpath]
     ldflags:
       - -s -w -X github.com/gsoultan/cronos/internal/platform/build.version={{ .Version }}
@@ -74,9 +71,8 @@ builds:
     binary: cronos-worker
     main: ./cmd/cronos-worker
     env: [CGO_ENABLED=0]
-    goos: [linux, darwin]
+    goos: [linux]
     goarch: [amd64, arm64]
-    ignore: [{goos: darwin, goarch: amd64}]
     flags: [-trimpath]
     ldflags:
       - -s -w -X github.com/gsoultan/cronos/internal/platform/build.version={{ .Version }}
@@ -87,9 +83,8 @@ builds:
     binary: cronos-import
     main: ./cmd/cronos-import
     env: [CGO_ENABLED=0]
-    goos: [linux, darwin]
+    goos: [linux]
     goarch: [amd64, arm64]
-    ignore: [{goos: darwin, goarch: amd64}]
     flags: [-trimpath]
     ldflags:
       - -s -w -X github.com/gsoultan/cronos/internal/platform/build.version={{ .Version }}
@@ -99,9 +94,8 @@ builds:
     binary: cronosd-ee
     main: ./cmd/cronosd-ee
     env: [CGO_ENABLED=0]
-    goos: [linux, darwin]
+    goos: [linux]
     goarch: [amd64, arm64]
-    ignore: [{goos: darwin, goarch: amd64}]
     flags: [-trimpath]
     ldflags:
       - -s -w -X github.com/gsoultan/cronos/internal/platform/build.version={{ .Version }}

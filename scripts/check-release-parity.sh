@@ -13,6 +13,7 @@
 #   2. cronosd-ee ships in the EE archive and in none of the others, because the
 #      published image and the published packages are the community edition and
 #      cronosd-ee is licensed separately.
+#   3. Every build is for Linux, and for nothing else.
 #
 # Read out of cmd/ rather than a list kept here, so adding a command is what
 # fails this rather than remembering to update it.
@@ -149,6 +150,31 @@ grep -qE '^    - \./scripts/embed-bundle\.sh$' "$CONFIG" ||
 	bad "$CONFIG does not build the embed element before its binaries"
 grep -q "COPY --from=embedjs .*cronos-embed.js ${BUNDLE}\$" "$IMAGE" ||
 	bad "$IMAGE does not put the embed element into ${BUNDLE} before building"
+
+# Linux only. The archives are what a host installs and what a running server
+# replaces itself with, and the hosts cronos runs on are Linux. A second goos
+# is a platform every release has to be verified on and nobody deploys to, so
+# adding one is a decision to make here rather than a line to slip into the
+# config. Read per line so a `goos: [linux, darwin]` and a multi-line list are
+# both caught.
+while IFS= read -r line; do
+	bad "a build targets something other than linux: $line"
+done < <(awk '
+	$1 == "goos:" { inList = ($2 == ""); if ($0 !~ /\[linux\]$/ && !inList) print NR": "$0; next }
+	inList && $1 == "-" { if ($2 != "linux") print NR": "$0; next }
+	{ inList = 0 }
+' "$CONFIG")
+# And every build names its goos. One that names none is built for
+# goreleaser's defaults — linux, darwin and windows — which the loop above
+# cannot see because there is no line to read.
+while IFS= read -r id; do
+	bad "build \"$id\" names no goos, so goreleaser builds it for every default platform"
+done < <(awk '
+	/^builds:/ { inside = 1; next }
+	inside && /^[a-z]/ { if (id != "" && !seen) print id; exit }
+	inside && /^  - id: / { if (id != "" && !seen) print id; id = $NF; seen = 0; next }
+	inside && $1 == "goos:" { seen = 1 }
+' "$CONFIG")
 
 [ "$status" -eq 0 ] && ok "every command ships in the channels that should carry it"
 exit $status

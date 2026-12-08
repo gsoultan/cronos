@@ -1292,8 +1292,8 @@ keep current, and that is a decision rather than an omission.
 **Two channels, and they carry the same commands.** The image is one way to run
 cronos and not the only one: a deployment that already has systemd, a package
 mirror and a backup story wants binaries rather than a runtime to adopt. So
-`make dist` cross-compiles `linux/amd64`, `linux/arm64` and `darwin/arm64`
-archives, and anything that ships has to be in both — a tool that exists in the
+`make dist` cross-compiles `linux/amd64` and `linux/arm64` archives, and
+anything that ships has to be in both — a tool that exists in the
 image and not the tarball is documentation that is wrong for half its readers.
 
 **Two archives per platform, because there are two licenses.**
@@ -1304,8 +1304,16 @@ for something somebody has to be sold.
 
 | Archive | Holds | License |
 | :--- | :--- | :--- |
-| `cronos_<v>_<os>_<arch>.tar.gz` | `cronosd`, `cronos-token`, `cronos-user`, `cronos-import` | BSL 1.1 |
-| `cronos-ee_<v>_<os>_<arch>.tar.gz` | `cronosd-ee` | Commercial |
+| `cronos_<v>_linux_<arch>.tar.gz` | `cronosd`, `cronos-token`, `cronos-user`, `cronos-worker`, `cronos-import` | BSL 1.1 |
+| `cronos-ee_<v>_linux_<arch>.tar.gz` | `cronosd-ee` | Commercial |
+
+**Linux only.** cronos is a server and the hosts it runs on are Linux, so a
+release builds nothing else; `scripts/check-release-parity.sh` fails if a build
+in `.goreleaser.yaml` names another `goos`, or names none and so gets
+goreleaser's defaults. On a Mac, run the image or build from source with
+`make build`. A server built from source there cannot update itself — the
+release has no archive for its platform, and the update says so rather than
+staging anything.
 
 The split is not presentation. `scripts/check-license-boundary.sh` enforces in
 the build graph that the community binary cannot reach `ee/`, and distribution
