@@ -22,6 +22,23 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Maps over your own map server, on screen and in PDFs.** `basemap: {provider:
+self-hosted}` draws a map over OpenStreetMap tiles you render yourself — no
+key, no account, no usage policy, and no reader's browser asking a third
+party. Set `CRONOS_TILES_URL` to your tile server (and optionally
+`CRONOS_TILES_ATTRIBUTION` and `CRONOS_TILES_MAX_ZOOM`); cronosd serves its
+tiles to readers under `/v1/tiles`, so the tile server can stay on a private
+network and an embedding page's Content-Security-Policy needs nothing new.
+Styles `light`, `dark` and `auto`, or any other the server publishes. A PDF
+now prints such a map over its tiles, with regions shaded as on screen and the
+credit line under it; every other basemap still prints without one.
+`packaging/maps` is a Docker Compose setup that builds tiles for a country or
+the planet with Planetiler and serves them with TileServer GL, in light and
+dark styles made for cronos; "Your own map server" in
+[docs/deploying.md](docs/deploying.md) has the steps and the hardware each
+size of map needs. Offered in the builder as "Your own map server". Without
+`CRONOS_TILES_URL`, a self-hosted map is drawn without its basemap and says so.
+
 **Radial bar charts.** `chart: radial` draws each category of `x` as a ring,
 the largest outermost, swept from twelve o'clock as far as its value against
 the largest's three quarters of a turn, over a pale track, with each ring's

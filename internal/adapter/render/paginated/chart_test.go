@@ -8,6 +8,9 @@ package paginated
 import (
 	"bytes"
 	"context"
+	"image"
+	"image/color"
+	"image/jpeg"
 	"math"
 	"testing"
 
@@ -94,8 +97,32 @@ func charted() document.Document {
 				{Tone: "series-3", Label: "Swift", Shape: document.TriangleShape},
 			},
 		},
+		{
+			// Over the deployment's own tiles: the picture behind the marks,
+			// a region's shade letting the streets through, and the credit.
+			Title: "Over our own map", Kind: "map", Aspect: 1.6, Backdrop: streets(),
+			Marks: []document.Mark{
+				{Kind: document.PolyMark, Tone: "ramp-4", Opacity: 0.62,
+					Points: [][2]float64{{0.1, 0.1}, {0.9, 0.1}, {0.9, 0.9}, {0.1, 0.9}}},
+				{Kind: document.DotMark, Tone: "series-2", X: 0.3, Y: 0.7, W: 0.02},
+			},
+			Note: "Map: © OpenMapTiles © OpenStreetMap contributors",
+		},
 	}
 	return doc
+}
+
+// streets is a small JPEG standing in for a stitched backdrop.
+func streets() []byte {
+	img := image.NewRGBA(image.Rect(0, 0, 64, 40))
+	for y := range 40 {
+		for x := range 64 {
+			img.Set(x, y, color.RGBA{R: uint8(200 + x%40), G: 0xEF, B: uint8(0xE0 + y%20), A: 0xFF})
+		}
+	}
+	var out bytes.Buffer
+	_ = jpeg.Encode(&out, img, nil)
+	return out.Bytes()
 }
 
 // wedge is the same polygon approximation run.slice produces, inlined so this
@@ -127,6 +154,11 @@ func TestChartsAreTypesetOntoThePage(t *testing.T) {
 	if buf.Len() <= bare.Len() {
 		t.Errorf("the charted PDF is %d bytes against %d bare — the marks did not reach the page",
 			buf.Len(), bare.Len())
+	}
+	// The backdrop is embedded as a picture: a JPEG goes into a PDF as a
+	// DCT-encoded image.
+	if !bytes.Contains(buf.Bytes(), []byte("DCTDecode")) {
+		t.Error("the map's backdrop did not reach the page")
 	}
 	keep(t, buf.Bytes())
 }

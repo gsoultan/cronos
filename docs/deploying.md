@@ -237,6 +237,9 @@ And what should be:
 | `CRONOS_SECRET_MAPBOX_TOKEN` | A Mapbox **public** token (`pk.`), for maps drawn over `provider: mapbox`, for every project that has not set its own. See Map basemaps. |
 | `CRONOS_GOOGLE_SHEETS_API` | Where `google-sheets` sources reach the Sheets API, for an egress proxy that fronts Google. Unset is Google's own, which is what almost every deployment wants. The service account's access token is sent there. |
 | `CRONOS_SECRET_GOOGLE_MAPS_KEY` | A Google Maps Platform key with the Map Tiles API enabled, for maps drawn over `provider: google`, likewise. See Map basemaps. |
+| `CRONOS_TILES_URL` | Your own map tile server, for maps drawn over `provider: self-hosted`: its raster tile template as cronosd reaches it, with `{style}`, `{z}`, `{x}`, `{y}` and `{r}`, e.g. `http://tiles:8080/styles/{style}/{z}/{x}/{y}{r}.png`. Unset, those maps are drawn without a basemap. See Your own map server. |
+| `CRONOS_TILES_ATTRIBUTION` | The credit line your tiles require. `© OpenMapTiles © OpenStreetMap contributors` by default, which is what tiles built by `packaging/maps` need. |
+| `CRONOS_TILES_MAX_ZOOM` | The deepest zoom your tile server renders; 18 by default. Readers cannot zoom past it. |
 
 ## The embed element
 
@@ -369,8 +372,9 @@ it there.
 
 ## Map basemaps
 
-A map's basemap is fetched by the reader's browser, straight from the provider —
-not proxied through cronos. Google's terms forbid caching or rehosting its
+A provider's basemap is fetched by the reader's browser, straight from the
+provider — not proxied through cronos. (Your own map server is the exception;
+see below.) Google's terms forbid caching or rehosting its
 tiles, and a tile proxy is a bandwidth bill and a latency hop on every pan. So
 the key a provider needs is in every tile request, and every reader who opens
 the network tab has it. That is how these keys are designed to work; it decides
@@ -392,7 +396,8 @@ how to restrict them.
   when a report is saved.
 - **OpenStreetMap**: no key, and a [usage policy](https://operations.osmfoundation.org/policies/tiles/)
   that forbids heavy use. Fine for a demo or a quiet internal report; for an
-  embedded product, point a URL basemap at a tile service you pay for.
+  embedded product, run your own map server (below), or point a URL basemap at
+  a tile service you pay for.
 
 A key comes from the same places a datasource's password does — see Secrets —
 under the names above, or under a name a report gives it. The simplest is the
@@ -423,6 +428,68 @@ A host page with a Content-Security-Policy has to allow what a basemap loads:
 a request cronos would have to serve; `connect-src` is Google's copyright line,
 which the viewer asks for again as the reader pans, because it names whoever
 supplied the imagery in view. Only the providers a deployment uses need listing.
+A `self-hosted` basemap needs only cronos's own origin, which the embed already
+needs.
+
+### Your own map server
+
+`provider: self-hosted` draws maps over OpenStreetMap tiles you render
+yourself: no key, no account, no usage policy, no per-tile bill, and no
+reader's browser telling a third party where your data is. Because the tiles
+are yours, cronos does two things it does for no provider:
+
+- **It serves them.** A reader's browser asks cronosd, under
+  `/v1/tiles/{style}/{z}/{x}/{y}.png`, and cronosd asks your tile server. The
+  tile server can stay on a private network, an embedding page's
+  Content-Security-Policy needs no new origin, and nothing about your readers
+  reaches anybody else. cronosd keeps the last 64 MB of tiles in memory, and
+  limits each address to 60 tiles a second with bursts of 400 — a map opening on
+  a large screen asks for forty at once. No token is needed, as no token is
+  needed for the embed script: a tile is a picture of streets.
+- **It prints them.** A PDF's map is drawn over the same tiles, stitched into
+  one picture behind the marks, with the credit line under it. See "Maps" in
+  [report-format.md](report-format.md).
+
+`packaging/maps` is a working setup: a Compose file with
+[Planetiler](https://github.com/onthegomap/planetiler), which turns an
+OpenStreetMap extract into vector tiles in the OpenMapTiles schema, and
+[TileServer GL](https://github.com/maptiler/tileserver-gl), which renders them
+as pictures, with a `light` and a `dark` style made to sit under cronos's
+charts. Build the tiles once for the area your reports show, then run the
+server:
+
+    cd packaging/maps
+    AREA=indonesia docker compose --profile build run --rm build
+    docker compose up -d tiles
+
+`AREA` is a [Geofabrik](https://download.geofabrik.de/) extract name — a
+country such as `germany` or `united-kingdom`, a region, or `planet`. Then
+start cronosd with
+
+    CRONOS_TILES_URL=http://tiles:8080/styles/{style}/{z}/{x}/{y}{r}.png
+
+or `http://localhost:8080/…` where cronosd runs on the host. The tile server
+is published on the host's loopback only. Rerun the build to refresh the map;
+the tiles change when OpenStreetMap does, so monthly is plenty for most
+reports.
+
+What it takes:
+
+| | Building (once, then on refresh) | Serving |
+| :--- | :--- | :--- |
+| A city or small country | Minutes; 2–4 GB of memory (`MEMORY=4g`, the default) | 1–2 cores, 1–2 GB of memory, the tiles' few hundred MB of disk |
+| A large country or continent | Under an hour; 8–16 GB (`MEMORY=12g`) | 2–4 cores, 2–4 GB, a few to tens of GB |
+| The planet | Hours; 32 GB or more, and about 300 GB of free disk while it runs | 4+ cores, 4–8 GB, about 80 GB |
+
+Rendering a tile is the work, and cronosd's cache and the browser's day-long
+cache take most of it: a few dozen reports read by a few hundred people a day
+is comfortably within the smallest row. The build machine need not be the
+serving one; copy `data/map.mbtiles` across.
+
+Any other server that answers raster tiles by `{style}/{z}/{x}/{y}` works the
+same — set its template and, with tiles that are not OpenMapTiles,
+`CRONOS_TILES_ATTRIBUTION` to the credit they require. A style a report names
+that the server does not publish is a blank map, not an error.
 
 ## Delivering by SFTP
 

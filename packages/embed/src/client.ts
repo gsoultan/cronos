@@ -1,3 +1,4 @@
+import { rootTiles } from '@cronos/charts'
 import type { FilterValues, GeoMap, MapViewAsk, MarkRows, ReportPayload, RowsAsk } from '@cronos/charts'
 
 /**
@@ -28,7 +29,7 @@ export class Client {
     tag?: string): Promise<{ payload: ReportPayload | null; tag: string | null }> {
     const res = await this.#fetch(`/v1/embed/reports/${encodeURIComponent(name)}`, { filters }, signal, tag)
     if (res.status === 304) return { payload: null, tag: tag ?? null }
-    return { payload: (await res.json()) as ReportPayload, tag: res.headers.get('etag') }
+    return { payload: rootTiles((await res.json()) as ReportPayload, this.endpoint), tag: res.headers.get('etag') }
   }
 
   /**

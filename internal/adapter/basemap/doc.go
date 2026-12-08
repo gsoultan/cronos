@@ -19,6 +19,10 @@ a key a basemap uses is sent to the browser by design — which is why the only
 secrets this package resolves are the ones named as tile keys; see
 definition.TileKeyPrefix.
 
+The one exception is the deployment's own tile server (Own): its tiles are
+the operator's, so cronos serves them under /v1/tiles and prints them under
+maps in PDFs (Backdrop). It takes no key.
+
 A basemap that cannot be drawn is never an error that fails the report. The
 map is drawn without it, the reader is told why in words that name no setting,
 and the operator is told which setting in the log.

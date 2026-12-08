@@ -26,9 +26,15 @@ const (
 	Mapbox BasemapProvider = "mapbox"
 	// GoogleMaps is the Google Maps Platform Map Tiles API.
 	GoogleMaps BasemapProvider = "google"
+	// SelfHosted is the deployment's own tile server — OpenStreetMap data
+	// rendered by something like TileServer GL — configured once by the
+	// operator and served to readers through cronosd. No key, no usage
+	// policy but the operator's, nobody else's servers in a reader's network
+	// tab, and, the tiles being the operator's to print, a basemap on paper.
+	SelfHosted BasemapProvider = "self-hosted"
 )
 
-var basemapProviders = []BasemapProvider{OpenStreetMap, Mapbox, GoogleMaps}
+var basemapProviders = []BasemapProvider{OpenStreetMap, Mapbox, GoogleMaps, SelfHosted}
 
 // providerStyles is each provider's styles, default first.
 var providerStyles = map[BasemapProvider][]string{
@@ -40,6 +46,10 @@ var providerStyles = map[BasemapProvider][]string{
 	// dark is the roadmap in night colours: Google draws no dark map of its
 	// own, and a styled session is how its tiles take one.
 	GoogleMaps: {"roadmap", "satellite", "terrain", "hybrid", "dark", AutoStyle},
+	// The styles the tile server publishes are the operator's to name; these
+	// are the two the example setup ships, and auto chooses between them.
+	// Any other id the server has is accepted too — see ownStyle.
+	SelfHosted: {"light", "dark", AutoStyle},
 }
 
 // AutoStyle follows the theme a map is drawn in: the provider's light map
@@ -54,12 +64,18 @@ func (p BasemapProvider) Themes() (light, dark string) {
 		return "light", "dark"
 	case GoogleMaps:
 		return "roadmap", "dark"
+	case SelfHosted:
+		return "light", "dark"
 	}
 	return "", ""
 }
 
 // studioStyle is a Mapbox Studio style id, owner/style.
 var studioStyle = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]*/[A-Za-z0-9_-]+$`)
+
+// ownStyle is a style id on the deployment's own tile server: one path
+// segment, because it is filled into the server's URL.
+var ownStyle = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
 
 // Valid reports whether p is a provider cronos can draw.
 func (p BasemapProvider) Valid() bool {
@@ -76,6 +92,8 @@ func (p BasemapProvider) Title() string {
 		return "Mapbox"
 	case GoogleMaps:
 		return "Google Maps"
+	case SelfHosted:
+		return "Self-hosted maps"
 	}
 	return string(p)
 }
@@ -95,7 +113,7 @@ func (p BasemapProvider) Styles(s string) bool {
 			return true
 		}
 	}
-	return p == Mapbox && studioStyle.MatchString(s)
+	return p == Mapbox && studioStyle.MatchString(s) || p == SelfHosted && ownStyle.MatchString(s)
 }
 
 // StyleNames lists the provider's named styles, for an error message or a

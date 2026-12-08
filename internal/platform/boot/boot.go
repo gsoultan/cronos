@@ -210,6 +210,13 @@ func Serve(log *slog.Logger) error {
 	// per project per restart for the same answer. Each project reads its own
 	// keys through it — see basemap.Resolver.For.
 	maps := basemap.New(secrets(cfg), log)
+	own, err := ownTiles(cfg, log)
+	if err != nil {
+		return err
+	}
+	if own != nil {
+		maps.WithOwn(own)
+	}
 	relay := relayOf(cfg, records)
 	// Before the connections open, so the first query any project runs is
 	// timed. Stopped last, so what it holds is flushed after the server is.
@@ -349,6 +356,7 @@ func Serve(log *slog.Logger) error {
 		Post:         postman(cfg, log),
 		Portal:       cfg.Portal,
 		Script:       embedscript.Bytes(),
+		Tiles:        tileSource(own),
 		Sends:        sendingFor(cfg, projects, runtimes, log),
 		Channels:     channelNames(cfg, log),
 		Explains:     explains,
@@ -539,4 +547,29 @@ func listen(addr string, h http.Handler, log *slog.Logger) error {
 		}
 		return errRestart{backup: backup}
 	}
+}
+
+// ownTiles is the deployment's own tile server, nil where none is set up. A
+// URL that is not one fails the boot rather than every map that names it.
+func ownTiles(cfg config.Server, log *slog.Logger) (*basemap.Own, error) {
+	if cfg.Tiles.URL == "" {
+		return nil, nil
+	}
+	own, err := basemap.NewOwn(basemap.OwnConfig{
+		URL: cfg.Tiles.URL, Attribution: cfg.Tiles.Attribution, MaxZoom: cfg.Tiles.MaxZoom,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("CRONOS_TILES_URL: %w", err)
+	}
+	log.Info("self-hosted map tiles", "server", cfg.Tiles.URL)
+	return own, nil
+}
+
+// tileSource is own as the API serves it, or nil — an interface holding a nil
+// pointer is not nil, and the route would be mounted over nothing.
+func tileSource(own *basemap.Own) api.Tiles {
+	if own == nil {
+		return nil
+	}
+	return own
 }

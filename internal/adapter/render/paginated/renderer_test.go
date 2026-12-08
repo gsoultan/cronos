@@ -156,6 +156,41 @@ func TestStageWritesOnlyTheDocument(t *testing.T) {
 	}
 }
 
+// A map's backdrop is a file beside the template, named by its place rather
+// than by anything an author wrote, and the document the caller passed is not
+// changed by being staged.
+func TestStageWritesEachBackdropBesideTheTemplate(t *testing.T) {
+	dir := t.TempDir()
+	doc := fixture(1)
+	jpg := []byte{0xFF, 0xD8, 0xFF, 0xE0, 'j'}
+	png := []byte{0x89, 'P', 'N', 'G', 'p'}
+	doc.Charts = []document.Chart{
+		{Title: "../../etc/passwd", Backdrop: jpg},
+		{Title: "No tiles"},
+		{Title: "Png tiles", Backdrop: png},
+	}
+	if err := New(TypstCLI{}).stage(dir, doc); err != nil {
+		t.Fatalf("stage: %v", err)
+	}
+	for name, want := range map[string][]byte{"backdrop-0.jpg": jpg, "backdrop-2.png": png} {
+		got, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil || string(got) != string(want) {
+			t.Errorf("%s = %q, %v", name, got, err)
+		}
+	}
+	data, err := os.ReadFile(filepath.Join(dir, dataFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"backdropFile":"backdrop-0.jpg"`) ||
+		strings.Contains(string(data), "backdrop-1") {
+		t.Errorf("the document names its backdrops wrongly: %s", data)
+	}
+	if doc.Charts[0].BackdropFile != "" {
+		t.Errorf("staging changed the caller's document")
+	}
+}
+
 // Page X of Y counts the recipient's statement, not the document. A customer
 // receiving three pages must see "of 3" even though they are pages 4 to 6 of
 // the run.

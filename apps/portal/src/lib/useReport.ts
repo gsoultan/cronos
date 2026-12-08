@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { connected, send, type ReportView, type RunFilters } from './api'
+import { rootTiles } from '@cronos/charts'
+import { apiBase, connected, send, type ReportView, type RunFilters } from './api'
 
 /**
  * A report's data, from the server when there is one.
@@ -60,7 +61,9 @@ async function runReport(name: string, body: { filters?: RunFilters; params?: Re
   /* Unchanged: the very object the screen already draws, so nothing on it
      redraws. */
   if (res.status === 304 && seen) return seen.view
-  const view = (await res.json()) as ReportView
+  // The deployment's own map tiles are a path on the API, which is not
+  // always this page's origin.
+  const view = rootTiles((await res.json()) as ReportView, apiBase() ?? '')
   const tag = res.headers.get('etag')
   lastViews.delete(key)
   if (tag) {

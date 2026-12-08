@@ -32,9 +32,10 @@ mapped finishes a map block once its own query has been read: the whole of it
 where that query was cut, the datasets drawn over it, and — for a browser —
 the filters a reader can set from it and the basemap under it.
 
-Only a browser draws a basemap. A PDF prints the data without one, so resolving
-tiles for it would be a Google session minted per statement of a
-five-thousand-recipient burst, for nothing; and a page cannot be clicked.
+A browser draws a provider's basemap itself. A PDF prints a basemap only where
+the deployment may — its own tile server's, see Backdrops — so a Google
+session is never minted per statement of a five-thousand-recipient burst; and
+a page cannot be clicked.
 */
 func (s *Service) mapped(ctx context.Context, r definition.Report, at mapAt, m *GeoMap,
 	pr principal.Principal) (*GeoMap, error) {
@@ -49,6 +50,9 @@ func (s *Service) mapped(ctx context.Context, r definition.Report, at mapAt, m *
 		return nil, err
 	}
 	if paper {
+		if blk.Map.Basemap != nil {
+			m.backdrop = s.backdrop(ctx, *blk.Map.Basemap, m.Bounds)
+		}
 		return m, nil
 	}
 	if ds, err := s.datasets.Dataset(ctx, blk.DatasetFor(r.Dataset)); err == nil {

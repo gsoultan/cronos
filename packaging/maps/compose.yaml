@@ -1,0 +1,52 @@
+# A map tile server of your own, for maps drawn with `provider: self-hosted`.
+#
+# Two steps. Build the tiles once, for the area your reports show:
+#
+#   AREA=indonesia docker compose --profile build run --rm build
+#
+# then run the tile server:
+#
+#   docker compose up -d tiles
+#
+# and start cronosd with
+#
+#   CRONOS_TILES_URL=http://tiles:8080/styles/{style}/{z}/{x}/{y}{r}.png
+#
+# (http://localhost:8080/... when cronosd runs on the host rather than in this
+# network). Readers never talk to the tile server: cronosd serves its tiles
+# under /v1/tiles, so it can stay off the internet. See "Map basemaps" in
+# docs/deploying.md.
+
+services:
+  # OpenStreetMap data → vector tiles, with Planetiler. AREA is a Geofabrik
+  # extract name — a country (indonesia, germany, united-kingdom), a region,
+  # or planet for the whole world. Rerun it to refresh the map.
+  build:
+    image: openmaptiles/planetiler-openmaptiles:latest
+    profiles: [build]
+    volumes:
+      - ./data:/data
+    working_dir: /data
+    # A country takes minutes and a few GB of memory; the planet takes hours,
+    # 32 GB or more, and about 300 GB of free disk while it runs.
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx${MEMORY:-4g}
+    command:
+      - --area=${AREA:-monaco}
+      - --download
+      - --output=/data/map.mbtiles
+      - --force
+
+  # Vector tiles → the pictures a map draws, in the two styles cronos names:
+  # light, and dark for a dark page (style: auto picks between them).
+  tiles:
+    image: maptiler/tileserver-gl:latest
+    command: --config /config/config.json
+    volumes:
+      - ./data:/data:ro
+      - ./config.json:/config/config.json:ro
+      - ./styles:/config/styles:ro
+    ports:
+      # The host only: cronosd asks it, readers never do.
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped

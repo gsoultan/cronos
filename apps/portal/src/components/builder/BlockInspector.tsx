@@ -65,14 +65,15 @@ function listed(items: string[]): string {
   return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
 }
 
-/* The three tile sources the server knows the terms of, between the default
-   and the way out. None comes first because it is the default and stays so;
-   custom tiles come last because they are for whatever is not named. */
+/* The tile sources the server knows the terms of, between the default and the
+   way out. None comes first because it is the default and stays so; custom
+   tiles come last because they are for whatever is not named. */
 const BASEMAPS: { value: BasemapChoice; label: string }[] = [
   { value: 'none', label: 'None' },
   { value: 'openstreetmap', label: 'OpenStreetMap' },
   { value: 'mapbox', label: 'Mapbox' },
   { value: 'google', label: 'Google Maps' },
+  { value: 'self-hosted', label: 'Your own map server' },
   { value: 'url', label: 'Custom tiles' },
 ]
 
@@ -1091,6 +1092,9 @@ function basemapHelp(map: TileMap): ReactNode {
     : <>the secret <code className="font-mono text-caption">{secret}</code></>)
 
   switch (map.provider) {
+    case 'self-hosted':
+      return 'This server’s own map tiles, from the tile server its operator set up: no key, '
+        + 'no third party in a reader’s browser, and printed under the map in PDFs too.'
     case 'openstreetmap':
       return 'Needs no key. Its tile policy forbids heavy use: right for a demo or a quiet '
         + 'internal report, wrong for an embedded one at volume.'

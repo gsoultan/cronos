@@ -229,6 +229,13 @@ const STYLES: Record<BasemapProvider, Option[]> = {
     { value: 'dark', label: 'Road map, dark' },
     { value: 'auto', label: 'Light or dark, as the page is' },
   ],
+  // The two the example tile server ships. Any other style the operator's
+  // server publishes is kept when the file names it.
+  'self-hosted': [
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+    { value: 'auto', label: 'Light or dark, as the page is' },
+  ],
 }
 
 /** What a provider draws when the file names no style. */
