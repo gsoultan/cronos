@@ -126,6 +126,11 @@ const (
 	// shrank between two periods, and by how much against the others, which
 	// a line through every period between buries.
 	SlopeChart ChartType = "slope"
+	// ButterflyChart draws each category of x as two bars back to back from
+	// a middle column of names, the first of two metrics to the left and the
+	// second to the right, on one scale: men and women by age band, this
+	// region against that one — a population pyramid, a tornado.
+	ButterflyChart ChartType = "butterfly"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -136,7 +141,7 @@ var chartTypes = []ChartType{
 	RadarChart, BulletChart, HistogramChart, BoxplotChart, SankeyChart, SunburstChart,
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
 	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
-	WaffleChart, TreeChart, CandlestickChart, LollipopChart, SlopeChart,
+	WaffleChart, TreeChart, CandlestickChart, LollipopChart, SlopeChart, ButterflyChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -177,9 +182,11 @@ func (c ChartType) Metered() bool {
 }
 
 // Pairs reports whether the chart reads exactly two metrics against each
-// category of x: where a dumbbell runs from and to, and the plan a variance
-// is measured from and the actual it is measured to.
-func (c ChartType) Pairs() bool { return c == DumbbellChart || c == VarianceChart }
+// category of x: where a dumbbell runs from and to, the plan a variance is
+// measured from and the actual it is measured to, and a butterfly's two sides.
+func (c ChartType) Pairs() bool {
+	return c == DumbbellChart || c == VarianceChart || c == ButterflyChart
+}
 
 // Gridded reports whether the chart needs two dimensions to place a value.
 func (c ChartType) Gridded() bool { return c == HeatmapChart }

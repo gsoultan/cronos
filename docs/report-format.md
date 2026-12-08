@@ -743,6 +743,7 @@ The type is a closed set, checked when the report is stored:
 | `candlestick` | `x` dimension, four `metrics` | Each period's open, high, low and close: a wick and a body |
 | `lollipop` | `x` dimension, `y` measure | A thin stem a category from nothing, and a dot at its value |
 | `slope` | `x` + `series` dimensions, `y` | Each series' first bucket against its last, joined by a line |
+| `butterfly` | `x` dimension, two `metrics` | Two bars a category back to back from a column of names |
 
 `series:` names a second dimension to split by, and `stacked: true` stacks the
 result — on `bar`, `column` and `area` only, because a stacked line has a top
@@ -1013,6 +1014,25 @@ has a `sort:`. Only values above zero take up space. `series` is required, and
   x: {field: region}
   series: {field: channel}
   y: {field: revenue, aggregate: sum}
+```
+
+A `butterfly` chart reads two `metrics`, like a dumbbell, and draws each
+category of `x` as two bars back to back: its name in a middle column, the
+first metric running left from it and the second running right, both on one
+scale from nothing, each with its figure past its end and the two named in the
+key. Women and men by age band, leavers and hires by department, this region
+against that one — a population pyramid or a tornado chart. Rows come in the
+order the categories sort unless `sort:` says otherwise, so age bands stay in
+order. A value below nothing draws no bar. `y` and `series` are refused.
+
+```yaml
+- kind: chart
+  chart: butterfly
+  title: Left and hired this year, by department
+  x: {field: department}
+  metrics:
+    - {field: leaver, aggregate: count, label: Left}
+    - {field: hire, aggregate: count, label: Hired}
 ```
 
 A `slope` chart compares two periods: each value of `series` is a line from

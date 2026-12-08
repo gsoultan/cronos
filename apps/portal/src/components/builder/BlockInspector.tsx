@@ -224,7 +224,7 @@ export function BlockInspector({
           Then this only groups them, and saying "Labelled by" would name the
           wrong control. */}
       {(is(CATEGORICAL, block.kind) || is(PLOTS, block.kind) || block.kind === 'map'
-        || block.kind === 'combo' || block.kind === 'dumbbell' || block.kind === 'variance' || block.kind === 'candlestick' || block.kind === 'bullet' || block.kind === 'boxplot'
+        || block.kind === 'combo' || block.kind === 'dumbbell' || block.kind === 'variance' || block.kind === 'butterfly' || block.kind === 'candlestick' || block.kind === 'bullet' || block.kind === 'boxplot'
         || block.kind === 'timeline' || byRows(block)) && (
         <Field label={block.kind === 'map' && !block.map?.region ? 'Labelled by'
           : block.kind === 'pivot' ? 'Across the top' : 'Grouped by'}
@@ -503,18 +503,21 @@ function Metrics({ kind, metrics, measures, onChange }: {
 }) {
   const combo = kind === 'combo'
   // A dumbbell is two measures exactly: where each row ran from, and to. A
-  // variance is too: the plan, and the actual measured against it.
-  const pair = kind === 'dumbbell' || kind === 'variance'
+  // variance is too: the plan, and the actual measured against it; and a
+  // butterfly, its left side and its right.
+  const pair = kind === 'dumbbell' || kind === 'variance' || kind === 'butterfly'
   const at = (i: number, patch: Partial<TileMetric>) =>
     onChange(metrics.map((m, j) => (j === i ? { ...m, ...patch } : m)))
 
   return (
-    <Field label={combo ? 'Measures' : kind === 'variance' ? 'Plan and actual' : pair ? 'From and to' : kind === 'candlestick' ? 'Open, high, low, close' : 'Stages'}
+    <Field label={combo ? 'Measures' : kind === 'variance' ? 'Plan and actual' : kind === 'butterfly' ? 'Left and right' : pair ? 'From and to' : kind === 'candlestick' ? 'Open, high, low, close' : 'Stages'}
       data-testid="metrics"
       help={combo
         ? 'Drawn together against the same buckets.'
         : kind === 'variance'
           ? 'Two measures: the plan first, then the actual measured against it.'
+        : kind === 'butterfly'
+          ? 'Two measures: the first drawn left of the names, the second right, on one scale.'
         : kind === 'candlestick'
           ? 'Four measures, in this order: where each period opened, its high, its low, and where it closed.'
         : pair

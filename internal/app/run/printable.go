@@ -71,6 +71,8 @@ func drawOn(c *document.Chart, b Block) {
 		bullets(c, b)
 	case b.Spans != nil:
 		printTimeline(c, b)
+	case b.Dumbbells != nil && b.Chart == "butterfly":
+		printButterfly(c, b)
 	case b.Dumbbells != nil:
 		printDumbbell(c, b)
 	case b.Variances != nil:
