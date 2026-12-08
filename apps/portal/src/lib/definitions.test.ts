@@ -1726,3 +1726,15 @@ test('a density writes its measure unfolded and its grouping, and reads them bac
   expect(back.drops).toEqual([])
   expect(back.input.blocks[0]).toMatchObject({ kind: 'density', field: 'total', groupBy: 'status' })
 })
+
+test('a violin writes its measure unfolded and reads back', () => {
+  const emitted = report({
+    name: 'Shapes', slug: 'shapes', dataset: 'people',
+    blocks: [{ kind: 'violin', title: 'Engagement', field: 'engagement', aggregate: 'avg', groupBy: 'department' }],
+  })
+  expect(emitted).toContain('chart: violin')
+  expect(emitted).not.toContain('aggregate')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'violin', field: 'engagement', groupBy: 'department' })
+})

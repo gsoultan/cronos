@@ -7,7 +7,8 @@ package run
 
 // Spread is one category's rows as a chart drawn from quantiles reads them:
 // how many there are, the quartiles and median, and whichever shape its chart
-// draws — a density's curve, read at even steps along the number's scale.
+// draws — a density's curve or a violin's, read at even steps along the
+// number's scale.
 //
 // The quartiles are the nearest rank's, as a box plot's are, to within a
 // hundredth of the rows: the category is read in a hundred ranked groups

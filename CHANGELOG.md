@@ -22,6 +22,14 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Violin charts.** `chart: violin` draws each category of `x` as its density
+mirrored about the middle of its column, on the scale a box plot uses, with its
+middle half a firm bar and its median a dot: a box plot that shows where the
+rows actually are. Fields as a box plot's; the shapes settle in one after
+another as the chart comes into view, and the PDF draws the same. Offered in
+the builder under Spread and relation, and added to the demo's people report.
+The embed bundle grows by 0.3 KB gzip.
+
 **Density charts.** `chart: density` draws how a number spreads as a smooth
 curve — where it bunches and where it thins out — one curve for each category
 of `x`, laid over each other, with a dashed rule at each median. It reads its
