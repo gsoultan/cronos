@@ -22,6 +22,10 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
+distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
+host that budgeted its page around 45 KB should allow for the rest.
+
 **Ridgeline charts.** `chart: ridgeline` draws a density curve for each
 category of `x` in a row of its own, first at the top and named down the
 left, each rising into the row behind it: many categories' shapes in order
