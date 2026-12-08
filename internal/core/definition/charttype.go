@@ -154,6 +154,11 @@ const (
 	// rows are thick: every row where there are a hundred or fewer, a
 	// hundredth of them each where there are more.
 	BeeswarmChart ChartType = "beeswarm"
+	// EcdfChart draws each category of x as the share of its rows at or below
+	// each value along the number's scale, a stepped line climbing from none
+	// to all: where a quarter, a half, nine in ten of them are, read straight
+	// off, and categories compared without bins or smoothing.
+	EcdfChart ChartType = "ecdf"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -165,7 +170,7 @@ var chartTypes = []ChartType{
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
 	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
 	WaffleChart, TreeChart, CandlestickChart, LollipopChart, SlopeChart, ButterflyChart, RadialChart,
-	DensityChart, ViolinChart, RidgelineChart, BeeswarmChart,
+	DensityChart, ViolinChart, RidgelineChart, BeeswarmChart, EcdfChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -271,9 +276,11 @@ func (c ChartType) Distributes() bool {
 // Quantiles reports whether the chart draws a number's spread from its rows
 // in a hundred ranked groups a category, read as a box plot reads them — y
 // the number, x what it is split by — rather than folded to five numbers:
-// a density's curve, a violin, a ridgeline's rows, a beeswarm's dots.
+// a density's curve, a violin, a ridgeline's rows, a beeswarm's dots, a
+// cumulative share's rises.
 func (c ChartType) Quantiles() bool {
-	return c == DensityChart || c == ViolinChart || c == RidgelineChart || c == BeeswarmChart
+	return c == DensityChart || c == ViolinChart || c == RidgelineChart || c == BeeswarmChart ||
+		c == EcdfChart
 }
 
 // Upright reports whether a chart drawn from quantiles stands its number up

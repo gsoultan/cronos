@@ -1758,3 +1758,13 @@ test('a beeswarm writes its measure unfolded and reads back', () => {
   expect(emitted).not.toContain('aggregate')
   expect(readReport(emitted).input.blocks[0]).toMatchObject({ kind: 'beeswarm', field: 'salary', groupBy: 'location' })
 })
+
+test('a cumulative share writes its measure unfolded and reads back', () => {
+  const emitted = report({
+    name: 'Shapes', slug: 'shapes', dataset: 'tickets',
+    blocks: [{ kind: 'ecdf', title: 'Resolution', field: 'hours', aggregate: 'sum', groupBy: 'priority' }],
+  })
+  expect(emitted).toContain('chart: ecdf')
+  expect(emitted).not.toContain('aggregate')
+  expect(readReport(emitted).input.blocks[0]).toMatchObject({ kind: 'ecdf', field: 'hours', groupBy: 'priority' })
+})

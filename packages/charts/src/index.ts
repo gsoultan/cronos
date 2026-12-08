@@ -26,6 +26,7 @@ import { radialBlock } from './blocks/radial'
 import { densityBlock } from './blocks/density'
 import { violinBlock } from './blocks/violin'
 import { beeswarmBlock } from './blocks/beeswarm'
+import { ecdfBlock } from './blocks/ecdf'
 import { mekkoBlock } from './blocks/mekko'
 import { waffleBlock } from './blocks/waffle'
 import { treeBlock } from './blocks/hierarchy'
@@ -173,6 +174,8 @@ function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {
       return violinBlock(b)
     case 'beeswarm':
       return beeswarmBlock(b)
+    case 'ecdf':
+      return ecdfBlock(b)
     default:
       return unsupported(`${b.chart} charts need a newer viewer`)
   }
