@@ -89,6 +89,9 @@ func drawOn(c *document.Chart, b Block) {
 		printDiverging(c, b)
 	case b.Chart == "bump":
 		printBump(c, b)
+	case b.Chart == "radial":
+		printRadial(c, b.Series)
+		c.Aspect, c.Height = 1, radialSide
 	case b.Chart == "slope":
 		printSlope(c, b)
 	case b.Chart == "lollipop":

@@ -148,6 +148,14 @@ spec:
           x: {field: category}
           y: {field: revenue, aggregate: sum}
 
+        # The four regions as rings, the largest outermost: the year's split at
+        # a glance, for the top of the page.
+        - kind: chart
+          chart: radial
+          title: Revenue by region
+          x: {field: region}
+          y: {field: revenue, aggregate: sum}
+
         # Every account manager's margin, largest first: a stem and a dot each
         # reads as a ranking where a dozen solid bars read as a wall.
         - kind: chart
@@ -272,6 +280,12 @@ spec:
           chart: waffle
           title: Revenue by category, out of a hundred
           x: {field: category}
+          y: {field: revenue, aggregate: sum}
+
+        - kind: chart
+          chart: radial
+          title: Revenue by region
+          x: {field: region}
           y: {field: revenue, aggregate: sum}
 
         - kind: chart
