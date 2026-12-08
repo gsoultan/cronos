@@ -129,6 +129,9 @@ func (b Block) measuredJSON(out map[string]any) bool {
 		out["bullets"], out["bands"] = b.Bullets, b.Bands
 	case b.Bins != nil:
 		out["bins"] = b.Bins
+		if b.PerDot > 0 {
+			out["perDot"] = b.PerDot
+		}
 	case b.Dumbbells != nil:
 		out["dumbbells"], out["ends"] = b.Dumbbells, b.Ends
 	case b.Variances != nil:

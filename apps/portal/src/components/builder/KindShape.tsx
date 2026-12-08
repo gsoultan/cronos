@@ -82,6 +82,12 @@ export function shape(kind: TileKind) {
           stroke="var(--color-surface)" strokeWidth="1" />
       ))
 
+    case 'dotplot':
+      // Stacks of dots, one a row, tallest in the middle.
+      return [1, 2, 4, 5, 4, 3, 2, 1].map((h, i) => Array.from({ length: h }, (_, k) => (
+        <circle key={`${i}-${k}`} cx={15 + i * 13} cy={58 - k * 11} r="5" fill={s(1)} />
+      )))
+
     case 'boxplot':
       return [[24, 18, 30, 40, 52, 58], [60, 10, 20, 28, 38, 46], [96, 22, 32, 36, 44, 54]].map(
         ([x = 0, hi = 0, q3 = 0, med = 0, q1 = 0, lo = 0]) => (

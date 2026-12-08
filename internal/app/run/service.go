@@ -262,7 +262,7 @@ func (s *Service) block(ctx context.Context, r definition.Report, blk definition
 	}
 	var out Block
 	switch {
-	case blk.Chart == definition.HistogramChart:
+	case blk.Chart.Binned():
 		out, err = s.histogram(ctx, blk, ds, engine, params, filters, pr)
 	case blk.Kind == definition.StatBlock && blk.Trend != nil:
 		out, err = s.trended(ctx, blk, ds, engine, params, filters, pr)

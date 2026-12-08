@@ -21,6 +21,14 @@ import (
 // not say.
 const defaultBins = 12
 
+// dotplotBins is about how many bins a dot plot cuts when its report does
+// not say: narrower than a histogram's, each a stack of dots as wide as one.
+const dotplotBins = 24
+
+// dotplotStack is the most dots a dot plot stacks in a bin before each dot
+// stands for more than one row.
+const dotplotStack = 20
+
 // histogram draws a histogram: its range surveyed, cut into bins on round
 // numbers, and each bin's rows counted — two statements over the rows the
 // caller may read, neither of which brings a row into Go.
@@ -40,7 +48,11 @@ func (s *Service) histogram(ctx context.Context, blk definition.Block, ds defini
 	if n == 0 {
 		return out, nil
 	}
-	bins := binsFor(lo, hi, orDefault(blk.Bins, defaultBins))
+	want := defaultBins
+	if blk.Chart == definition.DotplotChart {
+		want = dotplotBins
+	}
+	bins := binsFor(lo, hi, orDefault(blk.Bins, want))
 	p, err := engine.Builder.BuildHistogram(ds, blk, params, filters, pr, bins)
 	if err != nil {
 		return Block{}, err
@@ -51,7 +63,36 @@ func (s *Service) histogram(ctx context.Context, blk definition.Block, ds defini
 	}
 	defer rows.Close()
 	err = out.readBins(rows, bins)
+	if blk.Chart == definition.DotplotChart {
+		// The dots are the count: no scale up the side to read it from.
+		out.PerDot, out.YAxis = perDot(out.Bins), nil
+	}
 	return out, err
+}
+
+// perDot is how many rows each of a dot plot's dots stands for: one where
+// the fullest bin stacks dotplotStack or fewer, and otherwise the least of
+// 2, 5, 10, 20, 50… that brings it down to that.
+func perDot(bins []Bin) int {
+	most := 0.0
+	for _, b := range bins {
+		most = math.Max(most, b.Value)
+	}
+	each := 1
+	for k := 0; most/float64(each) > dotplotStack; k++ {
+		each = []int{2, 5, 10}[k%3] * int(math.Pow(10, float64(k/3)))
+	}
+	return each
+}
+
+// stackOf is how many dots a dot plot stacks for a bin of this many rows, each
+// standing for each: to the nearest, and never none for a bin with a row in
+// it, so a bin the scale rounds away is still there.
+func stackOf(rows float64, each int) int {
+	if rows <= 0 {
+		return 0
+	}
+	return max(int(math.Round(rows/float64(max(each, 1)))), 1)
 }
 
 // surveyRange reads a histogram's survey: its number's least and greatest

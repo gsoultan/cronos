@@ -98,7 +98,7 @@ func (b *Block) writeChart(blk definition.Block, ds definition.Dataset) {
 	case blk.Chart.Quantiles():
 		b.writeSpreads(y)
 		return
-	case blk.Chart == definition.HistogramChart:
+	case blk.Chart.Binned():
 		b.writeBins(formatOf(ds, blk.X.Field), y)
 	}
 	b.writeMarks(y)

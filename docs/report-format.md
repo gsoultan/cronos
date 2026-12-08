@@ -726,6 +726,7 @@ The type is a closed set, checked when the report is stored:
 | `radar` | `x` dimension, `y` measure | A spoke per category, a shape per series |
 | `bullet` | `y` measure, plus `target:`; `x` optional | A bar per category against its target |
 | `histogram` | `x` number; `y` measure optional; `bins:` | How a number's rows spread across its range |
+| `dotplot` | `x` number; `bins` optional | A histogram's bins drawn as stacks of dots, a dot a row or a round number of rows |
 | `boxplot` | `y` number; `x` dimension optional | Each category's quartiles, median and whiskers |
 | `sankey` | `x` + `series` dimensions, `y` | A band from each category of `x` to each of `series` |
 | `sunburst` | `x` + `series` dimensions, `y` | `series` as an inner ring, its parts of `x` around it |
@@ -855,6 +856,22 @@ carries a hundred dots, not four million.
   title: Salary by location
   x: {field: location}
   y: {field: salary}
+```
+
+A `dotplot` reads a `histogram`'s fields — `x` the number, `bins` about how
+many ranges to cut it into, 24 unless it says — and stacks a dot in its range
+for each row, so the counts are dots to tally rather than heights to read off
+a scale; there is no scale up the side. Where the fullest range has more than
+twenty rows a dot stands for 2, 5, 10, 20, 50… rows, the least that fits, and
+a key under the chart says how many; a range's stack is its rows to the
+nearest dot, and a range with any rows keeps at least one. A dot plot counts
+rows, so it takes no `y`.
+
+```yaml
+- kind: chart
+  chart: dotplot
+  title: Engagement scores
+  x: {field: engagement}
 ```
 
 An `ecdf` — a cumulative share — reads the same fields and draws each

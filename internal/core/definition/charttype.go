@@ -159,6 +159,11 @@ const (
 	// to all: where a quarter, a half, nine in ten of them are, read straight
 	// off, and categories compared without bins or smoothing.
 	EcdfChart ChartType = "ecdf"
+	// DotplotChart cuts x's range into bins as a histogram does and stacks a
+	// dot for each row in its bin — or for each few rows, the same number
+	// each, where there are too many to stack — so the counts are dots to
+	// tally rather than heights to read off a scale.
+	DotplotChart ChartType = "dotplot"
 )
 
 // chartTypes is every type, in the order an error message should list them.
@@ -170,7 +175,7 @@ var chartTypes = []ChartType{
 	CalendarChart, ParetoChart, TimelineChart, DumbbellChart, VarianceChart,
 	DivergingChart, BumpChart, ControlChart, CohortChart, MarimekkoChart,
 	WaffleChart, TreeChart, CandlestickChart, LollipopChart, SlopeChart, ButterflyChart, RadialChart,
-	DensityChart, ViolinChart, RidgelineChart, BeeswarmChart, EcdfChart,
+	DensityChart, ViolinChart, RidgelineChart, BeeswarmChart, EcdfChart, DotplotChart,
 }
 
 // Valid reports whether c is a type every renderer knows how to refuse or draw.
@@ -270,8 +275,12 @@ func (c ChartType) Plots() bool { return c == ScatterChart || c == BubbleChart }
 // read row by row in the database rather than folded per category: a
 // histogram's bins, a box plot's quartiles.
 func (c ChartType) Distributes() bool {
-	return c == HistogramChart || c == BoxplotChart || c.Quantiles()
+	return c.Binned() || c == BoxplotChart || c.Quantiles()
 }
+
+// Binned reports whether the chart cuts x's range into bins on round numbers
+// and counts the rows in each: a histogram's columns, a dot plot's stacks.
+func (c ChartType) Binned() bool { return c == HistogramChart || c == DotplotChart }
 
 // Quantiles reports whether the chart draws a number's spread from its rows
 // in a hundred ranked groups a category, read as a box plot reads them — y

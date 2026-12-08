@@ -96,6 +96,8 @@ func drawOn(c *document.Chart, b Block) {
 		printSlope(c, b)
 	case b.Chart == "lollipop":
 		printLollipops(c, b)
+	case b.Chart == "dotplot":
+		printDotplot(c, b)
 	case b.Bins != nil:
 		printBins(c, b)
 	case b.Chart == "beeswarm":

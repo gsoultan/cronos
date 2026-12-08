@@ -1768,3 +1768,16 @@ test('a cumulative share writes its measure unfolded and reads back', () => {
   expect(emitted).not.toContain('aggregate')
   expect(readReport(emitted).input.blocks[0]).toMatchObject({ kind: 'ecdf', field: 'hours', groupBy: 'priority' })
 })
+
+test('a dot plot bins its number, counts with no measure, and round trips', () => {
+  const yaml = report({
+    name: 'R', slug: 'r', dataset: 'people',
+    blocks: [{ kind: 'dotplot', title: 'Tenure', xField: 'tenure', field: 'salary', aggregate: 'sum', bins: 30 }],
+  })
+  expect(yaml).toContain('chart: dotplot')
+  expect(yaml).toContain('x:\n            field: tenure')
+  expect(yaml).not.toContain('y:')
+  expect(yaml).toContain('bins: 30')
+  const back = readReport(yaml).input.blocks[0]
+  expect([back?.kind, back?.xField, back?.bins, back?.groupBy]).toEqual(['dotplot', 'tenure', 30, undefined])
+})

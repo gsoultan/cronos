@@ -112,6 +112,9 @@ type Block struct {
 	// category, read against YAxis.
 	Bins  []Bin `json:"bins,omitempty"`
 	Boxes []Box `json:"boxes,omitempty"`
+	// PerDot is how many rows each of a dot plot's dots stands for: one,
+	// or a round number where the fullest bin has too many to stack.
+	PerDot int `json:"perDot,omitempty"`
 	// Spreads are a chart's drawn from quantiles, one a category: a
 	// density's curves along XAxis, a violin's up YAxis.
 	Spreads []Spread `json:"spreads,omitempty"`

@@ -436,6 +436,8 @@ tr:last-child td { border-bottom: 0 }
 .marks:hover .swarm:not(:hover), .marks:hover .ecdf:not(:hover) { opacity: 0.45 }
 /* A cumulative share's line, and a wider stroke along it to hover. */
 .ecdf-hit { fill: none; stroke: transparent; stroke-width: 12 }
+/* A dot plot's stacks: hovering one dims the rest. */
+.marks:hover .stack:not(:hover) { opacity: 0.45 }
 
 /* A sankey's bands in their source's colour, softened, and the ones through
    a node pointed at lit while the rest fall back. A target is drawn in the

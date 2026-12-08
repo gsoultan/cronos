@@ -800,6 +800,8 @@ export interface ChartBlock {
   /** A histogram's bins, read along `xAxis`; a box plot's boxes, one a
    *  category, read against `yAxis`. */
   bins?: Bin[]
+  /** How many rows each of a dot plot's dots stands for. */
+  perDot?: number
   boxes?: Box[]
   /** A chart drawn from quantiles: a spread a category. */
   spreads?: Spread[]

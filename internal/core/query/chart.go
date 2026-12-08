@@ -36,7 +36,7 @@ func (b Builder) chartSQL(ds definition.Dataset, blk definition.Block, inner str
 		return b.plotSQL(ds, blk, inner)
 	case blk.Chart.Targeted():
 		return b.targetSQL(ds, blk, inner)
-	case blk.Chart == definition.HistogramChart:
+	case blk.Chart.Binned():
 		// The survey: the bins are cut from its range, and read by
 		// BuildHistogram once they are.
 		return b.rangeSQL(ds, blk, inner)

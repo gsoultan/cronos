@@ -7,3 +7,9 @@ package run
 
 // Swarm is swarm, for tests.
 var Swarm = swarm
+
+// PerDot and StackOf are a dot plot's tally, for its tests.
+var (
+	PerDot  = perDot
+	StackOf = stackOf
+)

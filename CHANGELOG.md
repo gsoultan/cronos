@@ -22,6 +22,14 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Dot plots.** `chart: dotplot` cuts `x`'s range into bins as a histogram does
+and stacks a dot in each for every row, so the counts are dots to tally. Past
+twenty rows in the fullest bin a dot stands for a round number of rows, which
+a key under the chart says. Fields as a histogram's, with no `y`; `bins`
+defaults to 24. The dots pop in as the chart comes into view, and the PDF
+draws the same stacks. Offered in the builder under Spread and relation, and
+added to the demo's people report. The embed bundle grows by 0.3 KB gzip.
+
 **Cumulative share charts.** `chart: ecdf` draws each category of `x` as the
 share of its rows at or below each value of `y`, a line climbing from none on
 the left to all on the right, with the share up the left in quarters: read

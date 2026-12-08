@@ -133,6 +133,14 @@ spec:
           x: {field: location}
           y: {field: salary}
 
+        # Engagement scores stacked a dot at a time: a count to tally, and
+        # the gap between the engaged and the rest.
+        - kind: chart
+          chart: dotplot
+          title: Engagement scores, stacked
+          filter: status = 'Active'
+          x: {field: engagement}
+
         - kind: chart
           chart: heatmap
           title: Where each department works
@@ -227,6 +235,11 @@ spec:
           filter: status = 'Active'
           x: {field: location}
           y: {field: salary}
+        - kind: chart
+          chart: dotplot
+          title: Engagement scores, stacked
+          filter: status = 'Active'
+          x: {field: engagement}
         - kind: chart
           chart: butterfly
           title: Left and hired this year, by department
