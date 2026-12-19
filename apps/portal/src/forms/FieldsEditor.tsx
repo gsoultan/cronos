@@ -1,10 +1,40 @@
 import { Select, Switch, TextInput } from '@mantine/core'
-import type { Field, FieldType } from '../lib/types'
+import type { Aggregate, Field, FieldType, Formula } from '../lib/types'
 
 interface Props {
   fields: Field[]
   onChange: (fields: Field[]) => void
+  /** Takes a calculated field away. The query's own columns stay. */
+  onRemove?: (name: string) => void
 }
+
+/* Role and aggregate in one choice: a measure is only ever summarised one way
+   by default, and "Summarise" alone left that way unsaid. A sum is right for
+   money and wrong for a rate, which is why it is asked. */
+const USES: { value: 'dimension' | Aggregate; label: string }[] = [
+  { value: 'dimension', label: 'Group or filter by' },
+  { value: 'sum', label: 'Summarise as total' },
+  { value: 'avg', label: 'Summarise as average' },
+  { value: 'min', label: 'Summarise as lowest' },
+  { value: 'max', label: 'Summarise as highest' },
+  { value: 'count', label: 'Summarise as count' },
+]
+
+function useOf(f: Field): 'dimension' | Aggregate {
+  return f.role === 'dimension' ? 'dimension' : f.aggregate ?? 'sum'
+}
+
+function fromUse(v: string | null): Partial<Field> {
+  return !v || v === 'dimension'
+    ? { role: 'dimension' }
+    : { role: 'measure', aggregate: v as Aggregate }
+}
+
+/* Inline rather than a class: an arbitrary grid template is a rule in the
+   stylesheet every page loads, for one table on one form. */
+const COLUMNS = { gridTemplateColumns: 'minmax(110px,1fr) minmax(140px,1fr) 130px 190px 130px 60px' }
+
+const SIGN: Record<Formula['op'], string> = { add: '+', subtract: '−', multiply: '×', divide: '÷' }
 
 const TYPES: { value: FieldType; label: string }[] = [
   { value: 'string', label: 'Text' },
@@ -31,7 +61,7 @@ const FORMATS = [
  * even offered. Get these right once here and nobody has to think about them
  * again.
  */
-export function FieldsEditor({ fields, onChange }: Props) {
+export function FieldsEditor({ fields, onChange, onRemove }: Props) {
   const set = (i: number, patch: Partial<Field>) =>
     onChange(fields.map((f, j) => (j === i ? { ...f, ...patch } : f)))
 
@@ -45,16 +75,17 @@ export function FieldsEditor({ fields, onChange }: Props) {
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-line">
-      <div className="grid grid-cols-[1fr_1fr_140px_150px_140px_90px] gap-3 border-b border-line
+    <div className="overflow-x-auto rounded-lg border border-line">
+      <div style={{ minWidth: 840 }}>
+      <div style={COLUMNS} className="grid gap-3 border-b border-line
                       bg-sunken px-4 py-2 text-micro font-semibold tracking-[0.04em]
                       text-ink-secondary uppercase">
         <span>Column</span><span>Label</span><span>Type</span>
-        <span>Role</span><span>Format</span><span>Hidden</span>
+        <span>Use as</span><span>Format</span><span>Hidden</span>
       </div>
       {fields.map((f, i) => (
-        <div key={f.name}
-          className="grid grid-cols-[1fr_1fr_140px_150px_140px_90px] items-center gap-3
+        <div key={f.name} style={COLUMNS}
+          className="grid items-center gap-3
                      border-b border-line px-4 py-2 last:border-b-0 hover:bg-hover">
           <span className="truncate font-mono text-caption text-ink-secondary">{f.name}</span>
 
@@ -66,11 +97,7 @@ export function FieldsEditor({ fields, onChange }: Props) {
             onChange={(v) => set(i, { type: (v ?? 'string') as FieldType })} />
 
           <Select size="xs" allowDeselect={false} aria-label={`Role of ${f.name}`}
-            data={[
-              { value: 'dimension', label: 'Group or filter by' },
-              { value: 'measure', label: 'Summarise' },
-            ]}
-            value={f.role} onChange={(v) => set(i, { role: (v ?? 'dimension') as Field['role'] })} />
+            data={USES} value={useOf(f)} onChange={(v) => set(i, fromUse(v))} />
 
           <Select size="xs" data={FORMATS} value={f.format ?? ''} allowDeselect={false}
             aria-label={`Format of ${f.name}`}
@@ -81,8 +108,26 @@ export function FieldsEditor({ fields, onChange }: Props) {
               never offered to a report author — the place to put an id. */}
           <Switch size="xs" checked={!!f.hidden} aria-label={`Hide ${f.name}`}
             onChange={(e) => set(i, { hidden: e.currentTarget.checked })} />
+
+          {f.formula && (
+            <span style={{ gridColumn: '1 / -1' }} className="flex items-center gap-3 text-caption text-ink-muted"
+              data-testid="formula">
+              <span>Calculated: {sideOf(f.formula.left, fields)} {SIGN[f.formula.op]} {sideOf(f.formula.right, fields)}</span>
+              {onRemove && (
+                <button type="button" onClick={() => onRemove(f.name)} aria-label={`Remove ${f.name}`}
+                  className="cursor-pointer underline hover:text-ink">Remove</button>
+              )}
+            </span>
+          )}
         </div>
       ))}
+      </div>
     </div>
   )
+}
+
+/** A formula's side as an author reads it: the field's label, or the number. */
+function sideOf(side: string, fields: Field[]): string {
+  const f = fields.find((x) => x.name === side)
+  return f ? f.label || f.name : side
 }

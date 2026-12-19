@@ -1,7 +1,7 @@
 import { carryOver, document, fromYaml, toYaml, unmodelled, type Yaml } from './yaml'
 import { reference, referenced, sourceSecret } from './secrets'
 import { DEFAULT_TIME_GRAIN } from './maps'
-import { BINNED, BOXED, type BasemapProvider, type Field, type Param, type Tile, type TileKind, type TileMap } from './types'
+import { BINNED, BOXED, type BasemapProvider, type Field, type Formula, type FormulaOp, type Param, type Tile, type TileKind, type TileMap } from './types'
 
 /**
  * Form state to a definition document.
@@ -309,16 +309,20 @@ function field(f: Field): Yaml {
     role: f.role,
     label: f.label || undefined,
     hidden: f.hidden || undefined,
-    // Sum, because the field editor does not ask and a measure with no
+    // Sum where the author has not chosen, because a measure with no
     // aggregate is refused on save. It is the right default for money and the
-    // wrong one for a rate, so the editor should offer the choice — until it
-    // does, an author changes one line in the file rather than being unable to
-    // save at all.
-    aggregate: f.role === 'measure' ? 'sum' : undefined,
+    // wrong one for a rate, which is why the editor asks.
+    aggregate: f.role === 'measure' ? f.aggregate ?? 'sum' : undefined,
     format: f.format === 'preformatted' ? undefined : f.format,
     currency: f.format === 'currency' ? f.currency || undefined : undefined,
     decimals: f.decimals,
+    formula: f.formula ? { left: f.formula.left, op: f.formula.op, right: formulaSide(f.formula.right) } : undefined,
   }
+}
+
+/** A number side is written as a number, so the file reads as an author would write it. */
+function formulaSide(side: string): Yaml {
+  return /^-?[0-9]+(\.[0-9]+)?$/.test(side) ? Number(side) : side
 }
 
 /**
@@ -1210,7 +1214,18 @@ function readField(v: Yaml): Field {
     // The writer omits `preformatted`, because it means "leave the value
     // alone" and the absence of a format says the same thing.
     format: (str(f.format) || 'preformatted') as Field['format'],
+    // Read back so an edit keeps them: the writer used to put `sum` on every
+    // measure and nothing else, and an average rating saved from the editor
+    // came back a sum with its currency and places gone.
+    aggregate: (str(f.aggregate) || undefined) as Field['aggregate'],
+    currency: str(f.currency) || undefined,
+    decimals: typeof f.decimals === 'number' ? f.decimals : undefined,
+    formula: f.formula ? readFormula(asMap(f.formula)) : undefined,
   }
+}
+
+function readFormula(f: { [key: string]: Yaml }): Formula {
+  return { left: String(f.left ?? ''), op: str(f.op) as FormulaOp, right: String(f.right ?? '') }
 }
 
 /** A report. Blocks come back as the builder's palette names, not the file's. */

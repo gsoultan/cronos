@@ -115,7 +115,10 @@ func (d Dataset) validateFields() error {
 		}
 		seen[f.Name] = true
 	}
-	return d.validateCurrencyRefs(seen)
+	if err := d.validateCurrencyRefs(seen); err != nil {
+		return err
+	}
+	return d.validateFormulas()
 }
 
 func (d Dataset) validateCurrencyRefs(known map[string]bool) error {
