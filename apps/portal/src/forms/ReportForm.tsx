@@ -98,7 +98,10 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
      the carry-over to keep them, which meant they could be read but never
      changed. */
   const [filters, setFilters] = useState<ReportFilter[]>(() => stored?.filters ?? [])
-  const [outputs, setOutputs] = useState<string[]>(['interactive'])
+  /* What the report comes out in. Read from the stored profiles, so a report
+     that already prints opens with PDF ticked, and written on save. */
+  const [outputs, setOutputs] = useState<string[]>(() =>
+    stored?.outputs?.length ? stored.outputs : ['interactive'])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   /* Building or previewing. The draft stays in this form either way, so
      switching back and forth loses nothing. */
@@ -133,6 +136,8 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
     return {
       name: value.name, slug: value.slug, description: value.description,
       folder: value.folder, dataset: value.dataset, output: stored?.output,
+      profiles: stored?.profiles, outputs,
+      sheetColumns: fields.filter((f) => !f.hidden).map((f) => f.name),
       // The builder's own vocabulary, translated in one place — see
       // definitions.ts. A block that is a "bar" here is a chart there.
       filters,

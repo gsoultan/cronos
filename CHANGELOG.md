@@ -28,6 +28,16 @@ document" — no workbook ever left cronos, though the panel offered it. They no
 deliver the workbook, under the sender's row scope, named `.xlsx` by the
 output's renderer rather than its name.
 
+**The report editor keeps every output on save.** Opening a report with a PDF
+or Excel profile in the portal's editor and saving it used to delete those
+profiles — the editor warned "Saving here drops … parts of this file" and then
+did. They are now written back whole, in their places. The Outputs checkboxes
+in the editor's rail also take effect: they open ticked for the profiles a
+report has, ticking PDF adds a PDF laid out like the screen, ticking Excel adds
+a workbook of the dataset's visible fields, and unticking one removes it. A
+decimal like `1.0` in a definition is no longer written back as the text
+`"1.0"`, which the server refused.
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.
