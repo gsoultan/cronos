@@ -734,6 +734,8 @@ export interface ChartBlock {
   /** Which chart. A new type here is not a new block kind. */
   chart: string
   title: string
+  /** How much of its row the author gave it. Absent, the chart decides. */
+  width?: 'full' | 'half'
   /** Points in the order they should be drawn, for the types that draw one
    *  series. Always present — empty, not absent, on the types that carry their
    *  points in one of the fields below instead. */

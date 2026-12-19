@@ -22,6 +22,11 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**A chart can take the whole row, or half of it.** `width: full` or `width:
+half` on a chart, set in the report builder under **Look**, is honoured by the
+portal and the embed; unset keeps each viewer's own layout. Any other value, or
+a width on a block that is not a chart, is refused when the report is saved.
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.

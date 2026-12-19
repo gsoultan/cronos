@@ -974,3 +974,22 @@ func TestAShareChartCarriesItsWhole(t *testing.T) {
 		t.Errorf("the whole is not sent: %s", raw)
 	}
 }
+
+func TestAChartsWidthReachesTheViewer(t *testing.T) {
+	out := marshal(t, draw(t, `- kind: chart
+  chart: bar
+  title: Parcels by region
+  width: full
+  x: {field: region}
+  y: {field: parcels}`))
+	if out["width"] != "full" {
+		t.Errorf("width = %v, want full", out["width"])
+	}
+	if _, ok := marshal(t, draw(t, `- kind: chart
+  chart: bar
+  title: t
+  x: {field: region}
+  y: {field: parcels}`))["width"]; ok {
+		t.Error("a chart with no width says one")
+	}
+}

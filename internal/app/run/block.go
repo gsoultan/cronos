@@ -28,6 +28,9 @@ type Block struct {
 	// chart later is a new value here rather than a new kind every renderer
 	// has to learn.
 	Chart string `json:"chart,omitempty"`
+	// Width is how much of its row the author gave a chart: "full", "half",
+	// or empty for the viewer's own choice.
+	Width string `json:"width,omitempty"`
 	// Never omitempty. A nil slice would drop the key entirely, and a viewer
 	// reading `series.map` on a report that matched no rows crashes on the
 	// emptiest, most ordinary case there is. An empty array is data; a missing

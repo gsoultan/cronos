@@ -137,6 +137,9 @@ func (b Block) validate(output string, i int, reportDefault string) error {
 	case b.PageSize < 0:
 		return fmt.Errorf("%w: %s block %d has a negative pageSize", ErrInvalid, output, i)
 	}
+	if err := b.validateWidth(output, i); err != nil {
+		return err
+	}
 	return b.validateShape(output, i)
 }
 

@@ -79,9 +79,11 @@ export function drawBlock(b: Block, opts: DrawOptions = {}): HTMLElement {
  * for the same reason the one above does.
  */
 export function drawChart(b: ChartBlock, opts: DrawOptions = {}): HTMLElement {
-  if (b.chart === 'map') return mapBlock(b, opts)
-  const panel = drillable(chartOf(b, opts), b, opts)
-  return opts.still ? panel : arrive(panel)
+  const panel = b.chart === 'map' ? mapBlock(b, opts) : drillable(chartOf(b, opts), b, opts)
+  // The author's width, where they gave one, over the chart's own: most take
+  // the row and a pie or a gauge shares it.
+  if (b.width) panel.classList.toggle('wide', b.width === 'full')
+  return opts.still || b.chart === 'map' ? panel : arrive(panel)
 }
 
 function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {

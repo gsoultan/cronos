@@ -277,6 +277,7 @@ func (s *Service) block(ctx context.Context, r definition.Report, blk definition
 	}
 	out.reference(blk)
 	out.writeAs(blk, ds)
+	out.Width = string(blk.Width)
 	return out, nil
 }
 

@@ -1781,3 +1781,20 @@ test('a dot plot bins its number, counts with no measure, and round trips', () =
   const back = readReport(yaml).input.blocks[0]
   expect([back?.kind, back?.xField, back?.bins, back?.groupBy]).toEqual(['dotplot', 'tenure', 30, undefined])
 })
+
+test('a chart keeps the width its author gave it through the round trip', () => {
+  const input = {
+    name: 'Sales', slug: 'sales', dataset: 'orders',
+    blocks: [
+      { kind: 'bar', title: 'By region', field: 'revenue', groupBy: 'region', width: 'full' as const },
+      { kind: 'pie', title: 'By channel', field: 'revenue', groupBy: 'channel', width: 'half' as const },
+      { kind: 'line', title: 'By month', field: 'revenue', groupBy: 'ordered_at', grain: 'month' },
+    ],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('width: full')
+  expect(emitted).toContain('width: half')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks.map((b) => b.width)).toEqual(['full', 'half', undefined])
+})

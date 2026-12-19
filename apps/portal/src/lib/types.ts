@@ -159,6 +159,9 @@ export interface Tile {
   facet?: boolean
   /** A timeline's line at the present day. */
   today?: boolean
+  /** How much of its row a chart takes: all of it, or half beside another.
+   *  Undefined is the report's own choice, half in the portal. */
+  width?: 'full' | 'half'
   /** The horizontal measure of a scatter or bubble, whose x is a number
    *  rather than a bucket. */
   xField?: string

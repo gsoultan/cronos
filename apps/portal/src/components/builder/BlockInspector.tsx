@@ -99,6 +99,11 @@ function rebind(
   }
 }
 
+/** The blocks that take no width: figures share a strip, and the rest take
+ *  their row. */
+const UNSIZED = ['stat', 'table', 'pivot', 'text']
+const WIDTHS = [{ value: 'half', label: 'Half the row' }, { value: 'full', label: 'The whole row' }]
+
 export function BlockInspector({
   block, fields, datasets, defaultDataset, onChange, part = 'data',
 }: Props) {
@@ -423,6 +428,13 @@ function BlockLook({ block, measures, onChange }: {
           <TextInput value={block.title} onChange={(e) => onChange({ title: e.currentTarget.value })} />
         </Field>
 
+        {/* A chart shares its row with the next one unless it is given the row. */}
+        {!(UNSIZED as string[]).includes(block.kind) && (
+          <Field label="Width" help="Half sits beside the next chart; full takes the row.">
+            <Select data={WIDTHS} value={block.width ?? 'half'} allowDeselect={false} data-testid="chart-width"
+              onChange={(v) => onChange({ width: v === 'full' ? 'full' : 'half' })} />
+          </Field>
+        )}
 
         {is(STACKABLE, block.kind) && block.series && (
           <Field label="Series drawn">

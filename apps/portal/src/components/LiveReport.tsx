@@ -70,7 +70,7 @@ export function longestFigure(values: (string | undefined)[]): string | undefine
 /** Where a block from the server sits in the report. See sectionsOf. */
 export function placeOf(b: ReportBlock): Place {
   if (b.kind === 'stat') return 'stat'
-  if (b.kind === 'table' || (b.kind === 'chart' && b.facets)) return 'alone'
+  if (b.kind === 'table' || (b.kind === 'chart' && (b.facets || b.width === 'full'))) return 'alone'
   return 'shared'
 }
 

@@ -53,9 +53,9 @@ function pivotAxes(visible: Field[]): Partial<Tile> {
  * line, an area or a column, unstacked — `facet` on anything else is dropped
  * on the way to the server, and the block shares its row.
  */
-export function placeOfTile(block: Pick<Tile, 'kind' | 'facet' | 'series' | 'stacked'>): Place {
+export function placeOfTile(block: Pick<Tile, 'kind' | 'facet' | 'series' | 'stacked' | 'width'>): Place {
   if (block.kind === 'stat') return 'stat'
-  if (block.kind === 'table') return 'alone'
+  if (block.kind === 'table' || block.width === 'full') return 'alone'
   if (block.facet && block.series && !block.stacked && ['line', 'area', 'column'].includes(block.kind)) return 'alone'
   return 'shared'
 }

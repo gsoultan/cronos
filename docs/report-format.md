@@ -701,6 +701,25 @@ A check that fails — the network, a database restarting — leaves the figures
 on screen and the next check catches up. Exports, schedules and the rows behind
 a mark are not shared: they always read the source.
 
+### A chart's width
+
+A chart shares its row with the next one, or takes the whole of it:
+
+```yaml
+- kind: chart
+  chart: line
+  title: Revenue by month
+  width: full        # or half; unset leaves it to the viewer
+  x: {field: ordered_at, grain: month}
+  y: {field: revenue, aggregate: sum}
+```
+
+Unset, the portal sets charts two to a row and the embed gives most of them the
+row, a pie or a gauge sharing it. `width` is the author saying which, and both
+honour it. Only a chart takes one: a table, a pivot and a text block take their
+row already, and figures share a strip of their own. A page is one column, so
+the PDF and the workbook ignore it. The report builder sets it under **Look**.
+
 ### Charts
 
 `kind: chart` with a `chart:` type, rather than a block kind per visualisation —

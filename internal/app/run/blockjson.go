@@ -40,6 +40,9 @@ func (b Block) MarshalJSON() ([]byte, error) {
 	case "chart":
 		out["chart"] = b.Chart
 		out["series"] = nonNilBars(b.Series)
+		if b.Width != "" {
+			out["width"] = b.Width
+		}
 		b.chartJSON(out)
 		if len(b.Picks) > 0 {
 			out["picks"] = b.Picks

@@ -195,3 +195,8 @@ test('every figure in a report is sized by the longest of them', () => {
   expect(size(longestFigure(['154,652', '3'])!, true)).toBe(size('154,652', true))
   expect(longestFigure([undefined])).toBeUndefined()
 })
+
+test('a chart its author gave the whole row takes it in the report', () => {
+  const wide = { kind: 'chart', chart: 'bar', title: 'Wide', series: [], width: 'full' } as never
+  expect(rowsOf([chart('A'), wide, chart('B'), chart('C')]).map((r) => r.length)).toEqual([1, 1, 2])
+})
