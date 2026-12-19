@@ -1302,6 +1302,18 @@ measure's to say, and `better: lower` says it, for days to pay or tickets
 open. The periods are the same statement a line chart of the measure would
 be, over the same rows the tile's own figure reads.
 
+What the change is measured against is the reader's to choose, not the
+author's. A render request may carry `"compare": "year"`, and then the last
+period is set against the same period a year before — October 2026 against
+October 2025, a day or a week against the one 52 weeks earlier so a Monday
+meets a Monday — and labelled with it: "▲ 45.7% vs Oct 2025". That year is
+read even where the reader's own filter on the trend's date leaves it out,
+which it usually does; every other filter, and the reader's row scope, apply
+as to the figure. Where it held nothing the tile says "Nothing in Oct 2025 to
+compare with" rather than a change against the month before. `previous`, the
+period before, is the default; any other value is refused. The portal offers
+the choice above a report with a trended stat.
+
 A `stat` also takes a `target:`, as a gauge does: a fixed `value`, or a
 `field` folded over the same rows as the figure, in the same statement. The
 tile then draws a bar to the target under its figure and says how far along it

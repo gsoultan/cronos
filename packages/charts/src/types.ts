@@ -12,7 +12,8 @@
 export interface Delta {
   /** Already formatted, e.g. "+6.4%". */
   value: string
-  dir: 'up' | 'down'
+  /** none: nothing to compare with, and `label` says why. */
+  dir: 'up' | 'down' | 'none'
   /** Whether this direction is good news. Outstanding rising is not. */
   good: boolean
   label?: string
