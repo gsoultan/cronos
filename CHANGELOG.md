@@ -22,6 +22,17 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**BigQuery and Snowflake are datasources.** `driver: bigquery` takes
+`bigquery://project/dataset?location=…&maximumBytesBilled=…&credentials=…`, read
+as a service account or as the machine's own Google credentials; `driver:
+snowflake` takes gosnowflake's `user:password@account/database/schema?warehouse=…`.
+Both are read-only, and the portal's BigQuery card, which until now saved a
+definition the server refused, writes one it accepts; Snowflake has a card of
+its own. See "BigQuery and Snowflake" in
+[docs/report-format.md](docs/report-format.md). The two client libraries take
+the binary and the image from about 27 MB to about 75 MB; `-tags nowarehouse`
+builds without them.
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.

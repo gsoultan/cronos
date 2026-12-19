@@ -8,7 +8,7 @@
  */
 
 export type SourceKind =
-  | 'postgres' | 'mysql' | 'sqlserver' | 'sqlite' | 'clickhouse' | 'bigquery'
+  | 'postgres' | 'mysql' | 'sqlserver' | 'sqlite' | 'clickhouse' | 'bigquery' | 'snowflake'
   | 'objectstore' | 'api' | 'excel' | 'googlesheets' | 'synology'
 
 /*
@@ -30,6 +30,8 @@ export interface SourceSpec {
   icon: string
   shape: Shape
   connectHint: string
+  /** What the connection string looks like, for a `dsn` source. */
+  dsnPlaceholder?: string
   pushdown: Pushdown
   pushdownLabel: string
   pushdownHint: string
@@ -72,11 +74,28 @@ export const SOURCE_KINDS: SourceSpec[] = [
     ...FULL,
   },
   {
-    id: 'bigquery', label: 'BigQuery', hint: 'Warehouse', icon: '◈', shape: 'sql',
-    connectHint: 'Uses a service account. Set a scan limit — BigQuery bills per byte read.',
+    // A connection string rather than host and port: BigQuery has neither,
+    // only a project, a dataset and a key.
+    id: 'bigquery', label: 'BigQuery', hint: 'Warehouse', icon: '◈', shape: 'dsn',
+    connectHint: 'bigquery://project/dataset, read as a service account: put its JSON key, '
+      + 'base64-encoded, in a secret and add credentials=${secret:name|url}. Without one, cronos '
+      + 'uses the credentials of the machine it runs on. Set maximumBytesBilled — BigQuery bills '
+      + 'per byte read, and a query over the cap fails rather than costs.',
+    dsnPlaceholder: 'bigquery://acme-prod/sales?location=EU&maximumBytesBilled=10000000000',
     pushdown: 'full',
     pushdownLabel: 'Filters run in the warehouse',
     pushdownHint: 'Set a cost cap on this source: an auto-refreshing dashboard on a large table can be expensive.',
+  },
+  {
+    id: 'snowflake', label: 'Snowflake', hint: 'Warehouse', icon: '❄', shape: 'dsn',
+    connectHint: 'user:password@account/database/schema?warehouse=…, as Snowflake’s Go driver '
+      + 'reads it. A role that can only read is enough — cronos never writes. Pick a small '
+      + 'warehouse with auto-suspend: every query wakes it.',
+    dsnPlaceholder: 'report:${secret:sf_password}@acme-xy123/SALES/PUBLIC?warehouse=REPORTING',
+    pushdown: 'full',
+    pushdownLabel: 'Filters run in the warehouse',
+    pushdownHint: 'Snowflake bills for the time a warehouse runs: a dashboard refreshing every '
+      + 'minute keeps it awake.',
   },
   {
     // Not "Files on S3" any more. The driver reads Azure Blob, GCS and R2 as
