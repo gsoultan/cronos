@@ -440,6 +440,9 @@ export interface ReportBlockInput {
   columns?: string[]
   /** A table's columns that draw a data bar behind their figures. */
   bars?: string[]
+  /** A table's columns whose cells are coloured by their figure. Never a
+   *  column with bars. */
+  heat?: string[]
   /** A pivot across dates draws each row's line beside its name. */
   sparkline?: boolean
   /** A pivot's cells shaded on the heatmap ramp. */
@@ -470,7 +473,7 @@ export function tileOf(b: ReportBlockInput): Omit<Tile, 'id'> {
     bands: b.bands, bins: b.bins, trend: b.trend as Tile['trend'],
     better: b.better === 'lower' ? 'lower' : undefined, sigma: b.sigma, forecast: b.forecast, step: b.step, levels: b.levels, quadrants: b.quadrants,
     references: b.references as Tile['references'],
-    columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter,
+    columns: b.columns, bars: b.bars, heat: b.heat, sparkline: b.sparkline, shade: b.shade, filter: b.filter,
     sort: b.sort?.map((k) => ({ field: k.field, dir: k.dir as 'asc' | 'desc' | undefined })),
   }
 }
@@ -487,7 +490,7 @@ export function blockInput(b: Tile): ReportBlockInput {
     startField: b.startField, endField: b.endField,
     metrics: b.metrics, target: b.target, bands: b.bands, bins: b.bins, trend: b.trend, better: b.better, sigma: b.sigma, forecast: b.forecast, step: b.step, levels: b.levels, quadrants: b.quadrants,
     references: b.references,
-    columns: b.columns, bars: b.bars, sparkline: b.sparkline, shade: b.shade, filter: b.filter, sort: b.sort,
+    columns: b.columns, bars: b.bars, heat: b.heat, sparkline: b.sparkline, shade: b.shade, filter: b.filter, sort: b.sort,
   }
 }
 
@@ -622,6 +625,9 @@ function block(b: ReportBlockInput): Yaml {
       // would leave a bar the server refuses as naming nothing it shows.
       bars: b.bars?.filter((f) => b.columns?.includes(f)).length
         ? b.bars.filter((f) => b.columns?.includes(f)) : undefined,
+      // Colour only what is on the table and not already barred: the
+      // server refuses a column both coloured and barred.
+      heat: heated(b).length ? heated(b) : undefined,
     })
   }
   if (b.kind === 'pivot') {
@@ -1202,6 +1208,7 @@ function readBlock(v: Yaml): ReportBlockInput {
       kind, title: str(b.title), dataset: str(b.dataset) || undefined,
       columns: asList(b.columns).map(str), pageSize: num(b.pageSize),
       bars: b.bars ? asList(b.bars).map(str) : undefined,
+      heat: b.heat ? asList(b.heat).map(str) : undefined,
     }
   }
   if (kind === 'pivot') {
@@ -1378,4 +1385,9 @@ export function readSchedule(text: string): Loaded<ScheduleInput> {
 function bindField(expr: string | undefined): string | undefined {
   const m = /\{\{\s*\.row\.([A-Za-z0-9_]+)\s*\}\}/.exec(expr ?? '')
   return m ? m[1] : undefined
+}
+
+/** A table's coloured columns that it can colour: ones it shows that draw no bars. */
+function heated(b: { columns?: string[], bars?: string[], heat?: string[] }): string[] {
+  return (b.heat ?? []).filter((f) => b.columns?.includes(f) && !b.bars?.includes(f))
 }

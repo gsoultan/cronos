@@ -1667,6 +1667,27 @@ number has no bar. Each column must be one the table lists.
 The largest is the largest on the rows sent. A table cut at its page size
 scales its bars to that page, which holds the bars they are read against.
 
+### Coloured cells
+
+A table's `heat:` names columns whose cells are coloured by their figure, as a
+heatmap's are: on the same ramp, darkest for the highest, classed by quantile
+so a column with one outlier still uses every shade. Each column is classed on
+its own, because a table's columns are different measures, and a revenue and a
+margin share no scale. The browser, the embed and the PDF all colour the cells.
+A cell that is not a number stays plain. Each column must be one the table
+lists, and a column can't take both `heat` and `bars`.
+
+```yaml
+- kind: table
+  title: Reps this quarter
+  columns: [rep, revenue, margin, orders]
+  heat: [revenue, margin]
+  bars: [orders]
+```
+
+As with bars, the classes are taken from the rows sent, so a table cut at its
+page size colours that page.
+
 ### Maps
 
 A map is a chart type, and its layers are a list rather than a type per

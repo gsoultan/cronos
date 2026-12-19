@@ -203,6 +203,9 @@ export interface Tile {
   columns?: string[]
   /** A table's columns that draw a data bar behind their figures. */
   bars?: string[]
+  /** A table's columns whose cells are coloured by their figure. Never a
+   *  column with bars. */
+  heat?: string[]
   /** A pivot across dates draws each row's line beside its name. */
   sparkline?: boolean
   /** A pivot's cells shaded on the heatmap ramp. */

@@ -119,6 +119,9 @@ type Block struct {
 	// behind itself, as long as its share of the column's largest. See
 	// databars.go.
 	Bars []string `json:"bars,omitempty" yaml:"bars,omitempty"`
+	// Heat are the columns whose cells are coloured by their figure, each
+	// on the heatmap's ramp against the rest of its column. See heat.go.
+	Heat []string `json:"heat,omitempty" yaml:"heat,omitempty"`
 
 	// Pivot is the two dimensions a pivot crosses.
 	Pivot *Pivot `json:"pivot,omitempty" yaml:"pivot,omitempty"`

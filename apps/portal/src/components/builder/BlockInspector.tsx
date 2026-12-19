@@ -455,7 +455,20 @@ function BlockLook({ block, measures, onChange }: {
             <MultiSelect data-testid="table-bars" clearable placeholder="No bars"
               data={opts(measures.filter((m) => block.columns?.includes(m.name)))}
               value={(block.bars ?? []).filter((f) => block.columns?.includes(f))}
-              onChange={(v) => onChange({ bars: v.length ? v : undefined })} />
+              onChange={(v) => onChange({ bars: v.length ? v : undefined,
+                heat: block.heat?.filter((f) => !v.includes(f)).length ? block.heat.filter((f) => !v.includes(f)) : undefined })} />
+          </Field>
+        )}
+
+        {/* Looker's table heatmap: a column's cells coloured by their figure,
+            darkest for the highest of the column. Not on a barred column. */}
+        {block.kind === 'table' && (block.columns ?? []).some((c) => measures.some((m) => m.name === c)) && (
+          <Field label="Colour by value" required={false}
+            help="Colours each cell by where its figure falls in its column, darkest for the highest.">
+            <MultiSelect data-testid="table-heat" clearable placeholder="No colour"
+              data={opts(measures.filter((m) => block.columns?.includes(m.name) && !block.bars?.includes(m.name)))}
+              value={(block.heat ?? []).filter((f) => block.columns?.includes(f) && !block.bars?.includes(f))}
+              onChange={(v) => onChange({ heat: v.length ? v : undefined })} />
           </Field>
         )}
 

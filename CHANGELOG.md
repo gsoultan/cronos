@@ -22,6 +22,12 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Tables colour their cells by value.** A table's `heat:` names columns whose
+cells take the heatmap's ramp, darkest for the highest, each column classed on
+its own. On screen, in the embed and in the PDF. The builder offers "Colour by
+value" under the table's data bars. A column can't be both coloured and barred;
+a definition asking for both is refused.
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.
