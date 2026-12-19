@@ -446,7 +446,18 @@ function BlockLook({ block, measures, onChange }: {
           <Checkbox label="Draw as steps" data-testid="chart-step"
             description="Level until the next point, then straight up or down: for prices, rates and counts that hold."
             checked={block.step ?? false}
-            onChange={(e) => onChange({ step: e.currentTarget.checked || undefined })} />
+            onChange={(e) => onChange({ step: e.currentTarget.checked || undefined,
+              smooth: e.currentTarget.checked ? undefined : block.smooth })} />
+        )}
+
+        {/* A trend read for its shape, not its corners. One or the other:
+            a curve has no steps. */}
+        {(block.kind === 'line' || block.kind === 'area') && (
+          <Checkbox label="Smooth the line" data-testid="chart-smooth"
+            description="A curve through every point that never rises or dips past them."
+            checked={block.smooth ?? false}
+            onChange={(e) => onChange({ smooth: e.currentTarget.checked || undefined,
+              step: e.currentTarget.checked ? undefined : block.step })} />
         )}
 
         {block.kind === 'table' && (block.columns ?? []).some((c) => measures.some((m) => m.name === c)) && (

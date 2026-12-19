@@ -261,6 +261,9 @@ func line(c *document.Chart, b Block) {
 		if b.Step {
 			pts = stepped(pts)
 		}
+		if b.Smooth {
+			pts = curved(pts)
+		}
 		if b.Chart == "area" {
 			// Closed back along nothing, which is what makes it an area rather
 			// than a line with a stray edge.

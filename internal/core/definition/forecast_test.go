@@ -88,3 +88,19 @@ func TestStepsAreALineOrAnAreasAlone(t *testing.T) {
 		t.Errorf("a stepped column: %v", err)
 	}
 }
+
+func TestASmoothedLineIsNeitherStepsNorAColumn(t *testing.T) {
+	b := Block{Kind: ChartBlock, Chart: LineChart, X: DimensionRef{Field: "day", Grain: "month"},
+		Y: MeasureRef{Field: "price"}, Smooth: true}
+	if err := b.validateChart("interactive", 0); err != nil {
+		t.Fatalf("a smoothed line was refused: %v", err)
+	}
+	b.Step = true
+	if err := b.validateChart("interactive", 0); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "choose one") {
+		t.Errorf("a smoothed, stepped line: %v", err)
+	}
+	b.Step, b.Chart = false, ColumnChart
+	if err := b.validateChart("interactive", 0); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "only a line or an area") {
+		t.Errorf("a smoothed column: %v", err)
+	}
+}

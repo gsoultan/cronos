@@ -36,3 +36,49 @@ export function spreadSaid(s: Spread): string {
   const [q1, median, q3] = s.said
   return `median ${median} · middle half ${q1} to ${q3} · ${s.n} rows`
 }
+
+/**
+ * A line through points as a monotone cubic (Fritsch–Carlson), the smoothed
+ * line a report asks for with `smooth: true`. Monotone, so between two points
+ * the curve stays between their values: it never shows a peak or a dip no row
+ * has, which a plain spline does wherever the data turns sharply. `start` is
+ * the command the path opens with — `L` to carry on from a path already drawn,
+ * as an area's floor does, traced back the other way.
+ */
+export function monotone(points: [number, number][], start: 'M' | 'L' = 'M'): string {
+  const [first] = points
+  if (!first) return ''
+  let d = `${start}${n(first[0])} ${n(first[1])}`
+  if (points.length < 3) return d + points.slice(1).map(([x, y]) => `L${n(x)} ${n(y)}`).join('')
+  const m = tangents(points)
+  for (let i = 0; i < points.length - 1; i++) {
+    const [x0, y0] = points[i]!
+    const [x1, y1] = points[i + 1]!
+    const h = (x1 - x0) / 3
+    d += `C${n(x0 + h)} ${n(y0 + m[i]! * h)} ${n(x1 - h)} ${n(y1 - m[i + 1]! * h)} ${n(x1)} ${n(y1)}`
+  }
+  return d
+}
+
+/** The slope at each point that keeps a cubic through them from
+ *  overshooting: flat at a peak or a trough, and cut back wherever it would
+ *  carry the curve past a neighbour. */
+export function tangents(points: [number, number][]): number[] {
+  const d = points.slice(1).map(([x, y], i) => {
+    const [x0, y0] = points[i]!
+    return x === x0 ? 0 : (y - y0) / (x - x0)
+  })
+  const m = points.map((_, i) => {
+    if (i === 0) return d[0]!
+    if (i === points.length - 1) return d[i - 1]!
+    return d[i - 1]! * d[i]! > 0 ? (d[i - 1]! + d[i]!) / 2 : 0
+  })
+  d.forEach((s, i) => {
+    if (s === 0) { m[i] = 0; m[i + 1] = 0; return }
+    const a = m[i]! / s
+    const b = m[i + 1]! / s
+    const r = a * a + b * b
+    if (r > 9) { const t = 3 / Math.sqrt(r); m[i] = t * a * s; m[i + 1] = t * b * s }
+  })
+  return m
+}

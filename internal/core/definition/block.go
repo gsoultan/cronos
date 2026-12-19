@@ -80,6 +80,11 @@ type Block struct {
 	// straight up or down to it — a price, a rate, a headcount, which hold
 	// between changes rather than drift.
 	Step bool `json:"step,omitempty" yaml:"step,omitempty"`
+	// Smooth draws a line or an area as a curve through its points rather
+	// than straight from one to the next. Monotone, so it never rises above
+	// the higher of two neighbouring points or dips below the lower: a curve
+	// that overshoots draws a peak that is in no row.
+	Smooth bool `json:"smooth,omitempty" yaml:"smooth,omitempty"`
 	// Forecast runs a line chart's straight-line trend this many periods past
 	// its last, with the range the next values are likely to fall in. See
 	// forecast.go.
