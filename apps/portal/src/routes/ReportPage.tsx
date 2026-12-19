@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
-import { Button, Menu } from '@mantine/core'
+import { Button, Menu, SegmentedControl } from '@mantine/core'
 import { PageHeader } from '../components/PageHeader'
 import { StatTile } from '../components/StatTile'
 import { ColumnChart } from '../components/ColumnChart'
@@ -22,7 +22,7 @@ import {
 } from '../lib/sampleResult'
 import { currency, monthLabel } from '../lib/format'
 import { useRowWorker } from '../lib/useRowWorker'
-import { useReport } from '../lib/useReport'
+import { useReport, type Comparison } from '../lib/useReport'
 import { mapView, markRows, type RunFilters } from '../lib/api'
 import { useCatalog } from '../lib/useCatalog'
 import { LiveReport } from '../components/LiveReport'
@@ -47,10 +47,14 @@ export function ReportPage() {
   /* The applied filters live here rather than in ServerReport, because the
      query is keyed on them and the hook has to run before the branch. */
   const [filters, setFilters] = useState<RunFilters>({})
-  const live = useReport(name, filters)
+  /* What the stats' changes are measured against, held here for the same
+     reason: it is part of the request. */
+  const [compare, setCompare] = useState<Comparison>('previous')
+  const live = useReport(name, filters, compare)
 
   if (live.live) {
-    return <ServerReport name={name} filters={filters} onFilter={setFilters} query={live} />
+    return <ServerReport name={name} filters={filters} onFilter={setFilters} query={live}
+      compare={compare} onCompare={setCompare} />
   }
   return <SampleReport name={name} />
 }
@@ -166,7 +170,9 @@ function SampleReport({ name }: { name: string }) {
 }
 
 /** A report as the server computed it, with the states a request can be in. */
-function ServerReport({ name, filters, onFilter, query }: {
+function ServerReport({ name, filters, onFilter, query, compare, onCompare }: {
+  compare: Comparison
+  onCompare: (next: Comparison) => void
   name: string
   filters: RunFilters
   onFilter: (next: RunFilters) => void
@@ -179,6 +185,9 @@ function ServerReport({ name, filters, onFilter, query }: {
      see this". The access tab is labelled for what it holds, so an
      administrator looking for it reads its name on the first click. */
   const [sharing, setSharing] = useState(false)
+  /* A phone's filter bar, unfolded or not. Here because the bar itself is
+     replaced by the loading state each time a pick re-runs the report. */
+  const unfolded = useState(false)
   /* One panel under the header at a time: both push the report down, and
      two open at once put the figures being asked about off the screen. */
   const [explaining, setExplaining] = useState(false)
@@ -284,7 +293,11 @@ function ServerReport({ name, filters, onFilter, query }: {
       {/* The filters the report declares. Present here for the first time:
           the server has always returned them and always accepted values, and
           the connected portal never drew a control. */}
-      <ReportFilters filters={query.data.filters ?? []} value={filters} onApply={onFilter} />
+      <ReportFilters filters={query.data.filters ?? []} value={filters} onApply={onFilter}
+        unfolded={unfolded} />
+      {query.data.blocks.some((b) => 'trend' in b && !!b.trend?.length) && (
+        <CompareWith value={compare} onChange={onCompare} />
+      )}
 
       <LiveReport view={query.data} applied={Object.keys(filters)}
         mapView={(ask, signal) => mapView(name, ask, filters, signal)}
@@ -319,4 +332,28 @@ function ServerReport({ name, filters, onFilter, query }: {
  */
 function administers(org: Organization, project: Project): boolean {
   return effectiveRole(org, project) === 'admin'
+}
+
+/**
+ * What the stat tiles' changes are measured against. Offered only where a
+ * tile has a trend, because nothing else on a report reports a change.
+ *
+ * Last year is the question a monthly figure is most often asked — "better
+ * than last October?" — and the one the period before cannot answer: October
+ * against September is the season as much as the business.
+ */
+function CompareWith({ value, onChange }: { value: Comparison; onChange: (c: Comparison) => void }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="compare-with">
+      <span className="text-caption font-medium text-ink-secondary" id="compare-with">
+        Changes compared with
+      </span>
+      <SegmentedControl size="xs" aria-labelledby="compare-with" value={value}
+        onChange={(v) => onChange(v as Comparison)}
+        data={[
+          { value: 'previous', label: 'Period before' },
+          { value: 'year', label: 'Same period last year' },
+        ]} />
+    </div>
+  )
 }
