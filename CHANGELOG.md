@@ -22,12 +22,6 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
-**The report builder adds text blocks: a heading over a section, or a
-note.** `style: heading` spans the page without a panel, a note keeps its line
-breaks, and `style` is now checked: `heading`, `note`, or the importer's `h1`
-and `h2`. A text block's style used to reach no viewer, so every heading was
-drawn as a captioned note in half the width.
-
 **Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
 naming a spreadsheet output, were refused with "renders spreadsheet, not a
 document" — no workbook ever left cronos, though the panel offered it. They now
