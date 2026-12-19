@@ -1702,6 +1702,21 @@ test('a stepped line writes its steps and reads them back', () => {
   expect(back.input.blocks[0]).toMatchObject({ kind: 'line', step: true })
 })
 
+test('a smoothed line writes its curve and reads it back, and steps win over it', () => {
+  const input = {
+    name: 'Visits', slug: 'visits', dataset: 'sales',
+    blocks: [{ kind: 'area', title: 'Visits', groupBy: 'ordered_at', grain: 'month', field: 'revenue', aggregate: 'sum', smooth: true }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('smooth: true')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]).toMatchObject({ kind: 'area', smooth: true })
+  const both = report({ ...input, blocks: [{ ...input.blocks[0]!, step: true }] })
+  expect(both).toContain('step: true')
+  expect(both).not.toContain('smooth: true')
+})
+
 /* A database on a network only one worker reaches. The worker is named in the
    file, read back on an edit, and left out entirely where the platform can
    connect itself. */

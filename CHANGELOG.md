@@ -22,6 +22,13 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Smoothed lines.** A `line` or an `area` chart takes `smooth: true` to draw a
+curve through its points instead of straight segments. The curve never rises
+or dips past the points it joins, so it shows no peak the data lacks. Stacking,
+tooltips and the PDF follow it. The builder offers "Smooth the line" beside
+"Draw as steps"; a chart takes one or the other, and a definition asking for
+both is refused.
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.

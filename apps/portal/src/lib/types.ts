@@ -184,6 +184,8 @@ export interface Tile {
   better?: 'lower'
   /** A line or an area drawn as steps. */
   step?: boolean
+  /** A line or an area drawn as a curve that never overshoots its points. */
+  smooth?: boolean
   /** How many periods past its data a line runs its trend. */
   forecast?: number
   /** How many standard deviations out a control chart draws its limits:

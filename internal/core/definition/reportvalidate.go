@@ -275,9 +275,6 @@ func (b Block) validateChartFields(output string, i int) error {
 	case b.Target.Set() && !b.Chart.Targeted():
 		return fmt.Errorf("%w: %s chart %d sets a target, which only a gauge or a bullet "+
 			"chart reads", ErrInvalid, output, i)
-	case b.Step && b.Chart != LineChart && b.Chart != AreaChart:
-		return fmt.Errorf("%w: %s chart %d draws steps, which only a line or an area chart does",
-			ErrInvalid, output, i)
 	case b.Today && b.Chart != TimelineChart:
 		return fmt.Errorf("%w: %s chart %d draws today, which only a timeline does", ErrInvalid, output, i)
 	case (b.Start.Field != "" || b.End.Field != "") && b.Chart != TimelineChart:
@@ -305,6 +302,24 @@ func (b Block) validateChartFields(output string, i int) error {
 		// always a mistake rather than a no-op worth honouring silently.
 		return fmt.Errorf("%w: %s chart %d is stacked but splits by no series",
 			ErrInvalid, output, i)
+	}
+	return b.validateTrace(output, i)
+}
+
+// validateTrace checks how a line runs between its points: in steps, as a
+// curve, or straight — and only on a chart that draws one.
+func (b Block) validateTrace(output string, i int) error {
+	lined := b.Chart == LineChart || b.Chart == AreaChart
+	switch {
+	case b.Step && !lined:
+		return fmt.Errorf("%w: %s chart %d draws steps, which only a line or an area chart does",
+			ErrInvalid, output, i)
+	case b.Smooth && !lined:
+		return fmt.Errorf("%w: %s chart %d is smoothed, which only a line or an area chart is",
+			ErrInvalid, output, i)
+	case b.Smooth && b.Step:
+		return fmt.Errorf("%w: %s chart %d is both smoothed and stepped — a line holds "+
+			"between changes or drifts through them, so choose one", ErrInvalid, output, i)
 	}
 	return nil
 }
