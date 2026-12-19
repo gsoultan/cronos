@@ -22,17 +22,6 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
-**BigQuery and Snowflake are datasources.** `driver: bigquery` takes
-`bigquery://project/dataset?location=…&maximumBytesBilled=…&credentials=…`, read
-as a service account or as the machine's own Google credentials; `driver:
-snowflake` takes gosnowflake's `user:password@account/database/schema?warehouse=…`.
-Both are read-only, and the portal's BigQuery card, which until now saved a
-definition the server refused, writes one it accepts; Snowflake has a card of
-its own. See "BigQuery and Snowflake" in
-[docs/report-format.md](docs/report-format.md). The two client libraries take
-the binary and the image from about 27 MB to about 75 MB; `-tags nowarehouse`
-builds without them.
-
 **Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
 naming a spreadsheet output, were refused with "renders spreadsheet, not a
 document" — no workbook ever left cronos, though the panel offered it. They now
