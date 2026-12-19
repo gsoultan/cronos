@@ -6,6 +6,7 @@ import {
 import { paperOf } from './paper'
 import type { Field, Param } from './types'
 import { relayer } from './maps'
+import { fromYaml } from './yaml'
 
 const fields: Field[] = [
   { name: 'id', type: 'string', role: 'dimension', hidden: true },
@@ -402,12 +403,11 @@ test('a schedule round trips, burst binding included', () => {
   expect(back.drops).toEqual([])
 })
 
-/* The point of the drop list, and its limit. The shared filter survives: it is
-   a spec key the form never writes, so a save folds it back untouched. The
-   second output profile does not: outputs is a list the builder rewrites
-   wholesale, and grafting a stored entry back into a rewritten list would
-   attach it to whatever now sits at that index. */
-test('what a save cannot keep is named, and what it can is kept', () => {
+/* The shared filter survives: it is a spec key the form never writes, so a
+   save folds it back untouched. The second output profile survives too: it is
+   matched by name, so the PDF pack is written back whole beside the screen the
+   builder drew. It used to be named as a drop, and saving deleted it. */
+test('a save keeps the profiles the builder does not draw', () => {
   const stored = [
     'apiVersion: cronos.dev/v1',
     'kind: Report',
@@ -432,9 +432,84 @@ test('what a save cannot keep is named, and what it can is kept', () => {
 
   const back = readReport(stored)
   expect(back.input.dataset).toBe('invoices')
-  expect(back.drops).toEqual(['spec.outputs[1]'])
-  // Carried rather than merely warned about: the saved document still has it.
-  expect(withCarry(report(back.input), back)).toContain('name: region')
+  expect(back.drops).toEqual([])
+  expect(back.input.outputs).toEqual(['interactive', 'pdf'])
+  const saved = withCarry(report(back.input), back)
+  expect(saved).toContain('name: region')
+  expect(saved).toContain('renderer: paginated')
+})
+
+const PACKED = [
+  'apiVersion: cronos.dev/v1',
+  'kind: Report',
+  'metadata:',
+  '  name: pack',
+  'spec:',
+  '  dataset: invoices',
+  '  outputs:',
+  '    - name: pdf',
+  '      renderer: paginated',
+  '      page: {size: a4, orientation: landscape}',
+  '      layout:',
+  '        - kind: stat',
+  '          value: {field: total, aggregate: sum}',
+  '    - name: interactive',
+  '      renderer: interactive',
+  '      layout:',
+  '        - kind: chart',
+  '          chart: bullet',
+  '          x: {field: rep}',
+  '          y: {field: sold, aggregate: sum}',
+  '          target: {field: quota, aggregate: sum}',
+  '          bands: [0.8, 1.0]',
+  '    - name: xlsx',
+  '      renderer: spreadsheet',
+  '      sheets:',
+  '        - name: Orders',
+  '          columns: [id, total]',
+  '',
+].join('\n')
+
+/* The demo's sales report opened in the editor warned that saving would drop
+   its PDF pack, its workbook and a bullet chart's top band. Root cause: the
+   writer emitted only the drawn profile, and `1.0` read back as `1` compared
+   as a change. */
+test('every profile comes back in its place, and the band is the same band', () => {
+  const back = readReport(PACKED)
+  expect(back.drops).toEqual([])
+  const saved = fromYaml(withCarry(report(back.input), back)) as Record<string, any>
+  expect(saved.spec.outputs.map((o: any) => o.name)).toEqual(['pdf', 'interactive', 'xlsx'])
+  expect(saved.spec.outputs[0].page).toEqual({ size: 'a4', orientation: 'landscape' })
+  expect(saved.spec.outputs[2].sheets[0].columns).toEqual(['id', 'total'])
+  // A number, not the text "1.0", which the server refuses as a band.
+  expect(saved.spec.outputs[1].layout[0].bands).toEqual([0.8, 1])
+})
+
+test('unticking a medium removes its profile, never the drawn one', () => {
+  const back = readReport(PACKED)
+  const saved = fromYaml(report({ ...back.input, outputs: ['pdf'] })) as Record<string, any>
+  expect(saved.spec.outputs.map((o: any) => o.name)).toEqual(['pdf', 'interactive'])
+})
+
+test('ticking PDF and Excel on a new report writes both', () => {
+  const input = {
+    name: 'Billing', slug: 'billing', dataset: 'invoices',
+    blocks: [{ kind: 'stat', title: 'Billed', field: 'total', aggregate: 'sum' }],
+    outputs: ['interactive', 'pdf', 'xlsx'], sheetColumns: ['id', 'total'],
+  }
+  const saved = fromYaml(report(input)) as Record<string, any>
+  const [screen, paper, book] = saved.spec.outputs
+  expect([screen.renderer, paper.renderer, book.renderer]).toEqual(['interactive', 'paginated', 'spreadsheet'])
+  expect(paper.layout).toEqual(screen.layout)
+  expect(book.sheets[0].columns).toEqual(['id', 'total'])
+  expect(readReport(report(input)).input.outputs).toEqual(['interactive', 'pdf', 'xlsx'])
+})
+
+test('a workbook with nothing to list is not written', () => {
+  const saved = fromYaml(report({
+    name: 'B', slug: 'b', dataset: 'invoices', blocks: [], outputs: ['interactive', 'xlsx'],
+  })) as Record<string, any>
+  expect(saved.spec.outputs.map((o: any) => o.renderer)).toEqual(['interactive'])
 })
 
 /* The last two things a stored report could hold that the builder could not
