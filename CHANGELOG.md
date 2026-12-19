@@ -22,6 +22,13 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**A map can be shaded by country with no geometry in the dataset.**
+`map: {countries: country}` reads a field of country names or ISO codes and
+draws the countries from an atlas cronos now carries (Natural Earth, public
+domain). Names it cannot place are listed
+under the map. The builder offers it as "Countries, by name or code", and picks
+it for a new map over a field named `country`, `country_code` or similar.
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.

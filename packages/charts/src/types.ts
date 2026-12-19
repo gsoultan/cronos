@@ -604,6 +604,9 @@ export interface GeoMap {
   markers: Marker[]
   arcs: Arc[]
   legend: LegendStop[]
+  /** The countries in view that a countries map does not shade, as paths,
+   *  drawn plain under the ones it does. */
+  land?: string[]
   /** The line layer's routes and the hexbin layer's cells. */
   lines?: Shape[]
   hexes?: Shape[]

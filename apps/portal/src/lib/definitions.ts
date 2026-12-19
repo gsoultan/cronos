@@ -763,6 +763,7 @@ function mapSpec(m: ReportBlockInput['map']): Yaml {
   return {
     layers: m.layers && m.layers.length > 0 ? m.layers : undefined,
     geometry: m.geometry || undefined,
+    countries: m.countries || undefined,
     region: m.region || undefined,
     lat: m.lat || undefined,
     lon: m.lon || undefined,
@@ -1298,6 +1299,7 @@ function readMap(m: Doc): TileMap {
   return {
     layers: asList(m.layers).map(str),
     geometry: str(m.geometry) || undefined,
+    countries: str(m.countries) || undefined,
     region: str(m.region) || undefined,
     lat: str(m.lat) || undefined,
     lon: str(m.lon) || undefined,

@@ -712,6 +712,11 @@ test('a label field, a simplification and a hexagon width survive the round trip
   expect(shapes.drops).toEqual([])
   expect(shapes.input.blocks[0]?.map).toMatchObject({ region: 'zone_name', simplify: 0.00001 })
 
+  const countries = readReport(storedMap('countries: country'))
+  expect(countries.drops).toEqual([])
+  expect(countries.input.blocks[0]?.map?.countries).toBe('country')
+  expect(report(countries.input)).toContain('countries: country')
+
   const hexes = readReport(storedMap('layers: [hexbin]', 'lat: lat', 'lon: lon', 'hexKm: 5'))
   expect(hexes.drops).toEqual([])
   expect(hexes.input.blocks[0]?.map?.hexKm).toBe(5)

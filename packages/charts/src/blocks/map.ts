@@ -113,6 +113,13 @@ export function mapBlock(b: ChartBlock, opts: DrawOptions = {}): HTMLElement {
   const refiners: Refiner[] = []
   // What the map's own bubbles are sized by, keyed again as a view arrives.
   const sizes = el('div', { class: 'size-slot' })
+  // Where the data is not, under where it is: no tooltip, no filter, no
+  // shade — the shape of the world a countries map sits in.
+  if (m.land?.length) {
+    const g = svg('g', { class: 'land', 'aria-hidden': 'true' })
+    for (const d of m.land) g.append(svg('path', { d }))
+    canvas.append(g)
+  }
   for (const [k, x] of maps.entries()) {
     const tint = k > 0 && !x.keys?.length ? tintOf(k) : undefined
     const own: Drawn[] = []

@@ -718,14 +718,7 @@ function MapFields({ block, dimensions, onChange }: {
           onChange={(v) => onChange(relayer(block, v))} />
       </Field>
 
-      {readsShapes(drawn) && (
-        <Field label="Shapes"
-          help="A field holding GeoJSON — ST_AsGeoJSON in PostGIS or DuckDB spatial. Regions and routes both read it.">
-          <Select data={opts(dimensions)} value={map.geometry ?? null} allowDeselect={false}
-            placeholder="Choose a field"
-            onChange={(v) => set({ geometry: v ?? undefined })} />
-        </Field>
-      )}
+      {readsShapes(drawn) && <ShapeFields map={map} drawn={drawn} dimensions={dimensions} onChange={set} />}
 
       {drawn.includes('h3') && <H3Fields map={map} dimensions={dimensions} onChange={set} />}
 
@@ -1145,4 +1138,49 @@ function replace(keys: Tile['sort'], at: number, key: NonNullable<Tile['sort']>[
 
 function without(keys: Tile['sort'], at: number) {
   return (keys ?? []).filter((_, i) => i !== at)
+}
+
+/*
+ * Where a map's outlines come from: the countries cronos carries, named by a
+ * field of names or codes, or a field of GeoJSON for anything else. Countries
+ * first, because a column of them is what most datasets have and GeoJSON is
+ * what most do not. Lines need GeoJSON: a country is an area.
+ */
+function ShapeFields({ map, drawn, dimensions, onChange }: {
+  map: TileMap
+  drawn: string[]
+  dimensions: FieldDef[]
+  onChange: (patch: Partial<TileMap>) => void
+}) {
+  const [from, setFrom] = useState<'countries' | 'geometry'>(
+    map.geometry || drawn.includes('line') ? 'geometry' : 'countries')
+  const field = from === 'countries' ? map.countries : map.geometry
+  return (
+    <>
+      <Field label="Outlines">
+        <Select value={from} allowDeselect={false} data-testid="map-outlines"
+          data={[
+            { value: 'countries', label: 'Countries, by name or code', disabled: drawn.includes('line') },
+            { value: 'geometry', label: 'A field of GeoJSON' },
+          ]}
+          onChange={(v) => {
+            const next = v === 'geometry' ? 'geometry' : 'countries'
+            setFrom(next)
+            onChange(next === 'geometry'
+              ? { geometry: map.countries, countries: undefined }
+              : { countries: map.geometry, geometry: undefined })
+          }} />
+      </Field>
+      <Field label={from === 'countries' ? 'Country' : 'Shapes'}
+        help={from === 'countries'
+          ? 'A field naming each row\'s country: France, FR or FRA. Names it cannot place are listed under the map.'
+          : 'A field holding GeoJSON — ST_AsGeoJSON in PostGIS or DuckDB spatial. Regions and routes both read it.'}>
+        <Select data={opts(dimensions)} value={field ?? null} allowDeselect={false}
+          placeholder="Choose a field" data-testid="map-shapes-field"
+          onChange={(v) => onChange(from === 'countries'
+            ? { countries: v ?? undefined, geometry: undefined }
+            : { geometry: v ?? undefined, countries: undefined })} />
+      </Field>
+    </>
+  )
 }
