@@ -186,6 +186,7 @@ func (e *Embed) rendered(w http.ResponseWriter, r *http.Request,
 		Output:  req.Output,
 		Params:  merge(pinned, req.Params),
 		Filters: req.Filters,
+		Compare: req.Compare,
 	}, pr)
 	if err != nil {
 		// Recorded too. "Who tried to read what and was refused" is half of
