@@ -43,7 +43,10 @@ interface Props {
 export function StatTile({
   label, value, delta, deltaPeriod, upIsGood = true, change, trend, hero, goal, fit,
 }: Props) {
-  const chip = change ? chipOf(change) : delta !== undefined ? chipOfNumber(delta, upIsGood, deltaPeriod) : null
+  // A change with no direction is a sentence: nothing to compare with.
+  const none = change?.dir === 'none' ? change.label : undefined
+  const chip = none !== undefined ? null
+    : change ? chipOf(change) : delta !== undefined ? chipOfNumber(delta, upIsGood, deltaPeriod) : null
   const points: TrendPoint[] = (trend ?? []).map((t, i) =>
     (typeof t === 'number' ? { label: `Period ${i + 1}`, value: t } : t))
   // The periods the figure adds up — the report's whole range, or what a
@@ -73,6 +76,11 @@ export function StatTile({
             <span aria-hidden>{chip.arrow}</span>{chip.value}
           </span>
           {chip.label && <span className="text-ink-muted">{chip.label}</span>}
+        </p>
+      )}
+      {none && (
+        <p style={{ marginTop: 10 }} className="text-caption text-ink-muted" data-testid="stat-change">
+          {none}
         </p>
       )}
       {goal && <GoalBar goal={goal} />}

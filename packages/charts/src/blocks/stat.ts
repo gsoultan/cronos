@@ -30,7 +30,8 @@ export function statBlock(b: StatBlock): HTMLElement {
   const panel = el('section', { class: 'panel', part: 'panel' },
     el('h3', {}, b.title), el('div', { class: 'stat-fit' }, value))
 
-  if (b.delta) {
+  if (b.delta?.dir === 'none') panel.append(el('p', { class: 'delta' }, b.delta.label ?? ''))
+  else if (b.delta) {
     const tone = b.delta.good ? 'up' : 'down'
     panel.append(el('p', { class: 'delta' },
       el('b', { class: `pill ${tone}` }, `${b.delta.dir === 'up' ? '▲' : '▼'} ${b.delta.value}`),
