@@ -53,9 +53,9 @@ function pivotAxes(visible: Field[]): Partial<Tile> {
  * line, an area or a column, unstacked — `facet` on anything else is dropped
  * on the way to the server, and the block shares its row.
  */
-export function placeOfTile(block: Pick<Tile, 'kind' | 'facet' | 'series' | 'stacked'>): Place {
+export function placeOfTile(block: Pick<Tile, 'kind' | 'facet' | 'series' | 'stacked' | 'width'>): Place {
   if (block.kind === 'stat') return 'stat'
-  if (block.kind === 'table') return 'alone'
+  if (block.kind === 'table' || block.kind === 'text' || block.width === 'full') return 'alone'
   if (block.facet && block.series && !block.stacked && ['line', 'area', 'column'].includes(block.kind)) return 'alone'
   return 'shared'
 }
@@ -65,6 +65,8 @@ export function placeOfTile(block: Pick<Tile, 'kind' | 'facet' | 'series' | 'sta
  * the moment it lands rather than an empty panel the author has to decode.
  */
 export function build(kind: TileKind, title: string, fields: Field[]): Omit<Tile, 'id'> {
+  // Words, not data: it reads no field, so it is seeded with none.
+  if (kind === 'text') return { kind, title: '', style: 'heading', text: 'Section heading' }
   const visible = fields.filter((f) => !f.hidden)
   const measure = visible.find((f) => f.role === 'measure')?.name
   const dimensions = visible.filter((f) => f.role === 'dimension')

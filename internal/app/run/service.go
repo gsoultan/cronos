@@ -257,7 +257,8 @@ func (s *Service) block(ctx context.Context, r definition.Report, blk definition
 	params map[string]any, filters query.Filters, pr principal.Principal) (Block, error) {
 
 	if blk.Kind == definition.TextBlock {
-		return Block{Kind: string(blk.Kind), Title: blk.Heading(), Value: blk.Text}, nil
+		return Block{Kind: string(blk.Kind), Title: blk.Heading(), Value: blk.Text,
+			Style: blk.TextStyle()}, nil
 	}
 
 	ctx = workload.WithBlock(ctx, blk.Heading())
@@ -286,6 +287,7 @@ func (s *Service) block(ctx context.Context, r definition.Report, blk definition
 	}
 	out.reference(blk)
 	out.writeAs(blk, ds)
+	out.Width = string(blk.Width)
 	return out, nil
 }
 

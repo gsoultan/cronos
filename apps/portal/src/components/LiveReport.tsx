@@ -72,7 +72,7 @@ export function longestFigure(values: (string | undefined)[]): string | undefine
 /** Where a block from the server sits in the report. See sectionsOf. */
 export function placeOf(b: ReportBlock): Place {
   if (b.kind === 'stat') return 'stat'
-  if (b.kind === 'table' || (b.kind === 'chart' && b.facets)) return 'alone'
+  if (b.kind === 'table' || b.kind === 'text' || (b.kind === 'chart' && (b.facets || b.width === 'full'))) return 'alone'
   return 'shared'
 }
 
@@ -160,9 +160,21 @@ function Block({ block, view, applied, mapView, filter, rows }: {
     )
   }
 
+  return <TextView block={block} />
+}
+
+/**
+ * A text block: a heading set over the blocks after it, or a note. The heading
+ * has no panel, because a box around a section's name reads as an empty block.
+ * Exported for the builder's canvas, which draws text without asking the server.
+ */
+export function TextView({ block }: { block: { title?: string; value?: string; style?: string } }) {
+  if (block.style === 'heading') {
+    return <h2 className="pt-2 text-title font-semibold text-ink" data-testid="text-heading">{block.value}</h2>
+  }
   return (
-    <Panel title={block.title}>
-      <p className="p-4 text-ink-secondary">{block.value}</p>
+    <Panel title={block.title ?? ''}>
+      <p className="p-4 whitespace-pre-line text-ink-secondary" data-testid="text-note">{block.value}</p>
     </Panel>
   )
 }

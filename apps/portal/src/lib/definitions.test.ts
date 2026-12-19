@@ -1856,3 +1856,47 @@ test('a dot plot bins its number, counts with no measure, and round trips', () =
   const back = readReport(yaml).input.blocks[0]
   expect([back?.kind, back?.xField, back?.bins, back?.groupBy]).toEqual(['dotplot', 'tenure', 30, undefined])
 })
+
+test('a chart keeps the width its author gave it through the round trip', () => {
+  const input = {
+    name: 'Sales', slug: 'sales', dataset: 'orders',
+    blocks: [
+      { kind: 'bar', title: 'By region', field: 'revenue', groupBy: 'region', width: 'full' as const },
+      { kind: 'pie', title: 'By channel', field: 'revenue', groupBy: 'channel', width: 'half' as const },
+      { kind: 'line', title: 'By month', field: 'revenue', groupBy: 'ordered_at', grain: 'month' },
+    ],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('width: full')
+  expect(emitted).toContain('width: half')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks.map((b) => b.width)).toEqual(['full', 'half', undefined])
+})
+
+/* The builder had no text block, so a heading written in the file came back
+   as a block the canvas could not show, and the editor offered no way to add
+   one. The importer's h1 reads as the heading it meant. */
+test('a text block round trips through the builder', () => {
+  const text = `apiVersion: cronos.dev/v1
+kind: Report
+metadata: {name: notes}
+spec:
+  dataset: invoices
+  outputs:
+    - name: interactive
+      renderer: interactive
+      layout:
+        - {kind: text, style: h1, text: Billing}
+        - {kind: text, text: "Excludes credit notes.\\nFigures in EUR."}
+`
+  const back = readReport(text)
+  expect(back.drops).toEqual([])
+  const tiles = back.input.blocks.map(tileOf)
+  expect(tiles.map((t) => [t.kind, t.style, t.text])).toEqual([
+    ['text', 'heading', 'Billing'], ['text', 'note', 'Excludes credit notes.\nFigures in EUR.'],
+  ])
+  const again = report({ ...back.input, blocks: tiles.map((t) => blockInput({ id: 'x', ...t })) })
+  expect(again).toContain('style: heading')
+  expect(readReport(again).input.blocks.map((b) => b.text)).toEqual(['Billing', 'Excludes credit notes.\nFigures in EUR.'])
+})

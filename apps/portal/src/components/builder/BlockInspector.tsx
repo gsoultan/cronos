@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Checkbox, MultiSelect, NumberInput, Select, TagsInput, TextInput } from '@mantine/core'
+import { Checkbox, MultiSelect, NumberInput, Select, TagsInput, Textarea, TextInput } from '@mantine/core'
 import { Field } from '../form/Field'
 import { BasemapKeys } from './BasemapKeys'
 import {
@@ -99,6 +99,11 @@ function rebind(
   }
 }
 
+/** The blocks that take no width: figures share a strip, and the rest take
+ *  their row. */
+const UNSIZED = ['stat', 'table', 'pivot', 'text']
+const WIDTHS = [{ value: 'half', label: 'Half the row' }, { value: 'full', label: 'The whole row' }]
+
 export function BlockInspector({
   block, fields, datasets, defaultDataset, onChange, part = 'data',
 }: Props) {
@@ -107,6 +112,7 @@ export function BlockInspector({
   const dimensions = visible.filter((f) => f.role === 'dimension')
   const dates = visible.filter((f) => f.type === 'date')
 
+  if (block.kind === 'text') return <TextInspector block={block} onChange={onChange} />
   if (part === 'look') return <BlockLook block={block} measures={measures} onChange={onChange} />
 
   return (
@@ -423,6 +429,13 @@ function BlockLook({ block, measures, onChange }: {
           <TextInput value={block.title} onChange={(e) => onChange({ title: e.currentTarget.value })} />
         </Field>
 
+        {/* A chart shares its row with the next one unless it is given the row. */}
+        {!(UNSIZED as string[]).includes(block.kind) && (
+          <Field label="Width" help="Half sits beside the next chart; full takes the row.">
+            <Select data={WIDTHS} value={block.width ?? 'half'} allowDeselect={false} data-testid="chart-width"
+              onChange={(v) => onChange({ width: v === 'full' ? 'full' : 'half' })} />
+          </Field>
+        )}
 
         {is(STACKABLE, block.kind) && block.series && (
           <Field label="Series drawn">
@@ -1145,4 +1158,21 @@ function replace(keys: Tile['sort'], at: number, key: NonNullable<Tile['sort']>[
 
 function without(keys: Tile['sort'], at: number) {
   return (keys ?? []).filter((_, i) => i !== at)
+}
+
+/** A text block: its words, and whether they head a section or note something. */
+function TextInspector({ block, onChange }: { block: Tile; onChange: (patch: Partial<Tile>) => void }) {
+  return (
+    <div className="grid gap-4">
+      <Field label="Set as">
+        <Select allowDeselect={false} value={block.style ?? 'note'} data-testid="text-style"
+          data={[{ value: 'heading', label: 'A heading over a section' }, { value: 'note', label: 'A note' }]}
+          onChange={(v) => onChange({ style: v === 'heading' ? 'heading' : 'note' })} />
+      </Field>
+      <Field label="Text" help={block.style === 'heading' ? undefined : 'Line breaks are kept.'}>
+        <Textarea autosize minRows={block.style === 'heading' ? 1 : 4} value={block.text ?? ''}
+          data-testid="text-words" onChange={(e) => onChange({ text: e.currentTarget.value })} />
+      </Field>
+    </div>
+  )
 }

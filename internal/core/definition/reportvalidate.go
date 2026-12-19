@@ -140,6 +140,9 @@ func (b Block) validate(output string, i int, reportDefault string) error {
 	case b.PageSize < 0:
 		return fmt.Errorf("%w: %s block %d has a negative pageSize", ErrInvalid, output, i)
 	}
+	if err := b.validateWidth(output, i); err != nil {
+		return err
+	}
 	return b.validateShape(output, i)
 }
 
@@ -182,6 +185,10 @@ func (b Block) validateShape(output string, i int) error {
 	case TextBlock:
 		if b.Text == "" {
 			return fmt.Errorf("%w: %s text %d has no text", ErrInvalid, output, i)
+		}
+		if _, ok := textStyles[b.Style]; !ok {
+			return fmt.Errorf("%w: %s text %d has style %q, want heading or note",
+				ErrInvalid, output, i, b.Style)
 		}
 	}
 	return nil
