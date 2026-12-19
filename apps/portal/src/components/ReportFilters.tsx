@@ -39,10 +39,16 @@ import type { ReportFilter, RunFilters } from '../lib/api'
  * the rule exists to avoid, and the same mistake as a coverage hint under every
  * block of an unfiltered screen.
  */
-export function ReportFilters({ filters, value, onApply }: {
+export function ReportFilters({ filters, value, onApply, unfolded }: {
   filters: ReportFilter[]
   value: RunFilters
   onApply: (next: RunFilters) => void
+  /**
+   * Whether a phone has the bar unfolded, held by the page when it has to
+   * outlive this component: a report that re-runs draws its loading state in
+   * this one's place, and the bar folded itself after every pick.
+   */
+  unfolded?: [boolean, (open: boolean) => void]
 }) {
   const [draft, setDraft] = useState<Record<string, string[]>>(() => textOf(value))
   /* Kept in step with what is applied, which a map can change: a region
@@ -56,9 +62,32 @@ export function ReportFilters({ filters, value, onApply }: {
     setDraft((d) => retaken(d, was, textOf(JSON.parse(applied) as RunFilters)))
   }, [applied])
 
+  /* A chip ticked, a preset or a date picked, applied once the clicking
+     settles — the way the embed's bar and every dashboard a reader has used
+     before behave. Waiting for Apply after a click read as a filter that did
+     nothing. Typing still waits for Enter or Apply: a query per keystroke
+     against somebody's warehouse is the cost the button exists to avoid. */
+  const picking = useRef(false)
+  /* Whether a phone has the bar unfolded. Ignored on a wider screen. */
+  const own = useState(false)
+  const [open, setOpen] = unfolded ?? own
+  const latest = useRef({ filters, value, onApply })
+  latest.current = { filters, value, onApply }
+  useEffect(() => {
+    if (!picking.current) return
+    const t = setTimeout(() => {
+      picking.current = false
+      const { filters: defs, value: now, onApply: apply } = latest.current
+      if (JSON.stringify(textOf(now)) !== JSON.stringify(draft)) apply(toFilters(defs, draft, now))
+    }, SETTLE_MS)
+    return () => clearTimeout(t)
+  }, [draft])
+
   if (filters.length === 0) return null
 
   const dirty = JSON.stringify(textOf(value)) !== JSON.stringify(draft)
+  const typed = filters.some(typedControl)
+  const on = phrasesOf(filters, value)
   const anySet = Object.values(draft).some((v) => v.some((s) => s.trim() !== ''))
 
   function set(name: string, at: number, text: string) {
@@ -75,6 +104,12 @@ export function ReportFilters({ filters, value, onApply }: {
     setDraft((d) => ({ ...d, [name]: texts }))
   }
 
+  // A pick applies itself. See `picking`.
+  function choose(name: string, texts: string[]) {
+    picking.current = true
+    put(name, texts)
+  }
+
   return (
     /* A form, so Enter in any box applies — the button is for the mouse. */
     <form data-testid="report-filters" onSubmit={(e) => {
@@ -82,7 +117,22 @@ export function ReportFilters({ filters, value, onApply }: {
       if (dirty) onApply(toFilters(filters, draft, value))
     }}
       className="mb-6 rounded-lg border border-line bg-surface p-4 shadow-card">
-      <div className="flex flex-wrap items-end gap-4">
+      {/* On a phone the bar is folded behind one button, with what is applied
+          said beside it. Unfolded, it was the whole first screen: a reader
+          scrolled past every region and channel before the first number. */}
+      <div className="flex items-center gap-3 sm:hidden">
+        <Button size="xs" variant="default" aria-expanded={open}
+          data-testid="filters-toggle" onClick={() => setOpen(!open)}>
+          {open ? 'Hide filters' : on.length ? `Filters · ${on.length}` : 'Filters'}
+        </Button>
+        {!open && (
+          <span className="min-w-0 truncate text-caption text-ink-secondary"
+            data-testid="filters-summary">
+            {on.length ? on.join(' · ') : 'Showing everything'}
+          </span>
+        )}
+      </div>
+      <div className={`${open ? 'mt-4 flex' : 'hidden'} flex-wrap items-end gap-4 sm:mt-0 sm:flex`}>
         {filters.map((f) => (
           <div key={f.name} className="min-w-[180px]">
             <label className="block">
@@ -92,18 +142,21 @@ export function ReportFilters({ filters, value, onApply }: {
               {f.type === 'area'
                 ? <AreaState f={f} value={value[f.name]}
                   clear={() => onApply(without(value, f.name))} />
-                : <FilterControl f={f} draft={draft} set={set} put={put} />}
+                : <FilterControl f={f} draft={draft} set={set} put={put} choose={choose} />}
             </label>
           </div>
         ))}
 
         <div className="flex items-center gap-2">
-          {/* Applied on a button rather than on every keystroke. A report is a
-              query against somebody's warehouse, and a filter bar that re-runs
-              as you type is a cost their DBA notices. */}
-          <Button size="xs" type="submit" disabled={!dirty} data-testid="apply-filters">
-            Apply
-          </Button>
+          {/* Typed filters apply on a button rather than on every keystroke.
+              A report is a query against somebody's warehouse, and a filter
+              bar that re-runs as you type is a cost their DBA notices. A bar
+              with nothing to type has nothing for the button to do. */}
+          {typed && (
+            <Button size="xs" type="submit" disabled={!dirty} data-testid="apply-filters">
+              Apply
+            </Button>
+          )}
           {anySet && (
             <Button size="xs" variant="subtle" color="gray" data-testid="clear-filters"
               onClick={() => { setDraft({}); onApply({}) }}>
@@ -114,6 +167,32 @@ export function ReportFilters({ filters, value, onApply }: {
       </div>
     </form>
   )
+}
+
+/**
+ * What is applied, one short phrase per filter — "Region: Europe, Asia
+ * Pacific" — for the line beside a folded bar. Filters with nothing set say
+ * nothing.
+ */
+export function phrasesOf(filters: ReportFilter[], value: RunFilters): string[] {
+  const out: string[] = []
+  for (const f of filters) {
+    const v = value[f.name]
+    if (!v) continue
+    const label = f.label || f.name
+    if (f.type === 'area') {
+      const said = describeArea(v)
+      if (said) out.push(`${label}: ${said}`)
+      continue
+    }
+    const [from, to] = v.values.map((x) => String(x ?? ''))
+    const text = v.op === 'between' ? `${from} to ${to}`
+      : v.op === 'gte' ? `from ${from}`
+        : v.op === 'lte' ? `to ${from}`
+          : v.values.map((x) => String(x ?? '')).join(', ')
+    if (text) out.push(`${label}: ${text}`)
+  }
+  return out
 }
 
 /** The applied filters, back as the text the controls hold. */
@@ -216,11 +295,13 @@ export function toFilters(filters: ReportFilter[], draft: Record<string, string[
  * default applied here and again in the embed is two defaults, and the same
  * report would look different in the two places.
  */
-function FilterControl({ f, draft, set, put }: {
+function FilterControl({ f, draft, set, put, choose }: {
   f: ReportFilter
   draft: Record<string, string[]>
   set: (name: string, at: number, v: string) => void
   put: (name: string, texts: string[]) => void
+  /** A pick, which applies itself once the clicking settles. */
+  choose: (name: string, texts: string[]) => void
 }) {
   const at = (i: number) => draft[f.name]?.[i] ?? ''
   const label = f.label || f.name
@@ -232,7 +313,7 @@ function FilterControl({ f, draft, set, put }: {
           placeholder="Any date" aria-label={label}
           data-testid={`filter-${f.name}`}
           value={at(0) || null}
-          onChange={(v) => set(f.name, 0, v ?? '')} />
+          onChange={(v) => choose(f.name, v ? [v] : [])} />
       )
 
     case 'presets':
@@ -240,7 +321,7 @@ function FilterControl({ f, draft, set, put }: {
          calendar makes them work out today's date and count backwards. */
       return (
         <Chip.Group multiple={false} value={at(0)}
-          onChange={(v: string | null) => set(f.name, 0, String(v ?? ''))}>
+          onChange={(v: string | null) => choose(f.name, v ? [String(v)] : [])}>
           <div className="flex flex-wrap gap-1.5" data-testid={`filter-${f.name}`}>
             {PRESETS.map((p) => (
               <Chip key={p.value} size="xs" value={p.value}>{p.label}</Chip>
@@ -267,12 +348,18 @@ function FilterControl({ f, draft, set, put }: {
           valueFormat="DD MMM YYYY" placeholder="Any period" aria-label={label}
           data-testid={`filter-${f.name}`}
           value={[at(0) || null, at(1) || null]}
-          onChange={([from, to]) => { set(f.name, 0, from ?? ''); set(f.name, 1, to ?? '') }} />
+          onChange={([from, to]) => {
+            // The first click of a range is half of it: applied when both
+            // ends are picked, or when the range is cleared.
+            if (from && to) choose(f.name, [from, to])
+            else if (!from && !to) choose(f.name, [])
+            else put(f.name, [from ?? '', to ?? ''])
+          }} />
       )
 
     case 'radio':
       return (
-        <Radio.Group value={at(0)} onChange={(v) => set(f.name, 0, v)}
+        <Radio.Group value={at(0)} onChange={(v) => choose(f.name, [v])}
           aria-label={label}>
           <div className="flex flex-wrap gap-3" data-testid={`filter-${f.name}`}>
             {(f.values ?? ['true', 'false']).map((v) => (
@@ -287,7 +374,7 @@ function FilterControl({ f, draft, set, put }: {
          statuses the list is shorter than the control that hides it. */
       return (
         <Chip.Group multiple value={draft[f.name] ?? []}
-          onChange={(v: string[]) => put(f.name, v)}>
+          onChange={(v: string[]) => choose(f.name, v)}>
           <div className="flex flex-wrap gap-1.5" data-testid={`filter-${f.name}`}>
             {(f.values ?? []).map((v) => (
               <Chip key={v} size="xs" value={v}>{v}</Chip>
@@ -309,7 +396,7 @@ function FilterControl({ f, draft, set, put }: {
           data-testid={`filter-${f.name}`}
           data={f.values?.length ? f.values : ['true', 'false']}
           value={at(0) || null}
-          onChange={(v) => set(f.name, 0, v ?? '')} />
+          onChange={(v) => choose(f.name, v ? [v] : [])} />
       )
 
     default:
@@ -353,6 +440,26 @@ function without(value: RunFilters, name: string): RunFilters {
   const next = { ...value }
   delete next[name]
   return next
+}
+
+/** How long a run of clicks may pause before the picks are applied. Long
+ *  enough to tick three regions as one query, short enough to read as now. */
+const SETTLE_MS = 350
+
+/**
+ * Whether a filter's control is typed into, and so applied with Enter or the
+ * Apply button rather than as it changes. Everything else is picked.
+ */
+export function typedControl(f: ReportFilter): boolean {
+  if (f.type === 'area') return false
+  switch (f.control) {
+    case 'calendar': case 'presets': case 'radio': case 'checkboxes': case 'dropdown':
+      return false
+    case 'range':
+      return f.type === 'number'
+    default:
+      return true
+  }
 }
 
 /** The relative periods a presets control offers. */
