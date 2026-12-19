@@ -85,6 +85,10 @@ type Request struct {
 	Params map[string]any
 	// Filters are the report's shared filters, as sent.
 	Filters map[string]query.FilterValue
+	// Compare is what a trended stat's change is measured against: the
+	// period before (empty or "previous") or the same period a year earlier
+	// ("year"). See Comparison.
+	Compare Comparison
 }
 
 // Render runs every block of r and returns what a viewer draws. With sharing
@@ -107,6 +111,11 @@ func (s *Service) render(ctx context.Context, r definition.Report, req Request,
 	if err != nil {
 		return View{}, err
 	}
+	if !req.Compare.Valid() {
+		return View{}, fmt.Errorf("%w: compare %q, want previous or year",
+			query.ErrBadArgument, req.Compare)
+	}
+	ctx = withComparison(ctx, req.Compare)
 
 	params, err := applyOverrides(r, req.Params)
 	if err != nil {
