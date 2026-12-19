@@ -22,14 +22,6 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
-**Edit screens have a version history with restore.** History lists every
-version a report, dataset, source or schedule was saved at, with who saved it,
-and restores any earlier one through the normal validated save. The API is
-`GET /v1/definitions/{kind}/{name}/versions` and
-`.../versions/{version}`, for editors. Saving bytes the history already holds
-now stamps that version with the new save's time and author, so a restore
-shows as the newest change.
-
 **Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
 naming a spreadsheet output, were refused with "renders spreadsheet, not a
 document" — no workbook ever left cronos, though the panel offered it. They now
