@@ -148,3 +148,11 @@ test('flow mappings, as real definitions write them', () => {
 test('a nested flow collection is not split at its own commas', () => {
   expect(fromYaml('a: {b: [1, 2], c: 3}')).toEqual({ a: { b: [1, 2], c: 3 } })
 })
+
+/* `1.0` was read as text, so a carried bullet chart was written back with
+   `"1.0"` and the server refused the save. */
+test('a decimal with trailing zeros is a number, and a long id stays text', () => {
+  expect(fromYaml('bands: [0.8, 1.0]\nrate: 2.50\nid: 12345678901234567890\n'))
+    .toEqual({ bands: [0.8, 1], rate: 2.5, id: '12345678901234567890' })
+  expect(toYaml(fromYaml('bands: [0.8, 1.0]\n'))).not.toContain('"')
+})
