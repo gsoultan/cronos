@@ -22,6 +22,14 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**A reader chooses what a stat's change is compared with.** Above a report
+with a trended stat, the portal offers "Period before" or "Same period last
+year". Last year compares October with the October before — a day or week
+with the one 52 weeks earlier — even when the reader's period filter leaves
+that year out, under the same row scope and other filters. Where there is
+nothing a year before, the tile says so. The render API takes it as
+`"compare": "year"`; an unknown value is refused with 400.
+
 **On a phone, a report's filters fold behind one button.** The filter bar used
 to fill the first screen before any figure. Below the small breakpoint it is
 now a "Filters" button with what is applied said beside it — "Region: Europe"
