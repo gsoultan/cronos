@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { retaken, textOf, toFilters, typedControl } from './ReportFilters'
+import { phrasesOf, retaken, textOf, toFilters, typedControl } from './ReportFilters'
 import type { ReportFilter } from '../lib/api'
 
 /*
@@ -205,4 +205,15 @@ describe('which controls are typed into', () => {
   test('typed controls wait for Apply', () => {
     for (const f of [region, amount, size]) expect([f.name, typedControl(f)]).toEqual([f.name, true])
   })
+})
+
+/* The line beside the folded bar on a phone: what is narrowing the report,
+   since the controls that would say so are out of sight. */
+test('what is applied, said in a phrase per filter', () => {
+  expect(phrasesOf([period, depots, amount, region], {
+    period: { op: 'between', values: ['2026-01-01', '2026-03-31'] },
+    depots: { op: 'in', values: ['North', 'East'] },
+    amount: { op: 'gte', values: [100] },
+  })).toEqual(['Period: 2026-01-01 to 2026-03-31', 'Depots: North, East', 'Amount: from 100'])
+  expect(phrasesOf([period, region], {})).toEqual([])
 })

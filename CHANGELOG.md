@@ -22,6 +22,11 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**On a phone, a report's filters fold behind one button.** The filter bar used
+to fill the first screen before any figure. Below the small breakpoint it is
+now a "Filters" button with what is applied said beside it — "Region: Europe"
+— and the controls open under it. Wider screens are unchanged.
+
 **Report filters you pick apply by themselves.** In the portal, ticking a
 chip, choosing from a list, picking a preset or a date, and picking both ends
 of a date range now narrow the report without pressing Apply — as the embed's
