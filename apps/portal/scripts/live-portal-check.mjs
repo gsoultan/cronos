@@ -264,10 +264,10 @@ ok('and the filter bar says which part, in degrees',
   /°N to .*°N, .*°E to .*°E/.test(await fleet.getByTestId('filter-where').innerText()))
 
 at = renders.length
+// A chip applies itself once the clicking settles; no Apply.
 await fleet.getByTestId('report-filters').getByText('Northline', { exact: true }).click()
-await fleet.getByTestId('apply-filters').click()
 const both = await rendered(at)
-ok('applying the bar keeps what the map set, operator and all',
+ok('picking on the bar keeps what the map set, operator and all',
   JSON.stringify(both?.asked?.filters?.depot) === '{"op":"in","values":["Rotterdam"]}'
   && both?.asked?.filters?.where?.op === 'within' && both?.asked?.filters?.carrier !== undefined)
 
