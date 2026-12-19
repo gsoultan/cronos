@@ -183,6 +183,10 @@ func (b Block) validateShape(output string, i int) error {
 		if b.Text == "" {
 			return fmt.Errorf("%w: %s text %d has no text", ErrInvalid, output, i)
 		}
+		if _, ok := textStyles[b.Style]; !ok {
+			return fmt.Errorf("%w: %s text %d has style %q, want heading or note",
+				ErrInvalid, output, i, b.Style)
+		}
 	}
 	return nil
 }

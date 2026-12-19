@@ -857,6 +857,8 @@ export interface TextBlock {
   kind: 'text'
   title: string
   value: string
+  /** A heading over the blocks after it, or a note. Absent is a note. */
+  style?: 'heading' | 'note'
   coverage?: Coverage
 }
 
