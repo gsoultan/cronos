@@ -2214,6 +2214,18 @@ version with an author, a timestamp and a parent. Names resolve to the current
 published version; runs record the exact version hash they executed, so a
 delivered PDF can always be traced to the definition that produced it.
 
+Every edit screen in the portal has a **History** button listing the versions
+a definition was saved at, newest first, with who saved each, and a **Restore**
+on each earlier one. A restore saves those bytes again with `If-Match`, so it
+is validated, checked against what reads it and refused if somebody saved in
+between, as any save is, and the version it replaces stays in the list. Saving
+bytes the history already holds moves that version to the top rather than
+adding a copy, since a version is its content. The same list is
+`GET /v1/definitions/{kind}/{name}/versions`, and one version's bytes are
+`GET /v1/definitions/{kind}/{name}/versions/{version}`, for editors and
+administrators. A definition read from a directory and never saved through the
+server has no history here; its history is the directory's.
+
 There is no git sync, because none is needed. A deployment over a directory
 (`CRONOS_DEFINITIONS`) reads its definitions from files and writes every publish
 back into the same directory as YAML, so that directory can be a git checkout

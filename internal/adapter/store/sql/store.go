@@ -89,11 +89,16 @@ func (s *Store) Put(ctx context.Context, pr principal.Principal,
 	}
 	defer tx.Rollback() //nolint:errcheck // committed below; this is the failure path
 
+	// Saving bytes the history already holds stamps them as saved now, by
+	// this caller: restoring an earlier version is the newest thing to have
+	// happened to the definition, and a history that left it buried at its
+	// first date would say something else is live.
 	if _, err := tx.ExecContext(ctx, s.sql(`
 		INSERT INTO cronos_definition_versions
 			(org, project, kind, name, version, body, created_at, created_by)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (org, project, kind, name, version) DO NOTHING`),
+		ON CONFLICT (org, project, kind, name, version) DO UPDATE SET
+			created_at = excluded.created_at, created_by = excluded.created_by`),
 		pr.OrgID, pr.ProjectID, kind, name, version, raw, at, pr.Subject); err != nil {
 		return "", fmt.Errorf("sql: recording version: %w", err)
 	}
