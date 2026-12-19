@@ -921,6 +921,10 @@ export interface ScheduleInput {
   concurrency?: number
   retries?: number
   alert?: string
+  /** Send only when this stat, by its label, is below or above a line. */
+  whenStat?: string
+  whenBelow?: number
+  whenAbove?: number
 }
 
 /** A schedule. */
@@ -946,6 +950,10 @@ export function schedule(input: ScheduleInput): string {
     subject: input.subject || undefined,
     attach: { filename: input.filename || `${input.slug}-{{ .run.periodEnd }}.pdf` },
   }]
+
+  if (input.whenStat && (input.whenBelow !== undefined || input.whenAbove !== undefined)) {
+    spec.when = { stat: input.whenStat, below: input.whenBelow, above: input.whenAbove }
+  }
 
   if (input.retries || input.alert) {
     spec.onFailure = {
@@ -1439,6 +1447,7 @@ export function readSchedule(text: string): Loaded<ScheduleInput> {
     const burst = asMap(spec.burst)
     const deliver = asMap(asList(spec.deliver)[0])
     const onFailure = asMap(spec.onFailure)
+    const when = asMap(spec.when)
     const bind = Object.values(asMap(burst.bind)).map(str)
     return {
       name: str(meta.title) || str(meta.name),
@@ -1456,6 +1465,9 @@ export function readSchedule(text: string): Loaded<ScheduleInput> {
       concurrency: num(burst.concurrency),
       retries: num(onFailure.retries),
       alert: str(onFailure.alert) || undefined,
+      whenStat: str(when.stat) || undefined,
+      whenBelow: num(when.below),
+      whenAbove: num(when.above),
     }
   }, schedule)
 }

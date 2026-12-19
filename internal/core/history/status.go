@@ -19,4 +19,8 @@ const (
 	Partial Status = "partial"
 	// Failed means the run did not produce anything.
 	Failed Status = "failed"
+	// Quiet means an alert ran and its figure was inside its lines, so there
+	// was nothing to send. A run of its own, so a reader can tell an alert
+	// that checked and stayed quiet from one that never ran.
+	Quiet Status = "quiet"
 )
