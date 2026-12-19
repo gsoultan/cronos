@@ -506,12 +506,17 @@ jobs:
 
       # The sample-data suites: 133 assertions about an interface that has to
       # work before a server exists.
+      #
+      # Stopped when they are done. Vite 8.4 starts one dev server per project
+      # and refuses a second, so this one left running stopped every live
+      # suite below from starting its own portal.
       - name: portal
         working-directory: apps/portal
         run: |
           bunx vite --port 5173 --strictPort &
           npx --yes wait-on http://localhost:5173 --timeout 60000
           bun run verify
+          lsof -ti tcp:5173 | xargs kill
 
       # The embed in Safari's engine and Firefox's as well as Chrome: a shadow
       # root, a pointer event, a canvas read back and an adopted stylesheet are
