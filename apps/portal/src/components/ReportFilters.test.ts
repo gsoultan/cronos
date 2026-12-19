@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { retaken, textOf, toFilters } from './ReportFilters'
+import { phrasesOf, retaken, textOf, toFilters, typedControl } from './ReportFilters'
 import type { ReportFilter } from '../lib/api'
 
 /*
@@ -190,4 +190,30 @@ describe('the draft follows what is applied', () => {
     const before = { where: ['52.3', '4.8', '52.4', '5'] }
     expect(retaken({ ...before }, before, {})).toEqual({})
   })
+})
+
+/* Picks apply as they are made and typing waits for Enter or Apply, so which
+   is which decides whether a click narrows the report or seems to do nothing. */
+describe('which controls are typed into', () => {
+  test('picked controls apply themselves', () => {
+    for (const f of [period, status, depots, where, paid,
+      { ...period, control: 'calendar' }, { ...period, control: 'presets' },
+      { ...paid, control: 'radio' }]) {
+      expect([f.name, typedControl(f)]).toEqual([f.name, false])
+    }
+  })
+  test('typed controls wait for Apply', () => {
+    for (const f of [region, amount, size]) expect([f.name, typedControl(f)]).toEqual([f.name, true])
+  })
+})
+
+/* The line beside the folded bar on a phone: what is narrowing the report,
+   since the controls that would say so are out of sight. */
+test('what is applied, said in a phrase per filter', () => {
+  expect(phrasesOf([period, depots, amount, region], {
+    period: { op: 'between', values: ['2026-01-01', '2026-03-31'] },
+    depots: { op: 'in', values: ['North', 'East'] },
+    amount: { op: 'gte', values: [100] },
+  })).toEqual(['Period: 2026-01-01 to 2026-03-31', 'Depots: North, East', 'Amount: from 100'])
+  expect(phrasesOf([period, region], {})).toEqual([])
 })
