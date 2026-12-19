@@ -14,6 +14,9 @@ package run
 type Block struct {
 	Kind  string `json:"kind"`
 	Title string `json:"title"`
+	// Style is how a text block is set: a heading over the blocks after it,
+	// or a note. Empty on every other kind.
+	Style string `json:"style,omitempty"`
 
 	// Stat.
 	Value string `json:"value,omitempty"`

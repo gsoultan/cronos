@@ -4,6 +4,7 @@ import { ColumnChart } from '../ColumnChart'
 import { LineChart } from '../LineChart'
 import { DataTable } from '../DataTable'
 import { BlockSketch } from './BlockSketch'
+import { TextView } from '../LiveReport'
 import { ServerPreview } from './ServerPreview'
 import { sampleRows } from '../../lib/sampleRows'
 import { currency, monthLabel } from '../../lib/format'
@@ -25,6 +26,8 @@ export function BlockPreview({ block, fields, dataset, fit, onFigure }: {
   block: Tile; fields: Field[]; dataset: string
   fit?: string; onFigure?: (value: string | undefined) => void
 }) {
+  // Words are what the author typed: nothing to ask the server.
+  if (block.kind === 'text') return <TextView block={{ value: block.text, style: block.style }} />
   const sample = <SamplePreview block={block} fields={fields} />
   return <ServerPreview block={block} dataset={dataset} fallback={sample} fit={fit} onFigure={onFigure} />
 }

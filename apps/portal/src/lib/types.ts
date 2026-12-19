@@ -84,6 +84,7 @@ export type TileKind =
   | 'dumbbell' | 'variance' | 'diverging' | 'bump' | 'control' | 'cohort' | 'marimekko' | 'waffle' | 'tree' | 'candlestick'
   | 'lollipop' | 'slope' | 'butterfly' | 'radial'
   | 'density' | 'violin' | 'ridgeline' | 'beeswarm' | 'ecdf' | 'dotplot'
+  | 'text'
 
 /** The tiles that bucket a dimension and fold a measure. */
 export const CATEGORICAL: TileKind[] = [
@@ -198,6 +199,9 @@ export interface Tile {
   /** Lines across a chart's value scale: a target, an average. Kept as
    *  read; the inspector does not edit them yet. */
   references?: TileReference[]
+  /** A text block's words, and whether they head a section or note something. */
+  text?: string
+  style?: 'heading' | 'note'
   /** A stat's number over time, drawn under it. */
   trend?: TileTrend
   columns?: string[]

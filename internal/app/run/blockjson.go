@@ -37,6 +37,9 @@ func (b Block) MarshalJSON() ([]byte, error) {
 		if b.Goal != nil {
 			out["goal"] = b.Goal
 		}
+		if b.Kind == "text" {
+			out["style"] = b.Style
+		}
 	case "chart":
 		out["chart"] = b.Chart
 		out["series"] = nonNilBars(b.Series)

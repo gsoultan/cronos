@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Checkbox, MultiSelect, NumberInput, Select, TagsInput, TextInput } from '@mantine/core'
+import { Checkbox, MultiSelect, NumberInput, Select, TagsInput, Textarea, TextInput } from '@mantine/core'
 import { Field } from '../form/Field'
 import { BasemapKeys } from './BasemapKeys'
 import {
@@ -107,6 +107,7 @@ export function BlockInspector({
   const dimensions = visible.filter((f) => f.role === 'dimension')
   const dates = visible.filter((f) => f.type === 'date')
 
+  if (block.kind === 'text') return <TextInspector block={block} onChange={onChange} />
   if (part === 'look') return <BlockLook block={block} measures={measures} onChange={onChange} />
 
   return (
@@ -1182,5 +1183,22 @@ function ShapeFields({ map, drawn, dimensions, onChange }: {
             : { geometry: v ?? undefined, countries: undefined })} />
       </Field>
     </>
+  )
+}
+
+/** A text block: its words, and whether they head a section or note something. */
+function TextInspector({ block, onChange }: { block: Tile; onChange: (patch: Partial<Tile>) => void }) {
+  return (
+    <div className="grid gap-4">
+      <Field label="Set as">
+        <Select allowDeselect={false} value={block.style ?? 'note'} data-testid="text-style"
+          data={[{ value: 'heading', label: 'A heading over a section' }, { value: 'note', label: 'A note' }]}
+          onChange={(v) => onChange({ style: v === 'heading' ? 'heading' : 'note' })} />
+      </Field>
+      <Field label="Text" help={block.style === 'heading' ? undefined : 'Line breaks are kept.'}>
+        <Textarea autosize minRows={block.style === 'heading' ? 1 : 4} value={block.text ?? ''}
+          data-testid="text-words" onChange={(e) => onChange({ text: e.currentTarget.value })} />
+      </Field>
+    </div>
   )
 }
