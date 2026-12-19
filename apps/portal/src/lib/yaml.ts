@@ -293,8 +293,15 @@ function scalarValue(s: string): Yaml {
   if (s === 'false') return false
   // Only what round-trips: a number wide enough to lose digits is an account
   // identifier far more often than it is arithmetic, and it stays a string.
-  if (/^-?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(s) && String(Number(s)) === s) return Number(s)
+  // Trailing zeros after the point are not digits it loses: `1.0` kept as text
+  // was written back quoted, and the server refused `"1.0"` as a band.
+  if (/^-?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(s) && String(Number(s)) === trimZeros(s)) return Number(s)
   return s
+}
+
+/** `1.50` as `1.5` and `2.0` as `2`; anything without a point as it is. */
+function trimZeros(s: string): string {
+  return /^-?\d+\.\d+$/.test(s) ? s.replace(/0+$/, '').replace(/\.$/, '') : s
 }
 
 /** Splits a flow collection on the commas that separate its own items. */

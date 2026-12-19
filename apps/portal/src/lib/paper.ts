@@ -11,5 +11,9 @@ import { report, type ReportInput } from './definitions'
  */
 export function paperOf(input: ReportInput): string {
   const printed = input.output?.renderer === 'paginated'
-  return report({ ...input, output: printed ? input.output : { name: 'pdf', renderer: 'paginated' } })
+  // One profile, the paper: the report's other outputs are not what is previewed.
+  return report({
+    ...input, profiles: undefined, outputs: undefined,
+    output: printed ? input.output : { name: 'pdf', renderer: 'paginated' },
+  })
 }
