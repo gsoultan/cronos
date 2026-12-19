@@ -39,10 +39,16 @@ import type { ReportFilter, RunFilters } from '../lib/api'
  * the rule exists to avoid, and the same mistake as a coverage hint under every
  * block of an unfiltered screen.
  */
-export function ReportFilters({ filters, value, onApply }: {
+export function ReportFilters({ filters, value, onApply, unfolded }: {
   filters: ReportFilter[]
   value: RunFilters
   onApply: (next: RunFilters) => void
+  /**
+   * Whether a phone has the bar unfolded, held by the page when it has to
+   * outlive this component: a report that re-runs draws its loading state in
+   * this one's place, and the bar folded itself after every pick.
+   */
+  unfolded?: [boolean, (open: boolean) => void]
 }) {
   const [draft, setDraft] = useState<Record<string, string[]>>(() => textOf(value))
   /* Kept in step with what is applied, which a map can change: a region
@@ -62,6 +68,9 @@ export function ReportFilters({ filters, value, onApply }: {
      nothing. Typing still waits for Enter or Apply: a query per keystroke
      against somebody's warehouse is the cost the button exists to avoid. */
   const picking = useRef(false)
+  /* Whether a phone has the bar unfolded. Ignored on a wider screen. */
+  const own = useState(false)
+  const [open, setOpen] = unfolded ?? own
   const latest = useRef({ filters, value, onApply })
   latest.current = { filters, value, onApply }
   useEffect(() => {
@@ -78,6 +87,7 @@ export function ReportFilters({ filters, value, onApply }: {
 
   const dirty = JSON.stringify(textOf(value)) !== JSON.stringify(draft)
   const typed = filters.some(typedControl)
+  const on = phrasesOf(filters, value)
   const anySet = Object.values(draft).some((v) => v.some((s) => s.trim() !== ''))
 
   function set(name: string, at: number, text: string) {
@@ -94,7 +104,7 @@ export function ReportFilters({ filters, value, onApply }: {
     setDraft((d) => ({ ...d, [name]: texts }))
   }
 
-  // A pick applies itself. See `picked`.
+  // A pick applies itself. See `picking`.
   function choose(name: string, texts: string[]) {
     picking.current = true
     put(name, texts)
@@ -107,7 +117,22 @@ export function ReportFilters({ filters, value, onApply }: {
       if (dirty) onApply(toFilters(filters, draft, value))
     }}
       className="mb-6 rounded-lg border border-line bg-surface p-4 shadow-card">
-      <div className="flex flex-wrap items-end gap-4">
+      {/* On a phone the bar is folded behind one button, with what is applied
+          said beside it. Unfolded, it was the whole first screen: a reader
+          scrolled past every region and channel before the first number. */}
+      <div className="flex items-center gap-3 sm:hidden">
+        <Button size="xs" variant="default" aria-expanded={open}
+          data-testid="filters-toggle" onClick={() => setOpen(!open)}>
+          {open ? 'Hide filters' : on.length ? `Filters · ${on.length}` : 'Filters'}
+        </Button>
+        {!open && (
+          <span className="min-w-0 truncate text-caption text-ink-secondary"
+            data-testid="filters-summary">
+            {on.length ? on.join(' · ') : 'Showing everything'}
+          </span>
+        )}
+      </div>
+      <div className={`${open ? 'mt-4 flex' : 'hidden'} flex-wrap items-end gap-4 sm:mt-0 sm:flex`}>
         {filters.map((f) => (
           <div key={f.name} className="min-w-[180px]">
             <label className="block">
@@ -142,6 +167,32 @@ export function ReportFilters({ filters, value, onApply }: {
       </div>
     </form>
   )
+}
+
+/**
+ * What is applied, one short phrase per filter — "Region: Europe, Asia
+ * Pacific" — for the line beside a folded bar. Filters with nothing set say
+ * nothing.
+ */
+export function phrasesOf(filters: ReportFilter[], value: RunFilters): string[] {
+  const out: string[] = []
+  for (const f of filters) {
+    const v = value[f.name]
+    if (!v) continue
+    const label = f.label || f.name
+    if (f.type === 'area') {
+      const said = describeArea(v)
+      if (said) out.push(`${label}: ${said}`)
+      continue
+    }
+    const [from, to] = v.values.map((x) => String(x ?? ''))
+    const text = v.op === 'between' ? `${from} to ${to}`
+      : v.op === 'gte' ? `from ${from}`
+        : v.op === 'lte' ? `to ${from}`
+          : v.values.map((x) => String(x ?? '')).join(', ')
+    if (text) out.push(`${label}: ${text}`)
+  }
+  return out
 }
 
 /** The applied filters, back as the text the controls hold. */

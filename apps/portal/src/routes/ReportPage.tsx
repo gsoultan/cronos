@@ -179,6 +179,9 @@ function ServerReport({ name, filters, onFilter, query }: {
      see this". The access tab is labelled for what it holds, so an
      administrator looking for it reads its name on the first click. */
   const [sharing, setSharing] = useState(false)
+  /* A phone's filter bar, unfolded or not. Here because the bar itself is
+     replaced by the loading state each time a pick re-runs the report. */
+  const unfolded = useState(false)
   /* One panel under the header at a time: both push the report down, and
      two open at once put the figures being asked about off the screen. */
   const [explaining, setExplaining] = useState(false)
@@ -284,7 +287,8 @@ function ServerReport({ name, filters, onFilter, query }: {
       {/* The filters the report declares. Present here for the first time:
           the server has always returned them and always accepted values, and
           the connected portal never drew a control. */}
-      <ReportFilters filters={query.data.filters ?? []} value={filters} onApply={onFilter} />
+      <ReportFilters filters={query.data.filters ?? []} value={filters} onApply={onFilter}
+        unfolded={unfolded} />
 
       <LiveReport view={query.data} applied={Object.keys(filters)}
         mapView={(ask, signal) => mapView(name, ask, filters, signal)}
