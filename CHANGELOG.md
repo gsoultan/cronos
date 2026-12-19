@@ -22,14 +22,6 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
-**Alerts.** A schedule with `when: {stat: Revenue, below: 500000}` reads that
-one stat before it sends, and sends nothing while the figure is inside its
-lines. Such a run is recorded with the new status `quiet` ("Nothing to send"
-in Activity); anything reading `/v1/runs` should expect it beside `delivered`,
-`partial` and `failed`. The schedule form has the same control. `when` cannot
-be combined with `burst`. See "Sending only when a number crosses a line" in
-[docs/report-format.md](docs/report-format.md).
-
 **Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
 naming a spreadsheet output, were refused with "renders spreadsheet, not a
 document" — no workbook ever left cronos, though the panel offered it. They now
