@@ -1,11 +1,13 @@
+import { useRef, type ReactNode } from 'react'
 import { StatTile } from './StatTile'
+import { ChartMenu } from './ChartMenu'
 import { ServerChart } from './ServerChart'
 import { DataTable, type ColumnMarks } from './DataTable'
 import { Panel } from './Panel'
 import { EmptyState } from './EmptyState'
 import { ReportLayout, sectionsOf, type Place } from './ReportLayout'
 import type { ReportBlock, ReportView } from '../lib/api'
-import type { Bar, DrawOptions, MapViewer, TableBlock } from '@cronos/charts'
+import type { Bar, ChartBlock, DrawOptions, MapViewer, TableBlock } from '@cronos/charts'
 import type { Field } from '../lib/types'
 
 /**
@@ -130,9 +132,9 @@ function Block({ block, view, applied, mapView, filter, rows }: {
      */
     return (
       <div className="flex flex-col">
-        <div className="min-h-0 flex-1">
+        <ChartFrame block={block}>
           <ServerChart block={block} mapView={mapView} filter={filter} rows={rows} />
-        </div>
+        </ChartFrame>
         {view && <Unaffected block={block} view={view} applied={applied} />}
       </div>
     )
@@ -251,4 +253,14 @@ function rowObjects(block: TableBlock): Record<string, string>[] {
   })
 }
 
-
+/** A chart with its menu in the corner. The frame is what goes full screen,
+ *  so the chart is drawn at the screen's size with nothing else around it. */
+function ChartFrame({ block, children }: { block: ChartBlock; children: ReactNode }) {
+  const frame = useRef<HTMLDivElement>(null)
+  return (
+    <div ref={frame} className="relative min-h-0 flex-1">
+      {children}
+      <ChartMenu block={block} panel={frame} />
+    </div>
+  )
+}

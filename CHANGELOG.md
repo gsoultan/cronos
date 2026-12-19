@@ -22,6 +22,12 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Each chart in the portal has a menu: full screen, copy as picture, download
+CSV.** The ⋯ in a chart's corner puts it alone on the screen, copies its drawing
+to the clipboard as a PNG (or saves one where the browser will not), and saves
+the figures it plots as a CSV file. A map is not copied as a picture, and a chart
+with no table shape (a flow, a tree) offers no CSV.
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.
