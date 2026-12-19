@@ -4,6 +4,18 @@ import type { Yaml } from './yaml'
 
 export type FieldType = 'string' | 'number' | 'decimal' | 'date' | 'bool' | 'enum'
 export type FieldRole = 'dimension' | 'measure'
+export type Aggregate = 'sum' | 'avg' | 'min' | 'max' | 'count'
+export type FormulaOp = 'add' | 'subtract' | 'multiply' | 'divide'
+
+/**
+ * A field worked out from two others, row by row. Each side is a field the
+ * query returns or a number written as text ("1.2"), as the format has it.
+ */
+export interface Formula {
+  left: string
+  op: FormulaOp
+  right: string
+}
 
 export interface Field {
   name: string
@@ -27,6 +39,10 @@ export interface Field {
   /** How many places a figure keeps, where the format's own choice is not it. */
   decimals?: number
   hidden?: boolean
+  /** How a measure folds. Sum where it says nothing, as the writer has it. */
+  aggregate?: Aggregate
+  /** Worked out from two others rather than read from the query. */
+  formula?: Formula
 }
 
 export interface Dataset {

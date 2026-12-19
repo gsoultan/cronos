@@ -7,6 +7,7 @@ import { FormActions } from '../components/form/FormShell'
 import { QueryBuilder } from '../components/query/QueryBuilder'
 import { SqlView } from '../components/query/SqlView'
 import { FieldsEditor } from './FieldsEditor'
+import { FormulaComposer } from './FormulaComposer'
 import { ParamsEditor } from './ParamsEditor'
 import { DataTable } from '../components/DataTable'
 import { emptyQuery, fieldsFromQuery, toSql, type QueryModel } from '../lib/queryModel'
@@ -59,6 +60,10 @@ export function DatasetForm({ onDone, onCancel, initial }: Props) {
   /* Author edits, kept separately so regenerating the query does not wipe the
      labels somebody has already fixed. */
   const [overrides, setOverrides] = useState<Record<string, Partial<FieldDef>>>({})
+  /* Calculated fields are the author's, not the query's, so regenerating the
+     query keeps them. */
+  const [formulas, setFormulas] = useState<FieldDef[]>(
+    () => stored?.fields.filter((f) => f.formula) ?? [])
   const [rls, setRls] = useState(stored?.predicate ?? '')
   const [params, setParams] = useState<Param[]>(stored?.params ?? [])
 
@@ -88,14 +93,15 @@ export function DatasetForm({ onDone, onCancel, initial }: Props) {
     // A loaded dataset has no visual model, so its fields come from the file
     // it was read from — and stay editable, because overrides layer over both.
     const derived = stored && query.columns.length === 0
-      ? stored.fields.map((f) => ({ ...f }))
+      ? stored.fields.filter((f) => !f.formula).map((f) => ({ ...f }))
       : fieldsFromQuery(query)
-    for (const f of derived) {
+    const all = [...derived, ...formulas.map((f) => ({ ...f }))]
+    for (const f of all) {
       const edit = overrides[f.name]
       if (edit) Object.assign(f, edit)
     }
-    return derived
-  }, [query, overrides, stored])
+    return all
+  }, [query, overrides, stored, formulas])
 
   const preview = useMemo(() => sampleRows(fields.slice(0, 7)), [fields])
 
@@ -290,7 +296,10 @@ export function DatasetForm({ onDone, onCancel, initial }: Props) {
                 <FieldsEditor fields={fields}
                   onChange={(next) => setOverrides(Object.fromEntries(
                     next.map((f) => [f.name, f]),
-                  ))} />
+                  ))}
+                  onRemove={(name) => setFormulas((fs) => fs.filter((f) => f.name !== name))} />
+                <FormulaComposer fields={fields}
+                  onAdd={(f) => setFormulas((fs) => [...fs, f])} />
               </>
             )}
 

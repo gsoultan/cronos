@@ -422,6 +422,41 @@ on-time share keys its shades "93.2%–95%". An overlay is written in its own
 dataset's format. A bubble's size measure, and the counts on a map too large to
 send place by place, stay plain.
 
+### Calculated fields
+
+A field can be worked out from two others instead of read from the query: a
+margin, a rate, a price with tax. It is a column like any other from then on.
+A block charts it, a filter binds to it, row scope reads it, and it folds with
+its own `aggregate:`.
+
+```yaml
+fields:
+  - {name: revenue, type: decimal, role: measure, aggregate: sum}
+  - {name: cost,    type: decimal, role: measure, aggregate: sum}
+  - {name: orders,  type: number,  role: measure, aggregate: sum}
+  - name: margin
+    type: decimal
+    role: measure
+    aggregate: sum
+    formula: {left: revenue, op: subtract, right: cost}
+  - name: revenue_per_order
+    type: decimal
+    role: measure
+    aggregate: avg
+    formula: {left: revenue, op: divide, right: orders}
+```
+
+`op` is `add`, `subtract`, `multiply` or `divide`. Each side is a numeric
+field the query returns or a number (`1.2`, `-1`). It cannot be another
+calculated field: every formula is worked out in one step over the query. A
+division by zero gives no value instead of failing the report, and whole
+numbers divide with their fraction kept, so 7 divided by 2 is 3.5. The
+formula is worked out per row, then folded, so `aggregate: avg` on a ratio
+is the average of each row's ratio. A ratio of totals, such as total revenue
+over total orders, belongs in the query. Anything longer than two operands
+belongs in the query's `SELECT` too. The portal's dataset editor writes these
+under **Fields → Add calculated field**.
+
 ### Datasets bind per tile
 
 `spec.dataset` is the report's default. Any block may override it, which is what

@@ -351,13 +351,50 @@ test('a dataset round trips, row scope included', () => {
     source: 'warehouse', query: 'SELECT id, total\nFROM invoices\n',
     fields: [
       { name: 'id', type: 'string', role: 'dimension', label: 'ID', hidden: false, format: 'preformatted' },
-      { name: 'total', type: 'number', role: 'measure', label: '', hidden: false, format: 'currency' },
+      { name: 'total', type: 'number', role: 'measure', label: '', hidden: false, format: 'currency', aggregate: 'sum' },
     ] as Field[],
     predicate: 'customer_id = {{ .scope.customer_id }}',
   }
   const back = readDataset(dataset(input))
   expect(back.input).toEqual(input)
   expect(back.drops).toEqual([])
+})
+
+/* Opening a dataset and saving it made every measure a sum and dropped its
+   currency and places, because the reader skipped them and the writer put
+   `sum` on every measure. An average rating came back a total. */
+test('a dataset keeps how each measure folds and is written', () => {
+  const text = `apiVersion: cronos.dev/v1
+kind: Dataset
+metadata: {name: tickets}
+spec:
+  sources: [{ref: warehouse}]
+  query: SELECT rating, revenue FROM tickets
+  fields:
+    - {name: rating, type: decimal, role: measure, aggregate: avg, decimals: 1}
+    - {name: revenue, type: decimal, role: measure, aggregate: sum, format: currency, currency: EUR}
+`
+  const back = readDataset(text)
+  expect(back.drops).toEqual([])
+  expect(back.input.fields[0]).toMatchObject({ aggregate: 'avg', decimals: 1 })
+  expect(back.input.fields[1]).toMatchObject({ currency: 'EUR' })
+})
+
+test('a calculated field round trips, a number side as a number', () => {
+  const input = {
+    name: 'Takings', slug: 'takings', source: 'warehouse', query: 'SELECT revenue, orders FROM takings\n',
+    fields: [
+      { name: 'revenue', type: 'decimal', role: 'measure', label: '', hidden: false, format: 'preformatted', aggregate: 'sum' },
+      { name: 'orders', type: 'number', role: 'measure', label: '', hidden: false, format: 'preformatted', aggregate: 'sum' },
+      { name: 'per_order', type: 'decimal', role: 'measure', label: 'Per order', hidden: false, format: 'preformatted',
+        aggregate: 'avg', formula: { left: 'revenue', op: 'divide', right: 'orders' } },
+      { name: 'with_tax', type: 'decimal', role: 'measure', label: '', hidden: false, format: 'preformatted',
+        aggregate: 'sum', formula: { left: 'revenue', op: 'multiply', right: '1.2' } },
+    ] as Field[],
+  }
+  const text = dataset(input)
+  expect(text).toContain('right: 1.2')
+  expect(readDataset(text).input).toEqual(input)
 })
 
 test('a report round trips, and blocks come back as palette entries', () => {

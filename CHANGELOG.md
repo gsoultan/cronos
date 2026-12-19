@@ -22,6 +22,23 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**A dataset can carry calculated fields.** A field with `formula: {left,
+op, right}` is worked out from two numeric fields or a field and a number:
+add, subtract, multiply or divide. It is a column like any other, so blocks
+chart it, filters bind to it and row scope reads it. Division by zero gives no
+value instead of failing the report, and whole numbers divide with their
+fraction kept. The dataset editor adds them under Fields → Add calculated
+field, and its role picker now asks how a measure is summarised (total,
+average, lowest, highest, count). See "Calculated fields" in
+[docs/report-format.md](docs/report-format.md).
+
+**Saving a dataset from the editor keeps each measure's aggregate, currency
+and decimal places.** It used to write every measure back as a sum and drop
+`currency:` and `decimals:`, so an average rating became a total.
+
+**A dataset whose query ends in a semicolon draws.** With no row scope or
+filter to wrap it, every block over it failed with a syntax error.
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.
