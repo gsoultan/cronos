@@ -22,12 +22,6 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
-**Tables colour their cells by value.** A table's `heat:` names columns whose
-cells take the heatmap's ramp, darkest for the highest, each column classed on
-its own. On screen, in the embed and in the PDF. The builder offers "Colour by
-value" under the table's data bars. A column can't be both coloured and barred;
-a definition asking for both is refused.
-
 **Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
 naming a spreadsheet output, were refused with "renders spreadsheet, not a
 document" — no workbook ever left cronos, though the panel offered it. They now
