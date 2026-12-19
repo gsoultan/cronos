@@ -382,6 +382,9 @@ export interface ReportBlockInput {
    */
   kind: string
   title?: string
+  /** A text block's words and style. */
+  text?: string
+  style?: string
   dataset?: string
   field?: string
   aggregate?: string
@@ -461,6 +464,8 @@ export interface ReportBlockInput {
 export function tileOf(b: ReportBlockInput): Omit<Tile, 'id'> {
   return {
     kind: b.kind as TileKind, title: b.title ?? '', dataset: b.dataset,
+    text: b.text,
+    style: b.kind !== 'text' ? undefined : ['heading', 'h1', 'h2'].includes(b.style ?? '') ? 'heading' : 'note',
     field: b.field, groupBy: b.groupBy, grain: b.grain,
     aggregate: b.aggregate as Tile['aggregate'],
     series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked, facet: b.facet, today: b.today,
@@ -480,7 +485,7 @@ export function tileOf(b: ReportBlockInput): Omit<Tile, 'id'> {
  *  same block two ways. */
 export function blockInput(b: Tile): ReportBlockInput {
   return {
-    kind: b.kind, title: b.title, dataset: b.dataset,
+    kind: b.kind, title: b.title, dataset: b.dataset, text: b.text, style: b.style,
     field: b.field, groupBy: b.groupBy, grain: b.grain, aggregate: b.aggregate,
     series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked, facet: b.facet, today: b.today,
     xField: b.xField, sizeField: b.sizeField, map: b.map,
@@ -602,6 +607,14 @@ function block(b: ReportBlockInput): Yaml {
       : undefined,
   })
 
+  if (b.kind === 'text') {
+    // A note is what a text block that says nothing is, so only a heading
+    // is written with its style.
+    return {
+      kind: 'text', title: b.title || undefined,
+      style: b.style && b.style !== 'note' ? b.style : undefined, text: b.text ?? '',
+    }
+  }
   if (b.kind === 'stat') {
     return narrowed({
       kind: 'stat', dataset: reads, label: b.title,
@@ -1180,6 +1193,15 @@ function readBlock(v: Yaml): ReportBlockInput {
       const key = asMap(k)
       return { field: str(key.field), dir: str(key.dir) || undefined }
     }),
+  }
+  if (kind === 'text') {
+    // As written: h1 and h2 are what the JasperReports importer writes, and
+    // a heading on the canvas (tileOf), kept so opening one changes nothing.
+    return {
+      kind, title: str(b.title) || undefined, style: str(b.style) || undefined,
+      // A block scalar's closing newline is YAML's, not the author's.
+      text: str(b.text).replace(/\n+$/, ''),
+    }
   }
   if (kind === 'stat') {
     const value = asMap(b.value)

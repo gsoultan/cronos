@@ -22,6 +22,12 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**The report builder adds text blocks: a heading over a section, or a
+note.** `style: heading` spans the page without a panel, a note keeps its line
+breaks, and `style` is now checked: `heading`, `note`, or the importer's `h1`
+and `h2`. A text block's style used to reach no viewer, so every heading was
+drawn as a captioned note in half the width.
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.

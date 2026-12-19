@@ -701,6 +701,27 @@ A check that fails — the network, a database restarting — leaves the figures
 on screen and the next check catches up. Exports, schedules and the rows behind
 a mark are not shared: they always read the source.
 
+### Text
+
+A `text` block is words the author wrote: a heading over the blocks after it,
+or a note beside them.
+
+```yaml
+- kind: text
+  style: heading
+  text: Pipeline
+- kind: text
+  text: |
+    Figures exclude credit notes.
+    Wholesale is booked when it ships.
+```
+
+`style` is `heading` or `note`, and a block that says nothing is a note. A
+heading spans the page with no panel around it; a note keeps its line breaks.
+`h1` and `h2`, which the JasperReports importer writes, read as `heading`. Text
+is drawn on screen and in an embed. The builder adds it from **Add → Words →
+Text**.
+
 ### Charts
 
 `kind: chart` with a `chart:` type, rather than a block kind per visualisation —

@@ -303,7 +303,8 @@ tr:last-child td { border-bottom: 0 }
   color: var(--cr-ink-muted);
 }
 
-.prose { margin: 0; color: var(--cr-ink-secondary); max-width: 68ch }
+.prose { margin: 0; color: var(--cr-ink-secondary); max-width: 68ch; white-space: pre-line }
+.heading { margin: 12px 0 0; font-size: 18px; font-weight: 600; color: var(--cr-ink) }
 .msg { padding: 24px; text-align: center; color: var(--cr-ink-muted) }
 .msg.err { color: var(--cr-serious) }
 

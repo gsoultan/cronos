@@ -64,6 +64,7 @@ export const PALETTE: PaletteEntry[] = [
   { kind: 'map', label: 'Map', hint: 'Regions, points and flows', use: 'Where things are: regions, points and routes.', needs: ['places or coordinates'], also: 'geo geography location region country' },
   { kind: 'sankey', label: 'Sankey', hint: 'Where it flows', use: 'How amounts flow from one stage or place to another.', needs: ['1 measure', '2 categories'], also: 'flow from to journey' },
   { kind: 'table', label: 'Table', hint: 'Every row', use: 'Every row, with the columns you choose.', needs: ['any fields'], also: 'list rows detail grid records' },
+  { kind: 'text', label: 'Text', hint: 'A heading or a note', use: 'A heading over a section, or a note beside the numbers: what they exclude, where they come from.', needs: ['nothing from the data'], also: 'heading title words note caption caveat label section paragraph' },
   { kind: 'pivot', label: 'Pivot', hint: 'One field against another, with totals', use: 'Rows by columns, with totals, sparklines and shading.', needs: ['1 measure', '2 categories'], also: 'crosstab matrix totals summary' },
 ]
 
@@ -81,6 +82,7 @@ export const GROUPS: { name: string; kinds: TileKind[] }[] = [
   { name: 'Spread and relation', kinds: ['scatter', 'bubble', 'histogram', 'dotplot', 'boxplot', 'violin', 'density', 'ridgeline', 'beeswarm', 'ecdf', 'heatmap'] },
   { name: 'Maps and flows', kinds: ['map', 'sankey', 'tree'] },
   { name: 'Tables', kinds: ['table', 'pivot'] },
+  { name: 'Words', kinds: ['text'] },
 ]
 
 /** The entries whose name, purpose or other names hold every word typed. */
