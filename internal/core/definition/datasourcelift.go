@@ -71,7 +71,9 @@ func (l *lifter) dsn(driver, s string) string {
 		return l.url(s, i+len("://"))
 	}
 	switch driver {
-	case "mysql":
+	case "mysql", "snowflake":
+		// gosnowflake reads `user:password@account/db` the way go-sql-driver
+		// reads MySQL's: last /, last @ before it, first :, all as written.
 		return l.mysql(s)
 	case "postgres":
 		return l.keywords(s, pgKeyword)
@@ -113,7 +115,7 @@ func (l *lifter) userinfo(ui string) string {
 }
 
 // query lifts user= and password=, which Postgres and SQL Server URLs accept
-// in place of userinfo.
+// in place of userinfo, and BigQuery's credentials=, a service account key.
 func (l *lifter) query(q string) string {
 	pairs := strings.Split(q, "&")
 	for i, p := range pairs {
@@ -126,6 +128,8 @@ func (l *lifter) query(q string) string {
 			pairs[i] = k + "=" + l.decoded("user", v, url.QueryUnescape)
 		case "password":
 			pairs[i] = k + "=" + l.decoded("password", v, url.QueryUnescape)
+		case "credentials":
+			pairs[i] = k + "=" + l.decoded("credentials", v, url.QueryUnescape)
 		}
 	}
 	return strings.Join(pairs, "&")

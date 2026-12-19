@@ -465,7 +465,7 @@ export function DataSourceForm({ onDone, onCancel, initial }: Props) {
                       + 'a password here — a definition is a file somebody commits.'}>
                     <TextInput value={f.state.value as string} onBlur={f.handleBlur}
                       data-testid="source-dsn"
-                      placeholder="file:/var/lib/cronos/warehouse.db"
+                      placeholder={spec.dsnPlaceholder ?? 'file:/var/lib/cronos/warehouse.db'}
                       onChange={(e) => f.handleChange(e.currentTarget.value)} />
                   </Field>
                 )}

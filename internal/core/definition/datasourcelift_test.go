@@ -43,6 +43,8 @@ func TestLiftedCredentialsResolveToTheSameConnection(t *testing.T) {
 		{"sqlserver", "sqlserver://sa:Str0ng!@db:1433?database=wh", []string{"sa:", "Str0ng"}, true},
 		{"sqlserver", "server=db;user id=sa;password={a;b};database=wh", []string{"=sa", "a;b"}, false},
 		{"mssql", "server=db;UID=sa;PWD=hunter2", []string{"=sa", "hunter2"}, false},
+		{"snowflake", "report:hun:ter2@acme-xy123/wh/public?warehouse=bi", []string{"report", "hun:ter2"}, false},
+		{"bigquery", "bigquery://acme/sales?location=EU&credentials=eyJ0eXBlIjoic2VydmljZV9hY2NvdW50In0%3D", []string{"eyJ0eXBl"}, true},
 	}
 	for _, c := range cases {
 		src := definition.DataSource{Name: "wh", Driver: c.driver, DSN: c.dsn}

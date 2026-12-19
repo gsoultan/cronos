@@ -20,6 +20,8 @@ func TestLocateNamesTheDatabaseAndNotTheCredentials(t *testing.T) {
 		{"mysql", "mysql://app:s3cret@my.acme:3306/shop"}:                                         "mysql my.acme:3306/shop",
 		{"sqlserver", "sqlserver://sa:s3cret@ms.acme:1433?database=shop"}:                         "sqlserver ms.acme:1433/shop",
 		{"clickhouse", "clickhouse://default:s3cret@ch.acme:9000/events"}:                         "clickhouse ch.acme:9000/events",
+		{"bigquery", "bigquery://acme-prod/sales?credentials=czNjcmV0"}:                           "bigquery acme-prod/sales",
+		{"snowflake", "app:s3cret@ACME-XY123/SALES/PUBLIC?warehouse=REPORTING"}:                   "snowflake acme-xy123/SALES",
 		{"sqlite", "file:/data/app.db?mode=ro"}:                                                   "sqlite /data/app.db",
 		{"postgres", "postgres://${secret:pg-host}/warehouse"}:                                    "",
 	}

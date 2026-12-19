@@ -28,6 +28,7 @@ func TestAMissingScopeIsAConditionEveryDialectParses(t *testing.T) {
 	for name, d := range map[string]Dialect{
 		"sqlite": SQLite{}, "postgres": Postgres{}, "mysql": MySQL{},
 		"sqlserver": SQLServer{}, "clickhouse": ClickHouse{},
+		"bigquery": BigQuery{}, "snowflake": Snowflake{},
 	} {
 		p, err := NewBuilder(d).Build(invoices(), map[string]any{
 			"from": "2026-01-01", "to": "2026-12-31",
