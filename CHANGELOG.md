@@ -22,6 +22,100 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**A dataset can carry calculated fields.** A field with `formula: {left,
+op, right}` is worked out from two numeric fields or a field and a number:
+add, subtract, multiply or divide. It is a column like any other, so blocks
+chart it, filters bind to it and row scope reads it. Division by zero gives no
+value instead of failing the report, and whole numbers divide with their
+fraction kept. The dataset editor adds them under Fields → Add calculated
+field, and its role picker now asks how a measure is summarised (total,
+average, lowest, highest, count). See "Calculated fields" in
+[docs/report-format.md](docs/report-format.md).
+
+**Saving a dataset from the editor keeps each measure's aggregate, currency
+and decimal places.** It used to write every measure back as a sum and drop
+`currency:` and `decimals:`, so an average rating became a total.
+
+**A dataset whose query ends in a semicolon draws.** With no row scope or
+filter to wrap it, every block over it failed with a syntax error.
+
+**Edit screens have a version history with restore.** History lists every
+version a report, dataset, source or schedule was saved at, with who saved it,
+and restores any earlier one through the normal validated save. The API is
+`GET /v1/definitions/{kind}/{name}/versions` and
+`.../versions/{version}`, for editors. Saving bytes the history already holds
+now stamps that version with the new save's time and author, so a restore
+shows as the newest change.
+
+**The report builder adds text blocks: a heading over a section, or a
+note.** `style: heading` spans the page without a panel, a note keeps its line
+breaks, and `style` is now checked: `heading`, `note`, or the importer's `h1`
+and `h2`. A text block's style used to reach no viewer, so every heading was
+drawn as a captioned note in half the width.
+
+**Each chart in the portal has a menu: full screen, copy as picture, download
+CSV.** The ⋯ in a chart's corner puts it alone on the screen, copies its drawing
+to the clipboard as a PNG (or saves one where the browser will not), and saves
+the figures it plots as a CSV file. A map is not copied as a picture, and a chart
+with no table shape (a flow, a tree) offers no CSV.
+
+**A chart can take the whole row, or half of it.** `width: full` or `width:
+half` on a chart, set in the report builder under **Look**, is honoured by the
+portal and the embed; unset keeps each viewer's own layout. Any other value, or
+a width on a block that is not a chart, is refused when the report is saved.
+
+**A report can set its own chart colours.** `colors:` on a report's spec, up to
+eight `#rrggbb` values, replaces the house palette's series colours, first
+series first, in the portal, the embed and the PDF. Anything else is refused
+when the report is saved.
+
+**Alerts.** A schedule with `when: {stat: Revenue, below: 500000}` reads that
+one stat before it sends, and sends nothing while the figure is inside its
+lines. Such a run is recorded with the new status `quiet` ("Nothing to send"
+in Activity); anything reading `/v1/runs` should expect it beside `delivered`,
+`partial` and `failed`. The schedule form has the same control. `when` cannot
+be combined with `burst`. See "Sending only when a number crosses a line" in
+[docs/report-format.md](docs/report-format.md).
+
+**Ask for a chart.** Where a model is configured (`CRONOS_AI_API_KEY`), the
+report builder's Add tab has a box: "revenue by month per region" adds that
+chart as an ordinary block, which the author can change. Only the dataset's
+visible fields and the question are sent, never rows, and the block is checked
+against the dataset before it is added. `POST /v1/ask`, audited as
+`dataset.ask`, on the explanations' limit. See "Asking for a chart" in
+[docs/explaining.md](docs/explaining.md).
+
+**BigQuery and Snowflake are datasources.** `driver: bigquery` takes
+`bigquery://project/dataset?location=…&maximumBytesBilled=…&credentials=…`, read
+as a service account or as the machine's own Google credentials; `driver:
+snowflake` takes gosnowflake's `user:password@account/database/schema?warehouse=…`.
+Both are read-only, and the portal's BigQuery card, which until now saved a
+definition the server refused, writes one it accepts; Snowflake has a card of
+its own. See "BigQuery and Snowflake" in
+[docs/report-format.md](docs/report-format.md). The two client libraries take
+the binary and the image from about 27 MB to about 75 MB; `-tags nowarehouse`
+builds without them.
+
+**A map can be shaded by country with no geometry in the dataset.**
+`map: {countries: country}` reads a field of country names or ISO codes and
+draws the countries from an atlas cronos now carries (Natural Earth, public
+domain). Names it cannot place are listed
+under the map. The builder offers it as "Countries, by name or code", and picks
+it for a new map over a field named `country`, `country_code` or similar.
+
+**Smoothed lines.** A `line` or an `area` chart takes `smooth: true` to draw a
+curve through its points instead of straight segments. The curve never rises
+or dips past the points it joins, so it shows no peak the data lacks. Stacking,
+tooltips and the PDF follow it. The builder offers "Smooth the line" beside
+"Draw as steps"; a chart takes one or the other, and a definition asking for
+both is refused.
+
+**Tables colour their cells by value.** A table's `heat:` names columns whose
+cells take the heatmap's ramp, darkest for the highest, each column classed on
+its own. On screen, in the embed and in the PDF. The builder offers "Colour by
+value" under the table's data bars. A column can't be both coloured and barred;
+a definition asking for both is refused.
+
 **Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
 naming a spreadsheet output, were refused with "renders spreadsheet, not a
 document" — no workbook ever left cronos, though the panel offered it. They now
