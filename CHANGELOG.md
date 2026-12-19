@@ -22,11 +22,6 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
-**A report can set its own chart colours.** `colors:` on a report's spec, up to
-eight `#rrggbb` values, replaces the house palette's series colours, first
-series first, in the portal, the embed and the PDF. Anything else is refused
-when the report is saved.
-
 **Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
 naming a spreadsheet output, were refused with "renders spreadsheet, not a
 document" — no workbook ever left cronos, though the panel offered it. They now
