@@ -22,6 +22,13 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Report filters you pick apply by themselves.** In the portal, ticking a
+chip, choosing from a list, picking a preset or a date, and picking both ends
+of a date range now narrow the report without pressing Apply — as the embed's
+filter bar always has. Clicks a moment apart are sent as one request. Filters
+you type into (text, numbers) still apply on Enter or Apply, and the Apply
+button only appears on a report that has one.
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.

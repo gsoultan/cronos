@@ -56,9 +56,28 @@ export function ReportFilters({ filters, value, onApply }: {
     setDraft((d) => retaken(d, was, textOf(JSON.parse(applied) as RunFilters)))
   }, [applied])
 
+  /* A chip ticked, a preset or a date picked, applied once the clicking
+     settles — the way the embed's bar and every dashboard a reader has used
+     before behave. Waiting for Apply after a click read as a filter that did
+     nothing. Typing still waits for Enter or Apply: a query per keystroke
+     against somebody's warehouse is the cost the button exists to avoid. */
+  const picking = useRef(false)
+  const latest = useRef({ filters, value, onApply })
+  latest.current = { filters, value, onApply }
+  useEffect(() => {
+    if (!picking.current) return
+    const t = setTimeout(() => {
+      picking.current = false
+      const { filters: defs, value: now, onApply: apply } = latest.current
+      if (JSON.stringify(textOf(now)) !== JSON.stringify(draft)) apply(toFilters(defs, draft, now))
+    }, SETTLE_MS)
+    return () => clearTimeout(t)
+  }, [draft])
+
   if (filters.length === 0) return null
 
   const dirty = JSON.stringify(textOf(value)) !== JSON.stringify(draft)
+  const typed = filters.some(typedControl)
   const anySet = Object.values(draft).some((v) => v.some((s) => s.trim() !== ''))
 
   function set(name: string, at: number, text: string) {
@@ -73,6 +92,12 @@ export function ReportFilters({ filters, value, onApply }: {
   // shorter list, which writing each position in turn never made.
   function put(name: string, texts: string[]) {
     setDraft((d) => ({ ...d, [name]: texts }))
+  }
+
+  // A pick applies itself. See `picked`.
+  function choose(name: string, texts: string[]) {
+    picking.current = true
+    put(name, texts)
   }
 
   return (
@@ -92,18 +117,21 @@ export function ReportFilters({ filters, value, onApply }: {
               {f.type === 'area'
                 ? <AreaState f={f} value={value[f.name]}
                   clear={() => onApply(without(value, f.name))} />
-                : <FilterControl f={f} draft={draft} set={set} put={put} />}
+                : <FilterControl f={f} draft={draft} set={set} put={put} choose={choose} />}
             </label>
           </div>
         ))}
 
         <div className="flex items-center gap-2">
-          {/* Applied on a button rather than on every keystroke. A report is a
-              query against somebody's warehouse, and a filter bar that re-runs
-              as you type is a cost their DBA notices. */}
-          <Button size="xs" type="submit" disabled={!dirty} data-testid="apply-filters">
-            Apply
-          </Button>
+          {/* Typed filters apply on a button rather than on every keystroke.
+              A report is a query against somebody's warehouse, and a filter
+              bar that re-runs as you type is a cost their DBA notices. A bar
+              with nothing to type has nothing for the button to do. */}
+          {typed && (
+            <Button size="xs" type="submit" disabled={!dirty} data-testid="apply-filters">
+              Apply
+            </Button>
+          )}
           {anySet && (
             <Button size="xs" variant="subtle" color="gray" data-testid="clear-filters"
               onClick={() => { setDraft({}); onApply({}) }}>
@@ -216,11 +244,13 @@ export function toFilters(filters: ReportFilter[], draft: Record<string, string[
  * default applied here and again in the embed is two defaults, and the same
  * report would look different in the two places.
  */
-function FilterControl({ f, draft, set, put }: {
+function FilterControl({ f, draft, set, put, choose }: {
   f: ReportFilter
   draft: Record<string, string[]>
   set: (name: string, at: number, v: string) => void
   put: (name: string, texts: string[]) => void
+  /** A pick, which applies itself once the clicking settles. */
+  choose: (name: string, texts: string[]) => void
 }) {
   const at = (i: number) => draft[f.name]?.[i] ?? ''
   const label = f.label || f.name
@@ -232,7 +262,7 @@ function FilterControl({ f, draft, set, put }: {
           placeholder="Any date" aria-label={label}
           data-testid={`filter-${f.name}`}
           value={at(0) || null}
-          onChange={(v) => set(f.name, 0, v ?? '')} />
+          onChange={(v) => choose(f.name, v ? [v] : [])} />
       )
 
     case 'presets':
@@ -240,7 +270,7 @@ function FilterControl({ f, draft, set, put }: {
          calendar makes them work out today's date and count backwards. */
       return (
         <Chip.Group multiple={false} value={at(0)}
-          onChange={(v: string | null) => set(f.name, 0, String(v ?? ''))}>
+          onChange={(v: string | null) => choose(f.name, v ? [String(v)] : [])}>
           <div className="flex flex-wrap gap-1.5" data-testid={`filter-${f.name}`}>
             {PRESETS.map((p) => (
               <Chip key={p.value} size="xs" value={p.value}>{p.label}</Chip>
@@ -267,12 +297,18 @@ function FilterControl({ f, draft, set, put }: {
           valueFormat="DD MMM YYYY" placeholder="Any period" aria-label={label}
           data-testid={`filter-${f.name}`}
           value={[at(0) || null, at(1) || null]}
-          onChange={([from, to]) => { set(f.name, 0, from ?? ''); set(f.name, 1, to ?? '') }} />
+          onChange={([from, to]) => {
+            // The first click of a range is half of it: applied when both
+            // ends are picked, or when the range is cleared.
+            if (from && to) choose(f.name, [from, to])
+            else if (!from && !to) choose(f.name, [])
+            else put(f.name, [from ?? '', to ?? ''])
+          }} />
       )
 
     case 'radio':
       return (
-        <Radio.Group value={at(0)} onChange={(v) => set(f.name, 0, v)}
+        <Radio.Group value={at(0)} onChange={(v) => choose(f.name, [v])}
           aria-label={label}>
           <div className="flex flex-wrap gap-3" data-testid={`filter-${f.name}`}>
             {(f.values ?? ['true', 'false']).map((v) => (
@@ -287,7 +323,7 @@ function FilterControl({ f, draft, set, put }: {
          statuses the list is shorter than the control that hides it. */
       return (
         <Chip.Group multiple value={draft[f.name] ?? []}
-          onChange={(v: string[]) => put(f.name, v)}>
+          onChange={(v: string[]) => choose(f.name, v)}>
           <div className="flex flex-wrap gap-1.5" data-testid={`filter-${f.name}`}>
             {(f.values ?? []).map((v) => (
               <Chip key={v} size="xs" value={v}>{v}</Chip>
@@ -309,7 +345,7 @@ function FilterControl({ f, draft, set, put }: {
           data-testid={`filter-${f.name}`}
           data={f.values?.length ? f.values : ['true', 'false']}
           value={at(0) || null}
-          onChange={(v) => set(f.name, 0, v ?? '')} />
+          onChange={(v) => choose(f.name, v ? [v] : [])} />
       )
 
     default:
@@ -353,6 +389,26 @@ function without(value: RunFilters, name: string): RunFilters {
   const next = { ...value }
   delete next[name]
   return next
+}
+
+/** How long a run of clicks may pause before the picks are applied. Long
+ *  enough to tick three regions as one query, short enough to read as now. */
+const SETTLE_MS = 350
+
+/**
+ * Whether a filter's control is typed into, and so applied with Enter or the
+ * Apply button rather than as it changes. Everything else is picked.
+ */
+export function typedControl(f: ReportFilter): boolean {
+  if (f.type === 'area') return false
+  switch (f.control) {
+    case 'calendar': case 'presets': case 'radio': case 'checkboxes': case 'dropdown':
+      return false
+    case 'range':
+      return f.type === 'number'
+    default:
+      return true
+  }
 }
 
 /** The relative periods a presets control offers. */

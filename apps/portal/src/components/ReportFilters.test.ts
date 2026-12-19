@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { retaken, textOf, toFilters } from './ReportFilters'
+import { retaken, textOf, toFilters, typedControl } from './ReportFilters'
 import type { ReportFilter } from '../lib/api'
 
 /*
@@ -189,5 +189,20 @@ describe('the draft follows what is applied', () => {
   test('a filter let go of leaves the draft', () => {
     const before = { where: ['52.3', '4.8', '52.4', '5'] }
     expect(retaken({ ...before }, before, {})).toEqual({})
+  })
+})
+
+/* Picks apply as they are made and typing waits for Enter or Apply, so which
+   is which decides whether a click narrows the report or seems to do nothing. */
+describe('which controls are typed into', () => {
+  test('picked controls apply themselves', () => {
+    for (const f of [period, status, depots, where, paid,
+      { ...period, control: 'calendar' }, { ...period, control: 'presets' },
+      { ...paid, control: 'radio' }]) {
+      expect([f.name, typedControl(f)]).toEqual([f.name, false])
+    }
+  })
+  test('typed controls wait for Apply', () => {
+    for (const f of [region, amount, size]) expect([f.name, typedControl(f)]).toEqual([f.name, true])
   })
 })
