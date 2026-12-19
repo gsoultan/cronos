@@ -12,6 +12,7 @@ import { CRON_PRESETS, cronToText } from '../lib/cronText'
 import { useDatasets, useReportChoices } from '../lib/useDatasets'
 import { useChannels } from '../lib/useChannels'
 import { all, cron as cronRule, email, required } from '../lib/validators'
+import { ScheduleWhen, whenReady, type When } from './ScheduleWhen'
 
 interface Props {
   onDone: () => void
@@ -33,6 +34,11 @@ const TIMEZONES = ['Europe/Berlin', 'Europe/London', 'America/New_York', 'Asia/J
 export function ScheduleForm({ onDone, onCancel, initial }: Props) {
   const stored = initial?.input
   const [burst, setBurst] = useState(!!stored?.burstDataset)
+  const [when, setWhen] = useState<When>({
+    on: !!stored?.whenStat, stat: stored?.whenStat ?? '',
+    below: stored?.whenBelow, above: stored?.whenAbove,
+  })
+  const alerting = when.on && !burst
   /* What this deployment can deliver through, rather than a list compiled in.
      This form offered email and Telegram unconditionally, and publishing
      accepted either, so a schedule could be saved against a channel that did
@@ -75,6 +81,9 @@ export function ScheduleForm({ onDone, onCancel, initial }: Props) {
         // schedule silently rewrote it to email on save.
         channel: chosen || undefined,
         concurrency: value.concurrency, retries: value.retries, alert: value.alert,
+        whenStat: alerting ? when.stat.trim() : undefined,
+        whenBelow: alerting ? when.below : undefined,
+        whenAbove: alerting ? when.above : undefined,
       }), initial), initial?.version)
       if (saved) onDone()
     },
@@ -89,6 +98,7 @@ export function ScheduleForm({ onDone, onCancel, initial }: Props) {
   const burstDataset = datasets.find((d) => d.name === v.burstDataset)
   const recipients = burst ? 812 : 1
   const ready = v.report !== '' && (burst ? !!v.burstDataset && !!v.recipientField : !!v.to)
+    && (burst || whenReady(when))
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); form.handleSubmit() }}>
@@ -228,6 +238,8 @@ export function ScheduleForm({ onDone, onCancel, initial }: Props) {
           </form.Field>
         )}
       </FormSection>
+
+      <ScheduleWhen value={when} onChange={setWhen} bursting={burst} />
 
       <FormSection title="If something goes wrong"
         description="A partial failure still delivers the successes — retries apply per recipient, not per run.">

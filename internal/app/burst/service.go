@@ -66,6 +66,8 @@ type Result struct {
 	// which is the difference between a fresh burst and a resumed one.
 	Skipped int      `json:"skipped,omitempty"`
 	Failed  []string `json:"failed,omitempty"`
+	// Quiet is a run whose `when` was not met, so nothing was sent.
+	Quiet bool `json:"quiet,omitempty"`
 }
 
 // Service runs bursts.
@@ -78,6 +80,7 @@ type Service struct {
 	history   Recorder
 	log       *slog.Logger
 	stages    Stages
+	figures   Figures
 	now       func() time.Time
 	sleep     func(context.Context, time.Duration) error
 }
@@ -206,6 +209,14 @@ func (b *Service) Resume(ctx context.Context, s definition.Schedule, run Run,
 	report, err := b.reports.Report(ctx, s.Report)
 	if err != nil {
 		return Result{}, b.abandon(ctx, record, err)
+	}
+	if run == nil {
+		run = Run{}
+	}
+	if send, err := b.crossed(ctx, s, report, run, pr, done); err != nil {
+		return Result{}, b.abandon(ctx, record, err)
+	} else if !send {
+		return b.quiet(ctx, record), nil
 	}
 	if !s.Bursts() {
 		// One document for everybody. Still a burst of one, so the same

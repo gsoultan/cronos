@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { Field, Tile, TileKind } from '../../lib/types'
 import { forField } from '../../lib/suggest'
 import { BlockPalette, KindThumb, PALETTE } from './BlockPalette'
+import { AskForBlock } from './AskForBlock'
 
 /** What a dragged field carries, so the canvas can tell it from a block. */
 export const FIELD_DRAG = 'application/x-cronos-field'
@@ -14,6 +15,9 @@ interface Props {
   onSelect: (id: string) => void
   tab: BuildTab
   onTab: (tab: BuildTab) => void
+  /** The dataset a question is asked of, where the server has a model to ask.
+   *  Absent, there is no box: one that can only fail is worse than none. */
+  askOf?: string
 }
 
 export type BuildTab = 'add' | 'fields' | 'outline'
@@ -28,7 +32,7 @@ export type BuildTab = 'add' | 'fields' | 'outline'
  * outline is the report as a list, for when it is longer than the screen and
  * the block wanted is somewhere below.
  */
-export function BuildPanel({ onAdd, fields, blocks, selectedId, onSelect, tab, onTab: setTab }: Props) {
+export function BuildPanel({ onAdd, fields, blocks, selectedId, onSelect, tab, onTab: setTab, askOf }: Props) {
   return (
     <div className="flex shrink-0 flex-col gap-2 lg:min-h-0 lg:w-[168px]" data-testid="build-panel">
       <div role="tablist" aria-label="Build" className="grid shrink-0 grid-cols-3 gap-0.5 rounded-md bg-sunken p-0.5">
@@ -41,6 +45,7 @@ export function BuildPanel({ onAdd, fields, blocks, selectedId, onSelect, tab, o
           </button>
         ))}
       </div>
+      {tab === 'add' && askOf && <AskForBlock dataset={askOf} onAdd={onAdd} />}
       {tab === 'add' && <BlockPalette onAdd={onAdd} fields={fields} />}
       {tab === 'fields' && <Fields fields={fields} onAdd={onAdd} />}
       {tab === 'outline' && <Outline blocks={blocks} selectedId={selectedId} onSelect={onSelect} />}

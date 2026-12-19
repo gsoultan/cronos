@@ -2161,6 +2161,43 @@ spec:
 A burst runs as the principal that owns the schedule, and each row's run still
 applies the dataset's RLS. A schedule cannot be used to widen access.
 
+### Sending only when a number crosses a line
+
+`when` turns a schedule into an alert. It still runs on its cron, but first it
+reads one stat from the report and sends nothing while that stat is inside its
+lines:
+
+```yaml
+spec:
+  report: sales-performance
+  output: pdf
+  cron: "0 7 * * *"
+  timezone: Europe/Berlin
+  when: {stat: Revenue, below: 500000}
+  deliver:
+    - via: email
+      to: ops@acme.com
+      subject: "Revenue is {{ .run.figure }}, {{ .run.crossed }} {{ .run.threshold }}"
+```
+
+| Key | Meaning |
+| :--- | :--- |
+| `stat` | The stat's label, as the report shows it above the number. It is looked for in the schedule's `output` first, then in the report's other outputs. |
+| `below` | Send when the figure is less than this. |
+| `above` | Send when the figure is more than this. With `below` as well, the schedule sends when the figure leaves the band; `below` must be less than `above`. |
+
+Only that one stat's query runs before deciding, under the schedule's `params`
+and its owner's row scope. The line is strict: a figure exactly on it has not
+crossed. Once it has, the run sends as any other and offers three more values
+to its templates: `{{ .run.figure }}` (the stat as the reader sees it),
+`{{ .run.crossed }}` (`below` or `above`) and `{{ .run.threshold }}` (the line).
+
+A run that stays inside its lines is recorded with the status `quiet`, shown as
+"Nothing to send" in Activity, so an alert that checked is told apart from one
+that never ran. A stat the report does not have, or one with no number, fails
+the run rather than staying quiet. `when` cannot sit beside `burst`: a burst
+decides per recipient, and an alert waits on one figure for the whole run.
+
 ## Sharing
 
 Sharing is an action and a record, not a kind. A one-off send is logged; a link
@@ -2237,6 +2274,8 @@ unconditional, which is right for a repository that is the source of truth; see
 ## Not in v1
 
 Deliberately excluded, to keep the first release finishable: cross-dataset
-joins in a report, alerting/thresholds, a drag-and-drop pixel designer,
-write-back, and natural-language query. The format leaves room for each — the
-dataset layer is the seam they will attach to.
+joins in a report, a drag-and-drop pixel designer, write-back, and
+natural-language query. The format leaves room for each — the dataset layer is
+the seam they will attach to. Thresholds arrived after v1, as a schedule's
+`when` (above). Asking for a chart in words has since arrived in the builder:
+it writes an ordinary block of this format (see docs/explaining.md).

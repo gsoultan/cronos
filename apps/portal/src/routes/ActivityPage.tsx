@@ -72,9 +72,13 @@ export function ActivityPage() {
                     </span>
                   </span>
 
-                  <span className="text-small text-ink-secondary" data-testid="run-count">
-                    {r.delivered.toLocaleString('en')} of {r.recipients.toLocaleString('en')}
-                  </span>
+                  {/* A quiet alert had nobody to send to, and "0 of 0" reads
+                      as something that went wrong. */}
+                  {r.status !== 'quiet' && (
+                    <span className="text-small text-ink-secondary" data-testid="run-count">
+                      {r.delivered.toLocaleString('en')} of {r.recipients.toLocaleString('en')}
+                    </span>
+                  )}
 
                   <Status run={r} />
 
@@ -115,11 +119,12 @@ export function ActivityPage() {
 function Status({ run }: { run: Run }) {
   const label = run.status === 'delivered' ? 'Delivered'
     : run.status === 'running' ? 'Sending'
-      : run.status === 'partial' ? `${run.recipients - run.delivered} failed`
-        : 'Failed'
+      : run.status === 'quiet' ? 'Nothing to send'
+        : run.status === 'partial' ? `${run.recipients - run.delivered} failed`
+          : 'Failed'
 
   const tone = run.status === 'delivered' ? 'bg-good/15 text-delta-good'
-    : run.status === 'running' ? 'bg-sunken text-ink-secondary'
+    : run.status === 'running' || run.status === 'quiet' ? 'bg-sunken text-ink-secondary'
       : 'bg-serious/20 text-ink'
 
   return (

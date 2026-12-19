@@ -134,7 +134,9 @@ func scheduler(cfg config.Server, org, project string, serving func() (string, s
 		// So "last night took four hours" has somewhere to look. A burst is
 		// started by the scheduler and has no request behind it, so the
 		// request histogram counts none of it.
-		WithStages(stages)
+		WithStages(stages).
+		// So a schedule with `when` can read the one stat it waits on.
+		WithFigures(runner)
 	if records != nil {
 		bursts = bursts.WithHistory(records)
 	}

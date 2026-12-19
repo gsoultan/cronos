@@ -24,6 +24,7 @@ import { BlockHeader } from '../components/builder/BlockHeader'
 import { build, convert } from '../lib/blocks'
 import { OutputPicker } from './OutputPicker'
 import { useDatasets } from '../lib/useDatasets'
+import { useCatalog } from '../lib/useCatalog'
 import type { Dataset, ReportFilter, Tile, TileKind } from '../lib/types'
 import type { Template } from '../lib/templates'
 import { required, slug, toSlug } from '../lib/validators'
@@ -82,6 +83,8 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
   /* The project's own datasets, not a fixture. See useDatasets — the builder
      read two invented ones for as long as the portal talked to nothing. */
   const { datasets } = useDatasets()
+  /* Asking for a chart in words, where the server has a model to ask. */
+  const catalog = useCatalog()
 
   /* The blocks, with every change kept so it can be taken back. A change is
      recorded under a tag — the block and the setting — so a burst of typing
@@ -321,7 +324,8 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
       <div ref={editor} className={`min-h-0 flex-1 gap-3 max-lg:flex-col ${showing ? 'hidden' : 'flex'}`}>
         {dataset && (
           <BuildPanel onAdd={add} fields={fields} blocks={blocks} selectedId={selectedId}
-            onSelect={setSelectedId} tab={buildTab} onTab={setBuildTab} />
+            onSelect={setSelectedId} tab={buildTab} onTab={setBuildTab}
+            askOf={catalog.data?.explain ? dataset.name : undefined} />
         )}
 
         {/* The preview's frame, so the canvas is the page it previews. */}

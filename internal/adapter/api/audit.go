@@ -92,7 +92,11 @@ const (
 	// behind it records too, because "whose numbers left for a provider" is
 	// the question a privacy review asks of this one.
 	ActionExplain = "report.explain"
-	ActionResume  = "run.resume"
+	// A chart asked for in words. Only a dataset's fields reach the model,
+	// and the question; recorded so "what was sent to a provider" has an
+	// answer for this route too.
+	ActionAsk    = "dataset.ask"
+	ActionResume = "run.resume"
 	// A recommended fix made: by Cronos, which changed somebody's database,
 	// or by hand, which says somebody did. Recorded with its SQL.
 	ActionFixApply = "performance.fix.apply"

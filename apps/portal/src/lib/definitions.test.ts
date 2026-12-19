@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import {
   blockInput, connectionFor, dataset, dataSource, passwordSecret, readDataset, readDataSource,
-  readReport, readSchedule, report, schedule, tileOf, withCarry, type SourceInput,
+  askedTile, readReport, readSchedule, report, schedule, tileOf, withCarry, type SourceInput,
 } from './definitions'
 import { paperOf } from './paper'
 import type { Field, Param } from './types'
@@ -401,6 +401,38 @@ test('a schedule round trips, burst binding included', () => {
   const back = readSchedule(schedule(input))
   expect(back.input).toMatchObject(input)
   expect(back.drops).toEqual([])
+})
+
+// What /v1/ask answers with is a block in the report format's keys, and it
+// lands on the canvas as the tile a stored block of the same shape would.
+test('an asked-for block becomes a tile', () => {
+  const chart = askedTile({
+    kind: 'chart', title: 'Revenue by month', chart: 'line',
+    x: { field: 'ordered_at', grain: 'month' }, y: { field: 'revenue' }, series: { field: 'region' },
+  })
+  expect(chart).toMatchObject({ kind: 'line', title: 'Revenue by month', field: 'revenue',
+    groupBy: 'ordered_at', grain: 'month', series: 'region' })
+  expect(askedTile({ kind: 'stat', label: 'Revenue', value: { field: 'revenue' } }))
+    .toMatchObject({ kind: 'stat', title: 'Revenue', field: 'revenue' })
+  expect(askedTile({ kind: 'table', title: 'Orders', columns: ['region', 'revenue'],
+    sort: [{ field: 'revenue', dir: 'desc' }] }))
+    .toMatchObject({ kind: 'table', columns: ['region', 'revenue'], sort: [{ field: 'revenue', dir: 'desc' }] })
+})
+
+// An alert keeps its stat and both lines of a band, and a schedule without
+// one writes no `when` at all.
+test('a schedule round trips its when', () => {
+  const input = {
+    name: 'Revenue alert', slug: 'revenue-alert', report: 'sales-performance',
+    output: 'pdf', cron: '0 7 * * *', timezone: 'UTC', to: 'ops@example.com',
+    whenStat: 'Revenue', whenBelow: 500000, whenAbove: 9000000,
+  }
+  const text = schedule(input)
+  expect(text).toContain('when:\n')
+  const back = readSchedule(text)
+  expect(back.input).toMatchObject(input)
+  expect(back.drops).toEqual([])
+  expect(schedule({ ...input, whenStat: undefined })).not.toContain('when:')
 })
 
 /* The shared filter survives: it is a spec key the form never writes, so a

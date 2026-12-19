@@ -586,6 +586,18 @@ export function explainReport(name: string, body: {
 }
 
 /**
+ * Asks for a block that answers a question about a dataset. The server shows
+ * the model the dataset's fields and the question, never a row, and checks
+ * the block it proposes against the dataset before answering with it.
+ */
+export function askForBlock(dataset: string, question: string) {
+  return call<{ block: Record<string, unknown> }>('/v1/ask', {
+    method: 'POST',
+    body: JSON.stringify({ dataset, question }),
+  })
+}
+
+/**
  * A draft drawn as it would be published: the builder's preview. Checked as
  * publishing checks it, and refused with the same sentence; nothing is kept.
  * A large map comes back as it opens, and is not refined as it is zoomed — a
@@ -640,7 +652,8 @@ export interface Run {
   finishedAt?: string
   recipients: number
   delivered: number
-  status: 'running' | 'delivered' | 'partial' | 'failed'
+  /** quiet: an alert whose figure stayed inside its lines, so nothing went. */
+  status: 'running' | 'delivered' | 'partial' | 'failed' | 'quiet'
   error?: string
 }
 

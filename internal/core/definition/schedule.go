@@ -30,6 +30,9 @@ type Schedule struct {
 	Burst     *BurstSpec     `json:"burst,omitempty" yaml:"burst,omitempty"`
 	Deliver   []DeliverSpec  `json:"deliver" yaml:"deliver"`
 	OnFailure FailureSpec    `json:"onFailure,omitzero" yaml:"onFailure,omitempty"`
+	// When makes the schedule an alert: it sends only once a stat crosses a
+	// line. See Threshold.
+	When *Threshold `json:"when,omitempty" yaml:"when,omitempty"`
 }
 
 // Bursts reports whether this schedule fans out per row.

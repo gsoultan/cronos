@@ -92,6 +92,30 @@ one is a render and a paid call to somebody else's API. In a conversation the
 report is marked for the provider's prompt cache, so a follow-up is not billed
 the whole report again.
 
+## Asking for a chart
+
+The same model helps authors too. In the report builder, the Add tab has a box
+over the block palette: "Revenue by month per region" adds a line chart of
+revenue by month, split by region, selected with its settings open so the
+author can see what was chosen and change it. It is there only where a model
+is configured, and only for people who may draft reports.
+
+What is sent is the dataset's name, title and description, its visible
+fields (name, type, role and label), and the question. No row is read, and
+hidden fields are not mentioned. The model answers with a block in a small
+vocabulary of its own: a stat, a table, or a bar, column, line, area, pie or
+donut chart. Before the block reaches the builder the server checks it field
+by field against the dataset: every field must exist and be visible, an axis
+must be a dimension and a value a measure. A block that fails any check is
+refused with "No chart came of that", and one the dataset cannot answer comes
+back with the model's sentence saying what is missing. The block is then drawn
+by the preview, as the author, like any block placed by hand.
+
+The route is `POST /v1/ask` with `{"dataset": "sales", "question": "..."}`. It
+answers `{"block": {...}}` in the report format's own keys, is recorded as
+`dataset.ask` with the length of the question and not its words, and shares
+the explanations' limit of six a minute.
+
 ## Not covered
 
 The embedded `<cronos-report>` element does not offer explanations. A host
