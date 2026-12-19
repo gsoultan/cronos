@@ -28,6 +28,12 @@ to the clipboard as a PNG (or saves one where the browser will not), and saves
 the figures it plots as a CSV file. A map is not copied as a picture, and a chart
 with no table shape (a flow, a tree) offers no CSV.
 
+**Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
+naming a spreadsheet output, were refused with "renders spreadsheet, not a
+document" — no workbook ever left cronos, though the panel offered it. They now
+deliver the workbook, under the sender's row scope, named `.xlsx` by the
+output's renderer rather than its name.
+
 **A reader chooses what a stat's change is compared with.** Above a report
 with a trended stat, the portal offers "Period before" or "Same period last
 year". Last year compares October with the October before — a day or week

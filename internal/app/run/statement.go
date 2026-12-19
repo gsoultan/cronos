@@ -56,6 +56,14 @@ func (s *Statements) Statement(ctx context.Context, r definition.Report, output 
 		return burst.StatementResult{}, fmt.Errorf("%w: report %q has no output %q",
 			ErrNotRenderable, r.Name, output)
 	}
+	if out.Renderer == definition.Spreadsheet && s.workbooks != nil {
+		// A workbook is a document too, as far as anybody sending one is
+		// concerned. Refusing it here refused every Excel output the share
+		// panel offered and every schedule that named one, while the writer
+		// below sat unused.
+		book, err := s.Spreadsheet(ctx, r, output, params, pr)
+		return burst.StatementResult{Document: book}, err
+	}
 	if out.Renderer != definition.Paginated {
 		return burst.StatementResult{}, fmt.Errorf("%w: output %q renders %s, not a document",
 			ErrNotRenderable, output, out.Renderer)
