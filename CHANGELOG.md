@@ -22,6 +22,12 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
+naming a spreadsheet output, were refused with "renders spreadsheet, not a
+document" — no workbook ever left cronos, though the panel offered it. They now
+deliver the workbook, under the sender's row scope, named `.xlsx` by the
+output's renderer rather than its name.
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.

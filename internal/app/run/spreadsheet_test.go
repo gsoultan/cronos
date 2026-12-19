@@ -139,3 +139,32 @@ func TestAnExportIsScopedToTheCaller(t *testing.T) {
 		t.Error("two customers exported byte-identical files")
 	}
 }
+
+// Sending a report as Excel, from the share panel or a schedule, asks for a
+// statement of its spreadsheet output. That was refused as "not a document",
+// so no Excel output ever left cronos; it is now the workbook, under the
+// sender's row scope.
+func TestAStatementOfASpreadsheetOutputIsTheWorkbook(t *testing.T) {
+	svc, _ := setup(t)
+	report, err := yamlcodec.Loader{}.Report([]byte(spreadsheetReport))
+	if err != nil {
+		t.Fatal(err)
+	}
+	statements := run.NewStatements(svc, paginated.New(paginated.TypstCLI{})).
+		WithWorkbooks(spreadsheet.New())
+
+	got, err := statements.Statement(context.Background(), report, "xlsx",
+		map[string]any{"from": "2026-01-01"}, customer("c-1"))
+	if err != nil {
+		t.Fatalf("statement: %v", err)
+	}
+	want, err := statements.Spreadsheet(context.Background(), report, "xlsx",
+		map[string]any{"from": "2026-01-01"}, customer("c-1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Document) < 4 || string(got.Document[:2]) != "PK" || len(got.Document) != len(want) {
+		t.Fatalf("statement is %d bytes starting %q, want the %d-byte workbook",
+			len(got.Document), got.Document[:min(4, len(got.Document))], len(want))
+	}
+}
