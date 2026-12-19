@@ -1456,6 +1456,20 @@ test('a table\'s data bars and a pivot\'s sparkline survive the round trip', () 
   expect(back.input.blocks[2]?.shade).toBe(true)
 })
 
+test('a table\'s coloured columns survive the round trip, but not on a barred column', () => {
+  const input = {
+    name: 'Book', slug: 'book', dataset: 'invoices',
+    blocks: [{ kind: 'table', title: 'Reps', columns: ['rep', 'revenue', 'margin', 'orders'],
+      bars: ['orders'], heat: ['revenue', 'margin', 'orders', 'status'] }],
+  }
+  const emitted = report(input)
+  expect(emitted).toContain('heat:\n            - revenue\n            - margin\n')
+  const back = readReport(emitted)
+  expect(back.drops).toEqual([])
+  expect(back.input.blocks[0]?.heat).toEqual(['revenue', 'margin'])
+  expect(back.input.blocks[0]?.bars).toEqual(['orders'])
+})
+
 test('a stat\'s target survives the round trip', () => {
   const input = {
     name: 'Sales', slug: 'sales', dataset: 'orders',
