@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { blockInput, report, tileOf, withCarry, type Loaded, type ReportInput } from '../lib/definitions'
 import { usePublish } from '../lib/usePublish'
 import { PublishError } from '../components/form/PublishError'
@@ -32,6 +32,8 @@ import { useFocusMode } from '../lib/useSidebar'
 interface Props {
   onDone: () => void
   onCancel: () => void
+  /** The definition's History button, placed beside Cancel. */
+  versions?: ReactNode
   /** An existing report to edit. Absent means a new one. */
   initial?: Loaded<ReportInput>
 }
@@ -70,7 +72,7 @@ function tiles(blocks: ReportInput['blocks']): Tile[] {
  * with nothing selected the panel is the report, with a block selected it is
  * the block. One panel, never two, and the canvas keeps the rest.
  */
-export function ReportForm({ onDone, onCancel, initial }: Props) {
+export function ReportForm({ onDone, onCancel, initial, versions }: Props) {
   const stored = initial?.input
   /* Once someone edits the API name, typing in Name must stop
      overwriting it — silently discarding a deliberate edit. */
@@ -304,6 +306,7 @@ export function ReportForm({ onDone, onCancel, initial }: Props) {
               { value: 'build', label: 'Build' },
               { value: 'preview', label: 'Preview', disabled: !ready },
             ]} />
+          {versions}
           <Button variant="default" onClick={onCancel}>Cancel</Button>
           <Button type="submit" disabled={!ready} loading={busy}>
             {stored ? 'Save report' : 'Create report'}

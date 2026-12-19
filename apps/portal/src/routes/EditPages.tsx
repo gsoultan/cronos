@@ -25,10 +25,15 @@ import { useDefinition } from '../lib/useDefinition'
  * already typed, or a `key` remount that throws it away — and there is nothing
  * useful to show in the meantime anyway.
  */
-function Edit<T>({ kind, read, children }: {
+function Edit<T>({ kind, read, inline = false, children }: {
   kind: string
   read: (text: string) => Loaded<T>
-  children: (initial: Loaded<T> | undefined, done: () => void) => ReactNode
+  /** The form places the History button itself, in a toolbar of its own,
+   *  rather than the page giving it a row above the form. The report editor
+   *  fills the window to the pixel, so a row above it would push its foot,
+   *  and the palette's, below the window. */
+  inline?: boolean
+  children: (initial: Loaded<T> | undefined, done: () => void, history: ReactNode) => ReactNode
 }) {
   const { name } = useParams({ strict: false })
   const navigate = useNavigate()
@@ -46,16 +51,17 @@ function Edit<T>({ kind, read, children }: {
         action={<Button onClick={done}>Go back</Button>} />
     )
   }
+  const history = initial?.version && name
+    ? <VersionHistory kind={kind} name={name} current={initial.version} />
+    : null
   return (
     <>
-      {initial?.version && name && (
-        <div className="mx-auto flex max-w-[1400px] justify-end px-6 pt-4">
-          <VersionHistory kind={kind} name={name} current={initial.version} />
-        </div>
+      {history && !inline && (
+        <div className="mx-auto flex max-w-[1400px] justify-end px-6 pt-4">{history}</div>
       )}
       {/* Keyed on the version, so a restore remounts the form on what is now
           stored rather than leaving it holding what was replaced. */}
-      <Fragment key={initial?.version}>{children(initial, done)}</Fragment>
+      <Fragment key={initial?.version}>{children(initial, done, inline ? history : null)}</Fragment>
     </>
   )
 }
@@ -72,8 +78,8 @@ function backTo(kind: string): string {
 
 export function EditReportPage() {
   return (
-    <Edit kind="Report" read={readReport}>
-      {(initial, done) => <ReportForm initial={initial} onDone={done} onCancel={done} />}
+    <Edit kind="Report" read={readReport} inline>
+      {(initial, done, history) => <ReportForm initial={initial} onDone={done} onCancel={done} versions={history} />}
     </Edit>
   )
 }
