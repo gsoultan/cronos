@@ -402,6 +402,22 @@ test('a schedule round trips, burst binding included', () => {
   expect(back.drops).toEqual([])
 })
 
+// An alert keeps its stat and both lines of a band, and a schedule without
+// one writes no `when` at all.
+test('a schedule round trips its when', () => {
+  const input = {
+    name: 'Revenue alert', slug: 'revenue-alert', report: 'sales-performance',
+    output: 'pdf', cron: '0 7 * * *', timezone: 'UTC', to: 'ops@example.com',
+    whenStat: 'Revenue', whenBelow: 500000, whenAbove: 9000000,
+  }
+  const text = schedule(input)
+  expect(text).toContain('when:\n')
+  const back = readSchedule(text)
+  expect(back.input).toMatchObject(input)
+  expect(back.drops).toEqual([])
+  expect(schedule({ ...input, whenStat: undefined })).not.toContain('when:')
+})
+
 /* The point of the drop list, and its limit. The shared filter survives: it is
    a spec key the form never writes, so a save folds it back untouched. The
    second output profile does not: outputs is a list the builder rewrites

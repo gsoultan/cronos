@@ -208,6 +208,14 @@ func (r rows) Rows(ctx context.Context, name string, params map[string]any,
 
 func setup(t *testing.T) (*burst.Service, definition.Schedule, string) {
 	t.Helper()
+	svc, sched, out, _ := setupRunner(t)
+	return svc, sched, out
+}
+
+// setupRunner is setup, with the run service behind it for a test that reads
+// a figure as well.
+func setupRunner(t *testing.T) (*burst.Service, definition.Schedule, string, *run.Service) {
+	t.Helper()
 
 	/* Shared cache, not a bare :memory:. database/sql pools connections and a
 	   plain in-memory SQLite gives each one its own empty database, so the
@@ -256,7 +264,7 @@ func setup(t *testing.T) (*burst.Service, definition.Schedule, string) {
 		slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError})),
 		filechannel.New(out))
 
-	return svc, sched, out
+	return svc, sched, out, runner
 }
 
 // The schedule's owner: a project member with no embed token, which is what a

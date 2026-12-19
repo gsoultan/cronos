@@ -64,7 +64,15 @@ func (s Schedule) Validate() error {
 			ErrInvalid, s.Name, s.Timezone)
 	}
 
+	return s.validateParts()
+}
+
+// validateParts checks what a schedule does beyond when it runs.
+func (s Schedule) validateParts() error {
 	if err := s.validateBurst(); err != nil {
+		return err
+	}
+	if err := s.validateWhen(); err != nil {
 		return err
 	}
 	return s.validateDeliveries()

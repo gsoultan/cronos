@@ -355,22 +355,39 @@ func (s *Service) fire(ctx context.Context, p Plan, at time.Time) {
 		s.alert(ctx, p.Schedule, run["periodLabel"], Alert{Err: err.Error()}, true)
 		return
 	}
+	s.outcome(ctx, p.Schedule, run, result, took)
+}
+
+// outcome logs what a run that did not fail managed, and tells whoever is
+// listening when it changes.
+func (s *Service) outcome(ctx context.Context, sched definition.Schedule, run burst.Run,
+	result burst.Result, took time.Duration) {
+
+	if result.Quiet {
+		// Healthy, with nothing to say: an alert whose figure stayed inside
+		// its lines. Still passed on, so a schedule that was failing and now
+		// checks cleanly is reported as recovered.
+		s.log.Info("schedule quiet — its figure is inside its lines", "schedule", sched.Name,
+			"period", run["periodLabel"], "took", took)
+		s.alert(ctx, sched, run["periodLabel"], Alert{}, false)
+		return
+	}
 	// Partial success is logged as a failure, because it is one: a burst that
 	// delivered 4,997 of 5,000 has three customers who did not get an invoice,
 	// and an INFO line is where that goes to die.
 	if len(result.Failed) > 0 {
-		s.log.Error("schedule partially delivered", "schedule", p.Schedule.Name,
+		s.log.Error("schedule partially delivered", "schedule", sched.Name,
 			"period", run["periodLabel"], "delivered", result.Delivered,
 			"recipients", result.Recipients, "failed", len(result.Failed), "took", took)
-		s.alert(ctx, p.Schedule, run["periodLabel"], Alert{
+		s.alert(ctx, sched, run["periodLabel"], Alert{
 			Recipients: result.Recipients, Delivered: result.Delivered,
 			Failures: result.Failed,
 		}, true)
 		return
 	}
-	s.log.Info("schedule delivered", "schedule", p.Schedule.Name,
+	s.log.Info("schedule delivered", "schedule", sched.Name,
 		"period", run["periodLabel"], "recipients", result.Recipients, "took", took)
-	s.alert(ctx, p.Schedule, run["periodLabel"], Alert{
+	s.alert(ctx, sched, run["periodLabel"], Alert{
 		Recipients: result.Recipients, Delivered: result.Delivered,
 	}, false)
 }

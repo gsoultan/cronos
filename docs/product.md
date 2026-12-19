@@ -108,8 +108,9 @@ Scope discipline matters more than feature count. cronos is **not**:
 - ML, forecasting or predictive analytics
 - a spreadsheet replacement
 
-And explicitly out of v1: write-back, alerting and thresholds, natural-language query,
-cross-dataset joins in a report, mobile native apps.
+And explicitly out of v1: write-back, natural-language query, cross-dataset joins in
+a report, mobile native apps. Thresholds were out of v1 and have since arrived, as
+a schedule that sends only when a stat crosses a line (`when` in the report format).
 
 ## 7. Product pillars
 

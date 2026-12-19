@@ -640,7 +640,8 @@ export interface Run {
   finishedAt?: string
   recipients: number
   delivered: number
-  status: 'running' | 'delivered' | 'partial' | 'failed'
+  /** quiet: an alert whose figure stayed inside its lines, so nothing went. */
+  status: 'running' | 'delivered' | 'partial' | 'failed' | 'quiet'
   error?: string
 }
 
