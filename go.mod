@@ -5,14 +5,14 @@ go 1.27.5
 require (
 	cloud.google.com/go v0.123.0
 	cloud.google.com/go/bigquery v1.87.0
-	github.com/anthropics/anthropic-sdk-go/v2 v2.18.0
-	github.com/gsoultan/caduceus v0.2.4
+	github.com/anthropics/anthropic-sdk-go/v2 v2.23.0
+	github.com/gsoultan/caduceus v0.3.0
 	github.com/marcboeker/go-duckdb/v2 v2.4.3
 	github.com/minio/minio-go/v7 v7.4.1
 	github.com/pkg/sftp v1.13.13
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/snowflakedb/gosnowflake/v2 v2.4.1
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/term v0.49.0
 	golang.org/x/text v0.45.0
 	google.golang.org/api v0.319.0
