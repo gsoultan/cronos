@@ -153,10 +153,18 @@ func (s *Service) filename(report definition.Report, output string) string {
 	if name == "" {
 		name = "report"
 	}
-	return fmt.Sprintf("%s-%s.%s", name, s.now().UTC().Format("2006-01-02"), extension(output))
+	return fmt.Sprintf("%s-%s.%s", name, s.now().UTC().Format("2006-01-02"), extension(report, output))
 }
 
-func extension(output string) string {
+// extension is the file type the output renders, from its renderer rather
+// than its name: an author may call a workbook "pack" and a PDF "xlsx".
+func extension(report definition.Report, output string) string {
+	if out, ok := report.Output(output); ok {
+		if out.Renderer == definition.Spreadsheet {
+			return "xlsx"
+		}
+		return "pdf"
+	}
 	switch output {
 	case "xlsx", "excel", "spreadsheet":
 		return "xlsx"
