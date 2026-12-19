@@ -368,6 +368,40 @@ export interface ReportInput {
    * a different renderer, is how a monthly PDF stops being a PDF.
    */
   output?: { name: string; renderer: string; page?: Yaml; header?: Yaml; footer?: Yaml }
+  /**
+   * Every output profile the stored report has, exactly as stored.
+   *
+   * The builder draws one profile. The others — a monthly PDF pack with its own
+   * layout, a workbook's sheets — used to be dropped on save, because outputs
+   * is a list the builder rewrites and carry-over does not graft into lists.
+   * They are matched by name instead: the drawn one is replaced, the rest are
+   * written back untouched and in their places.
+   */
+  profiles?: Yaml[]
+  /**
+   * The media the report should come out in, as the output picker names them:
+   * interactive, pdf and xlsx. Undefined keeps whatever profiles exist.
+   *
+   * A medium with no profile gets a new one — a PDF laid out like the screen,
+   * a workbook of `sheetColumns` — and a profile whose medium was unticked is
+   * removed. The drawn profile is never removed: it is what is being edited.
+   */
+  outputs?: string[]
+  /** The columns a new workbook lists: the dataset's visible fields. */
+  sheetColumns?: string[]
+}
+
+/** What the output picker calls each renderer. */
+const MEDIA: Record<string, string> = { interactive: 'interactive', paginated: 'pdf', spreadsheet: 'xlsx' }
+
+/** The picker's media a set of stored profiles already covers, in order. */
+export function mediaOf(profiles: Yaml[]): string[] {
+  const out: string[] = []
+  for (const p of profiles) {
+    const m = MEDIA[str(asMap(p).renderer)]
+    if (m && !out.includes(m)) out.push(m)
+  }
+  return out
 }
 
 export interface ReportBlockInput {
@@ -514,7 +548,7 @@ export function report(input: ReportInput): string {
   const spec: Record<string, Yaml> = {
     dataset: input.dataset,
     filters: reportFilters(input.filters),
-    outputs: [{
+    outputs: profilesOf(input, {
       name: input.output?.name ?? 'interactive',
       renderer: input.output?.renderer ?? 'interactive',
       // Paper size and margins. Inside a list the builder rewrites, so
@@ -525,11 +559,53 @@ export function report(input: ReportInput): string {
       header: input.output?.header,
       footer: input.output?.footer,
       layout: input.blocks.map(block),
-    }],
+    }),
   }
   return document('Report',
     { name: input.slug, title: label(input), description: input.description, folder: input.folder },
     spec)
+}
+
+/**
+ * The report's output profiles: the drawn one in its stored place, the others
+ * as they were, and the media the picker asks for added or removed.
+ */
+function profilesOf(input: ReportInput, drawn: Record<string, Yaml>): Yaml[] {
+  const stored = input.profiles ?? []
+  const at = stored.findIndex((p) => str(asMap(p).name) === drawn.name)
+  const out: Yaml[] = at < 0 ? [drawn, ...stored] : stored.map((p, i) => (i === at ? drawn : p))
+  const wanted = input.outputs
+  if (!wanted) return out
+
+  const kept = out.filter((p) => p === drawn || wanted.includes(MEDIA[str(asMap(p).renderer)] ?? ''))
+  for (const medium of wanted) {
+    if (mediaOf(kept).includes(medium)) continue
+    const fresh = freshProfile(medium, input, kept)
+    if (fresh) kept.push(fresh)
+  }
+  return kept
+}
+
+/**
+ * A profile for a medium the report did not come out in before.
+ *
+ * A PDF starts as the screen's layout on A4, which is what the paper preview
+ * already shows; a workbook starts as one sheet of the dataset's visible
+ * fields. Both are a beginning the author refines in the file. A workbook with
+ * no columns to list is not written, because the server refuses one.
+ */
+function freshProfile(medium: string, input: ReportInput, taken: Yaml[]): Yaml | undefined {
+  const names = new Set(taken.map((p) => str(asMap(p).name)))
+  let name = medium
+  for (let n = 2; names.has(name); n++) name = `${medium}-${n}`
+  if (medium === 'pdf') return { name, renderer: 'paginated', layout: input.blocks.map(block) }
+  if (medium === 'xlsx' && input.sheetColumns?.length) {
+    return {
+      name, renderer: 'spreadsheet',
+      sheets: [{ name: 'Rows', columns: input.sheetColumns, freezeHeader: true, autoFilter: true }],
+    }
+  }
+  return undefined
 }
 
 /** The palette entries that are charts, and which chart each one is. */
@@ -1160,6 +1236,8 @@ export function readReport(text: string): Loaded<ReportInput> {
         name: str(shown.name), renderer: str(shown.renderer),
         page: shown.page, header: shown.header, footer: shown.footer,
       },
+      profiles: asList(spec.outputs),
+      outputs: mediaOf(asList(spec.outputs)),
     }
   }, report)
 }
