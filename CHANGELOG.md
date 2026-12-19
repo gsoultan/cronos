@@ -28,6 +28,12 @@ breaks, and `style` is now checked: `heading`, `note`, or the importer's `h1`
 and `h2`. A text block's style used to reach no viewer, so every heading was
 drawn as a captioned note in half the width.
 
+**Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
+naming a spreadsheet output, were refused with "renders spreadsheet, not a
+document" — no workbook ever left cronos, though the panel offered it. They now
+deliver the workbook, under the sender's row scope, named `.xlsx` by the
+output's renderer rather than its name.
+
 **A reader chooses what a stat's change is compared with.** Above a report
 with a trended stat, the portal offers "Period before" or "Same period last
 year". Last year compares October with the October before — a day or week
