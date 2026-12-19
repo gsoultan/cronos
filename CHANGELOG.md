@@ -22,14 +22,6 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
-**Ask for a chart.** Where a model is configured (`CRONOS_AI_API_KEY`), the
-report builder's Add tab has a box: "revenue by month per region" adds that
-chart as an ordinary block, which the author can change. Only the dataset's
-visible fields and the question are sent, never rows, and the block is checked
-against the dataset before it is added. `POST /v1/ask`, audited as
-`dataset.ask`, on the explanations' limit. See "Asking for a chart" in
-[docs/explaining.md](docs/explaining.md).
-
 **Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
 naming a spreadsheet output, were refused with "renders spreadsheet, not a
 document" — no workbook ever left cronos, though the panel offered it. They now
