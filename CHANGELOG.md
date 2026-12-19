@@ -22,6 +22,11 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**A report can set its own chart colours.** `colors:` on a report's spec, up to
+eight `#rrggbb` values, replaces the house palette's series colours, first
+series first, in the portal, the embed and the PDF. Anything else is refused
+when the report is saved.
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.

@@ -130,6 +130,7 @@ func toDocument(r definition.Report, out definition.Output, view View) (document
 		Org:    document.Org{Name: r.Folder},
 		Page:   page(out.Page),
 		Charts: charts,
+		Colors: view.Colors,
 		// Empty rather than nil, for the reason every other list on the wire
 		// is: a nil marshals as null, and the template reading it gets `none`
 		// where it expected a list.

@@ -478,6 +478,9 @@ export interface DrawOptions {
   /** Drawn in place, without the entrance: a screen redrawing figures that
    *  changed while it was being watched, rather than a chart arriving. */
   still?: boolean
+  /** The report's own series colours, first series first, in place of the
+   *  palette's. */
+  colors?: string[]
 }
 
 /** A report filter a click on a chart sets — see run.ChartPick — on its
@@ -879,6 +882,8 @@ export interface ReportPayload {
   blocks: Block[]
   /** Seconds between checks for new figures while the report is on screen. */
   live?: number
+  /** The report's own series colours, when it sets them. */
+  colors?: string[]
 }
 
 /** What a host page sets to narrow the report. */

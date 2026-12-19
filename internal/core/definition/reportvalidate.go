@@ -33,6 +33,9 @@ func (r Report) Validate() error {
 	if err := r.validateLive(); err != nil {
 		return err
 	}
+	if err := r.validateColors(); err != nil {
+		return err
+	}
 	return r.validateOutputs()
 }
 

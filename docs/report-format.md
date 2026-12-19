@@ -658,6 +658,25 @@ This paragraph used to say a bar chart in a PDF rendered as a static image, whic
 no code ever did — charts were dropped from a paginated output entirely, with
 nothing saying so.
 
+### A report's colours
+
+A report can set its own series colours, first series first, in place of the
+house palette's:
+
+```yaml
+spec:
+  dataset: sales
+  colors: ["#0b6e4f", "#f2a541", "#7b2d8e"]
+```
+
+They reach every chart the report draws: in the portal, in an embed, and in the
+PDF, so a report in a company's colours is in them wherever it is read. Up to
+eight, written `#rrggbb` and nothing else, because the same list goes to a
+browser's stylesheet and to the typesetter, which agree on no other spelling.
+Series past the last colour set keep the house palette's. The colours of
+ramps, heatmaps and up-or-down signals are not series colours and stay as they
+are. The report builder keeps them when it saves the report.
+
 ### Open reports keep themselves current
 
 A report left open — in the portal, or embedded on a wall screen — asks again

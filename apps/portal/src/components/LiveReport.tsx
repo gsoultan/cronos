@@ -131,7 +131,7 @@ function Block({ block, view, applied, mapView, filter, rows }: {
     return (
       <div className="flex flex-col">
         <div className="min-h-0 flex-1">
-          <ServerChart block={block} mapView={mapView} filter={filter} rows={rows} />
+          <ServerChart block={block} mapView={mapView} filter={filter} rows={rows} colors={view?.colors} />
         </div>
         {view && <Unaffected block={block} view={view} applied={applied} />}
       </div>

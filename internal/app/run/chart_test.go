@@ -974,3 +974,23 @@ func TestAShareChartCarriesItsWhole(t *testing.T) {
 		t.Errorf("the whole is not sent: %s", raw)
 	}
 }
+
+func TestAReportsColorsReachTheViewer(t *testing.T) {
+	s, rep := geoReport(t, `- kind: chart
+  chart: bar
+  title: Parcels by region
+  x: {field: region}
+  y: {field: parcels}`)
+	rep.Colors = []string{"#0b6e4f", "#f2a541"}
+	v, err := s.Render(context.Background(), rep, run.Request{}, anyone())
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	raw, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"colors":["#0b6e4f","#f2a541"]`) {
+		t.Errorf("the view does not carry the report's colours: %s", raw)
+	}
+}

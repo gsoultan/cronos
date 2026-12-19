@@ -58,6 +58,14 @@ import type { Block, ChartBlock, DrawOptions } from './types'
  * now do.
  */
 export function drawBlock(b: Block, opts: DrawOptions = {}): HTMLElement {
+  const node = blockOf(b, opts)
+  // On the block's own element, where it outranks the palette a stylesheet
+  // gives the host: a report that chose its colours is drawn in them.
+  opts.colors?.forEach((c, i) => node.style.setProperty(`--cr-series-${i + 1}`, c))
+  return node
+}
+
+function blockOf(b: Block, opts: DrawOptions): HTMLElement {
   switch (b.kind) {
     case 'stat':
       return statBlock(b)
