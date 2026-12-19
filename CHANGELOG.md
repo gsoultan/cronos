@@ -22,13 +22,6 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
-**A map can be shaded by country with no geometry in the dataset.**
-`map: {countries: country}` reads a field of country names or ISO codes and
-draws the countries from an atlas cronos now carries (Natural Earth, public
-domain). Names it cannot place are listed
-under the map. The builder offers it as "Countries, by name or code", and picks
-it for a new map over a field named `country`, `country_code` or similar.
-
 **Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
 naming a spreadsheet output, were refused with "renders spreadsheet, not a
 document" — no workbook ever left cronos, though the panel offered it. They now
