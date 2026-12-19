@@ -22,12 +22,6 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
-**Each chart in the portal has a menu: full screen, copy as picture, download
-CSV.** The ⋯ in a chart's corner puts it alone on the screen, copies its drawing
-to the clipboard as a PNG (or saves one where the browser will not), and saves
-the figures it plots as a CSV file. A map is not copied as a picture, and a chart
-with no table shape (a flow, a tree) offers no CSV.
-
 **Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
 naming a spreadsheet output, were refused with "renders spreadsheet, not a
 document" — no workbook ever left cronos, though the panel offered it. They now
