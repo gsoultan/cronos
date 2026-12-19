@@ -22,6 +22,14 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Edit screens have a version history with restore.** History lists every
+version a report, dataset, source or schedule was saved at, with who saved it,
+and restores any earlier one through the normal validated save. The API is
+`GET /v1/definitions/{kind}/{name}/versions` and
+`.../versions/{version}`, for editors. Saving bytes the history already holds
+now stamps that version with the new save's time and author, so a restore
+shows as the newest change.
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.

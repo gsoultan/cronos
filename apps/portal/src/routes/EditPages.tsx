@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { Button } from '@mantine/core'
 import { EmptyState } from '../components/EmptyState'
 import { PageHeader } from '../components/PageHeader'
+import { VersionHistory } from '../components/VersionHistory'
 import { DataSourceForm } from '../forms/DataSourceForm'
 import { DatasetForm } from '../forms/DatasetForm'
 import { ReportForm } from '../forms/ReportForm'
@@ -45,7 +46,18 @@ function Edit<T>({ kind, read, children }: {
         action={<Button onClick={done}>Go back</Button>} />
     )
   }
-  return <>{children(initial, done)}</>
+  return (
+    <>
+      {initial?.version && name && (
+        <div className="mx-auto flex max-w-[1400px] justify-end px-6 pt-4">
+          <VersionHistory kind={kind} name={name} current={initial.version} />
+        </div>
+      )}
+      {/* Keyed on the version, so a restore remounts the form on what is now
+          stored rather than leaving it holding what was replaced. */}
+      <Fragment key={initial?.version}>{children(initial, done)}</Fragment>
+    </>
+  )
 }
 
 /** Where cancelling lands: the list the definition came from. */
