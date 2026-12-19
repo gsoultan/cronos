@@ -22,13 +22,6 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
-**Smoothed lines.** A `line` or an `area` chart takes `smooth: true` to draw a
-curve through its points instead of straight segments. The curve never rises
-or dips past the points it joins, so it shows no peak the data lacks. Stacking,
-tooltips and the PDF follow it. The builder offers "Smooth the line" beside
-"Draw as steps"; a chart takes one or the other, and a definition asking for
-both is refused.
-
 **Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
 naming a spreadsheet output, were refused with "renders spreadsheet, not a
 document" — no workbook ever left cronos, though the panel offered it. They now
