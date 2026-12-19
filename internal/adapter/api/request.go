@@ -5,7 +5,10 @@
 
 package api
 
-import "github.com/gsoultan/cronos/internal/core/query"
+import (
+	"github.com/gsoultan/cronos/internal/app/run"
+	"github.com/gsoultan/cronos/internal/core/query"
+)
 
 // request is what an embedded viewer sends.
 //
@@ -18,4 +21,8 @@ type request struct {
 	// Output picks a profile. Empty means the first interactive one, which is
 	// what a viewer wants without knowing what the author called it.
 	Output string `json:"output,omitempty"`
+	// Compare is what a trended stat's change is measured against: the
+	// period before, the default, or "year" for the same period a year
+	// earlier. The reader's choice, so it travels with the request.
+	Compare run.Comparison `json:"compare,omitempty"`
 }

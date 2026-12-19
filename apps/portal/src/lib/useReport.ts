@@ -15,12 +15,19 @@ export function spread(ms: number): number {
   return Math.round(ms * (0.9 + Math.random() * 0.2))
 }
 
-export function useReport(name: string, filters: RunFilters = {}) {
+/**
+ * What a trended stat's change is measured against: the period before, or
+ * the same period a year earlier. The reader's choice, sent with the request.
+ */
+export type Comparison = 'previous' | 'year'
+
+export function useReport(name: string, filters: RunFilters = {}, compare: Comparison = 'previous') {
   const live = connected()
 
   const query = useQuery<ReportView>({
-    queryKey: ['report', name, filters],
-    queryFn: () => runReport(name, { filters }),
+    queryKey: ['report', name, filters, compare],
+    // The default is not sent, so a server older than the choice still answers.
+    queryFn: () => runReport(name, compare === 'previous' ? { filters } : { filters, compare }),
     enabled: live && name !== '',
     // A report is a query against somebody's warehouse. Re-running it because
     // a window regained focus is a cost their DBA notices and the reader did
@@ -48,7 +55,8 @@ export function useReport(name: string, filters: RunFilters = {}) {
  */
 const lastViews = new Map<string, { tag: string; view: ReportView }>()
 
-async function runReport(name: string, body: { filters?: RunFilters; params?: Record<string, unknown> }) {
+async function runReport(name: string,
+  body: { filters?: RunFilters; params?: Record<string, unknown>; compare?: Comparison }) {
   const path = `/v1/reports/${encodeURIComponent(name)}`
   const sent = JSON.stringify(body)
   const key = path + sent
