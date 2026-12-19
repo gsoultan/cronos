@@ -22,11 +22,6 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
-**A chart can take the whole row, or half of it.** `width: full` or `width:
-half` on a chart, set in the report builder under **Look**, is honoured by the
-portal and the embed; unset keeps each viewer's own layout. Any other value, or
-a width on a block that is not a chart, is refused when the report is saved.
-
 **Reports can be sent as Excel.** Share → Send now → Excel, and a schedule
 naming a spreadsheet output, were refused with "renders spreadsheet, not a
 document" — no workbook ever left cronos, though the panel offered it. They now
