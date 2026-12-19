@@ -36,6 +36,17 @@ export function shape(kind: TileKind) {
         </>
       )
 
+    case 'text':
+      // A heading and the lines of a note under it.
+      return (
+        <>
+          <rect x="10" y="12" width="64" height="9" rx="2" fill="var(--color-ink-muted)" />
+          {[30, 40, 50].map((y, i) => (
+            <rect key={y} x="10" y={y} width={i === 2 ? 60 : 100} height="5" rx="1" fill="var(--color-grid)" />
+          ))}
+        </>
+      )
+
     case 'table':
       // A heading rule and rows: the shape of a list, not of a chart.
       return Array.from({ length: 6 }, (_r, i) => (

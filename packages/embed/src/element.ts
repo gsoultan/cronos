@@ -165,15 +165,16 @@ export class CronosReport extends Base {
       ? null
       : filterBar(filters, this.#filters, (next) => { this.filters = next })
     fill(this.#bar, ...(bar ? [bar] : []))
-    fill(this.#body, ...payload.blocks.map((b) => this.#block(b, filters, quiet)))
+    fill(this.#body, ...payload.blocks.map((b) => this.#block(b, filters, quiet, payload.colors)))
   }
 
   /* Drawn by @cronos/charts, which the portal draws with too. There were
      three renderers of this payload and the portal's drew one chart type out
      of fourteen; two implementations of the same switch is how that happens. */
-  #block(b: Block, filters: FilterDef[], still: boolean): HTMLElement {
+  #block(b: Block, filters: FilterDef[], still: boolean, colors?: string[]): HTMLElement {
     const node = drawBlock(b, {
       still,
+      colors,
       mapView: (ask, signal) => this.#mapView(ask, signal),
       // A region clicked, or a map's view: set as if the filter bar had set
       // it, and told to the host page, which may keep its own controls.

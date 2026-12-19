@@ -63,11 +63,13 @@ func (q *bigMap) regions(ctx context.Context, m *GeoMap, box *Bounds) error {
 	cut, err := q.each(ctx, p, query.ChartLimit, func(row row) error {
 		cells := []any{row.vals[0], row.vals[1], row.vals[2]}
 		value, _ := number(cells[2])
-		return r.shape(cells, m, r.text(cells, definition.RegionCol), value)
+		_, err := r.shape(cells, m, r.text(cells, definition.RegionCol), value)
+		return err
 	})
 	if cut {
 		m.Partial = cutAt(group(query.ChartLimit, 0) + " regions")
 	}
+	m.Partial = strings.TrimSpace(m.Partial + " " + unplaced(r.unplaced))
 	return err
 }
 

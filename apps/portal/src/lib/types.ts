@@ -84,6 +84,7 @@ export type TileKind =
   | 'dumbbell' | 'variance' | 'diverging' | 'bump' | 'control' | 'cohort' | 'marimekko' | 'waffle' | 'tree' | 'candlestick'
   | 'lollipop' | 'slope' | 'butterfly' | 'radial'
   | 'density' | 'violin' | 'ridgeline' | 'beeswarm' | 'ecdf' | 'dotplot'
+  | 'text'
 
 /** The tiles that bucket a dimension and fold a measure. */
 export const CATEGORICAL: TileKind[] = [
@@ -159,6 +160,9 @@ export interface Tile {
   facet?: boolean
   /** A timeline's line at the present day. */
   today?: boolean
+  /** How much of its row a chart takes: all of it, or half beside another.
+   *  Undefined is the report's own choice, half in the portal. */
+  width?: 'full' | 'half'
   /** The horizontal measure of a scatter or bubble, whose x is a number
    *  rather than a bucket. */
   xField?: string
@@ -198,6 +202,9 @@ export interface Tile {
   /** Lines across a chart's value scale: a target, an average. Kept as
    *  read; the inspector does not edit them yet. */
   references?: TileReference[]
+  /** A text block's words, and whether they head a section or note something. */
+  text?: string
+  style?: 'heading' | 'note'
   /** A stat's number over time, drawn under it. */
   trend?: TileTrend
   columns?: string[]
@@ -302,6 +309,9 @@ export interface TileMap {
   layers?: string[]
   /** The field carrying GeoJSON, read by the polygon and the line layer alike. */
   geometry?: string
+  /** In place of geometry: a field naming each row's country, by name or ISO
+   *  code, shaded from the outlines the server carries. */
+  countries?: string
   /**
    * Names each row in place of the block's x — group by a country code, label
    * with the country's name. The builder offers no control for it; it is read

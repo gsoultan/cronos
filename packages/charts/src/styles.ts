@@ -303,7 +303,8 @@ tr:last-child td { border-bottom: 0 }
   color: var(--cr-ink-muted);
 }
 
-.prose { margin: 0; color: var(--cr-ink-secondary); max-width: 68ch }
+.prose { margin: 0; color: var(--cr-ink-secondary); max-width: 68ch; white-space: pre-line }
+.heading { margin: 12px 0 0; font-size: 18px; font-weight: 600; color: var(--cr-ink) }
 .msg { padding: 24px; text-align: center; color: var(--cr-ink-muted) }
 .msg.err { color: var(--cr-serious) }
 
@@ -617,6 +618,7 @@ tr:last-child td { border-bottom: 0 }
    for opposite windings and data does not always keep to it; paper decides
    holes by containment (run/printmap.go), and the screen has to agree. */
 .shapes path { fill-rule: evenodd }
+.land path { fill: var(--cr-line); fill-opacity: 0.55; fill-rule: evenodd; stroke: var(--cr-surface); stroke-width: 0.6; vector-effect: non-scaling-stroke }
 /* Shading over a basemap lets the streets through; on a bare map there is
    nothing under it to see. */
 .tiled .shapes path { fill-opacity: 0.62 }

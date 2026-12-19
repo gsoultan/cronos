@@ -192,6 +192,16 @@ test('and where a flow lands, as a flow', () => {
   expect(m).toMatchObject({ layers: ['flow', 'scatter'], lat: 'from_lat', lon: 'from_lon', toLat: 'to_lat', toLon: 'to_lon' })
 })
 
+test('a column of countries, shaded from the outlines the server carries', () => {
+  expect(detectMap([field('country', 'string', false)])).toMatchObject({ layers: ['polygon'], countries: 'country' })
+  expect(detectMap([field('billing_country_code', 'string', false), field('lat'), field('lon')]))
+    .toMatchObject({ layers: ['polygon', 'scatter'], countries: 'billing_country_code' })
+  // A GeoJSON field says more than a name does, so it wins.
+  expect(detectMap([field('country', 'string'), field('shape', 'string')]))
+    .toMatchObject({ geometry: 'shape', countries: undefined })
+  expect(drawnLayers({ countries: 'country' })).toEqual(['polygon'])
+})
+
 test('a geometry, as regions or as routes', () => {
   expect(detectMap([field('shape', 'string')])).toMatchObject({ layers: ['polygon'], geometry: 'shape' })
   expect(detectMap([field('path', 'string')])).toMatchObject({ layers: ['line'], geometry: 'path' })

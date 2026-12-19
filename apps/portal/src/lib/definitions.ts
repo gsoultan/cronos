@@ -416,6 +416,9 @@ export interface ReportBlockInput {
    */
   kind: string
   title?: string
+  /** A text block's words and style. */
+  text?: string
+  style?: string
   dataset?: string
   field?: string
   aggregate?: string
@@ -458,6 +461,8 @@ export interface ReportBlockInput {
   facet?: boolean
   /** A timeline's line at the present day. */
   today?: boolean
+  /** How much of its row a chart takes. */
+  width?: 'full' | 'half'
   /** A plot's horizontal measure. */
   xField?: string
   /** A bubble's radius measure. */
@@ -495,9 +500,11 @@ export interface ReportBlockInput {
 export function tileOf(b: ReportBlockInput): Omit<Tile, 'id'> {
   return {
     kind: b.kind as TileKind, title: b.title ?? '', dataset: b.dataset,
+    text: b.text,
+    style: b.kind !== 'text' ? undefined : ['heading', 'h1', 'h2'].includes(b.style ?? '') ? 'heading' : 'note',
     field: b.field, groupBy: b.groupBy, grain: b.grain,
     aggregate: b.aggregate as Tile['aggregate'],
-    series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked, facet: b.facet, today: b.today,
+    series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked, facet: b.facet, today: b.today, width: b.width,
     xField: b.xField, sizeField: b.sizeField, map: b.map,
     startField: b.startField, endField: b.endField,
     metrics: b.metrics as Tile['metrics'], target: b.target as Tile['target'],
@@ -514,9 +521,9 @@ export function tileOf(b: ReportBlockInput): Omit<Tile, 'id'> {
  *  same block two ways. */
 export function blockInput(b: Tile): ReportBlockInput {
   return {
-    kind: b.kind, title: b.title, dataset: b.dataset,
+    kind: b.kind, title: b.title, dataset: b.dataset, text: b.text, style: b.style,
     field: b.field, groupBy: b.groupBy, grain: b.grain, aggregate: b.aggregate,
-    series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked, facet: b.facet, today: b.today,
+    series: b.series, seriesGrain: b.seriesGrain, stacked: b.stacked, facet: b.facet, today: b.today, width: b.width,
     xField: b.xField, sizeField: b.sizeField, map: b.map,
     startField: b.startField, endField: b.endField,
     metrics: b.metrics, target: b.target, bands: b.bands, bins: b.bins, trend: b.trend, better: b.better, sigma: b.sigma, forecast: b.forecast, step: b.step, levels: b.levels, quadrants: b.quadrants,
@@ -678,6 +685,14 @@ function block(b: ReportBlockInput): Yaml {
       : undefined,
   })
 
+  if (b.kind === 'text') {
+    // A note is what a text block that says nothing is, so only a heading
+    // is written with its style.
+    return {
+      kind: 'text', title: b.title || undefined,
+      style: b.style && b.style !== 'note' ? b.style : undefined, text: b.text ?? '',
+    }
+  }
   if (b.kind === 'stat') {
     return narrowed({
       kind: 'stat', dataset: reads, label: b.title,
@@ -750,6 +765,7 @@ function block(b: ReportBlockInput): Yaml {
       start: chart === 'timeline' && b.startField ? { field: b.startField } : undefined,
       end: chart === 'timeline' && b.endField ? { field: b.endField } : undefined,
       today: chart === 'timeline' && b.today ? true : undefined,
+      width: b.width,
     })
   }
   return narrowed({ kind: b.kind, dataset: reads, title: b.title, text: b.title })
@@ -839,6 +855,7 @@ function mapSpec(m: ReportBlockInput['map']): Yaml {
   return {
     layers: m.layers && m.layers.length > 0 ? m.layers : undefined,
     geometry: m.geometry || undefined,
+    countries: m.countries || undefined,
     region: m.region || undefined,
     lat: m.lat || undefined,
     lon: m.lon || undefined,
@@ -1259,6 +1276,15 @@ function readBlock(v: Yaml): ReportBlockInput {
       return { field: str(key.field), dir: str(key.dir) || undefined }
     }),
   }
+  if (kind === 'text') {
+    // As written: h1 and h2 are what the JasperReports importer writes, and
+    // a heading on the canvas (tileOf), kept so opening one changes nothing.
+    return {
+      kind, title: str(b.title) || undefined, style: str(b.style) || undefined,
+      // A block scalar's closing newline is YAML's, not the author's.
+      text: str(b.text).replace(/\n+$/, ''),
+    }
+  }
   if (kind === 'stat') {
     const value = asMap(b.value)
     return {
@@ -1314,6 +1340,7 @@ function readBlock(v: Yaml): ReportBlockInput {
       stacked: b.stacked === true ? true : b.stacked === 'percent' ? 'percent' : undefined,
       facet: b.facet === true || undefined,
       today: chart === 'timeline' && b.today === true ? true : undefined,
+      width: b.width === 'full' || b.width === 'half' ? b.width : undefined,
       xField: (BINNED.includes(chart as TileKind) ? str(x.field) : str(asMap(b.xValue).field)) || undefined,
       bins: BINNED.includes(chart as TileKind) ? num(b.bins) : undefined,
       better: chart === 'variance' ? str(b.better) || undefined : undefined,
@@ -1376,6 +1403,7 @@ function readMap(m: Doc): TileMap {
   return {
     layers: asList(m.layers).map(str),
     geometry: str(m.geometry) || undefined,
+    countries: str(m.countries) || undefined,
     region: str(m.region) || undefined,
     lat: str(m.lat) || undefined,
     lon: str(m.lon) || undefined,

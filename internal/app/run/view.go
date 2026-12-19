@@ -14,6 +14,8 @@ type View struct {
 	// Live is how many seconds a view left open waits before running the
 	// report again, so a dashboard on a screen follows its sources.
 	Live int `json:"live"`
+	// Colors are the report's own series colours, when it sets them.
+	Colors []string `json:"colors,omitempty"`
 
 	// The view as JSON and its tag, once encoded; see encode.
 	body []byte

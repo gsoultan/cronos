@@ -658,6 +658,25 @@ This paragraph used to say a bar chart in a PDF rendered as a static image, whic
 no code ever did — charts were dropped from a paginated output entirely, with
 nothing saying so.
 
+### A report's colours
+
+A report can set its own series colours, first series first, in place of the
+house palette's:
+
+```yaml
+spec:
+  dataset: sales
+  colors: ["#0b6e4f", "#f2a541", "#7b2d8e"]
+```
+
+They reach every chart the report draws: in the portal, in an embed, and in the
+PDF, so a report in a company's colours is in them wherever it is read. Up to
+eight, written `#rrggbb` and nothing else, because the same list goes to a
+browser's stylesheet and to the typesetter, which agree on no other spelling.
+Series past the last colour set keep the house palette's. The colours of
+ramps, heatmaps and up-or-down signals are not series colours and stay as they
+are. The report builder keeps them when it saves the report.
+
 ### Open reports keep themselves current
 
 A report left open — in the portal, or embedded on a wall screen — asks again
@@ -700,6 +719,46 @@ both against Postgres).
 A check that fails — the network, a database restarting — leaves the figures
 on screen and the next check catches up. Exports, schedules and the rows behind
 a mark are not shared: they always read the source.
+
+### A chart's width
+
+A chart shares its row with the next one, or takes the whole of it:
+
+```yaml
+- kind: chart
+  chart: line
+  title: Revenue by month
+  width: full        # or half; unset leaves it to the viewer
+  x: {field: ordered_at, grain: month}
+  y: {field: revenue, aggregate: sum}
+```
+
+Unset, the portal sets charts two to a row and the embed gives most of them the
+row, a pie or a gauge sharing it. `width` is the author saying which, and both
+honour it. Only a chart takes one: a table, a pivot and a text block take their
+row already, and figures share a strip of their own. A page is one column, so
+the PDF and the workbook ignore it. The report builder sets it under **Look**.
+
+### Text
+
+A `text` block is words the author wrote: a heading over the blocks after it,
+or a note beside them.
+
+```yaml
+- kind: text
+  style: heading
+  text: Pipeline
+- kind: text
+  text: |
+    Figures exclude credit notes.
+    Wholesale is booked when it ships.
+```
+
+`style` is `heading` or `note`, and a block that says nothing is a note. A
+heading spans the page with no panel around it; a note keeps its line breaks.
+`h1` and `h2`, which the JasperReports importer writes, read as `heading`. Text
+is drawn on screen and in an embed. The builder adds it from **Add → Words →
+Text**.
 
 ### Charts
 
@@ -1701,7 +1760,7 @@ authors ask, and a type per combination is a list nobody can hold.
 
 | Layer | Needs | Draws |
 | :--- | :--- | :--- |
-| `polygon` | `geometry` | Regions shaded by `y` — a choropleth |
+| `polygon` | `geometry` or `countries` | Regions shaded by `y` — a choropleth |
 | `line` | `geometry` | Routes, roads and pipelines, coloured by `y` |
 | `hexbin` | `lat`, `lon` | Points folded into hexagons, each shaded by the total inside it |
 | `heat` | `lat`, `lon` | Point values spread into a density field |
@@ -1716,10 +1775,31 @@ authors ask, and a type per combination is a list nobody can hold.
 depot a dot marks. `map.region` overrides it, so a block can group by a code and
 label with a name.
 
-Geometry is a **field**, not a bundled atlas: a column of GeoJSON, which is what
-`ST_AsGeoJSON` returns in PostGIS and in DuckDB's spatial extension. There is no
-world map to keep up to date and no list of the countries cronos knows about.
-One field serves both geometry layers: the polygon layer shades the Polygons
+**Countries need no geometry.** `countries:` names a field holding each row's
+country — its name, `France`, or its ISO 3166 code, `FR` or `FRA` — and the
+polygon layer shades it from the outlines cronos carries, Natural Earth's
+1:50,000,000 countries (public domain, 242 of them, small states included):
+
+```yaml
+- kind: chart
+  chart: map
+  title: Revenue by country
+  x: {field: country}
+  y: {field: revenue, aggregate: sum}
+  map: {countries: country}
+```
+
+Case, accents and punctuation do not matter, and the common other names are
+known — `USA`, `UK`, `Czech Republic`, `Ivory Coast`, `Türkiye`. Rows naming one
+country several ways are one outline with their values folded, drawn under the
+country's name when the row was labelled by its code. A name that is no country
+cronos knows is listed under the map, on screen and on paper, rather than left
+off it quietly. `countries` and `geometry` are one or the other, and countries
+take the polygon layer only: a country is an area.
+
+Anything else is a **field**: a column of GeoJSON, which is what
+`ST_AsGeoJSON` returns in PostGIS and in DuckDB's spatial extension — a
+country's provinces, sales territories, delivery zones. One field serves both geometry layers: the polygon layer shades the Polygons
 and MultiPolygons in it and the line layer strokes the LineStrings and
 MultiLineStrings, so a column holding districts and the roads between them is
 one block. A geometry no requested layer draws — a line under a polygon layer —
