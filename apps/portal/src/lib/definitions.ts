@@ -478,6 +478,14 @@ export function tileOf(b: ReportBlockInput): Omit<Tile, 'id'> {
 /** A block of the builder's canvas, in the vocabulary a report is written
  *  in — translated in one place, so a save and a preview cannot write the
  *  same block two ways. */
+/**
+ * A block as the server writes one, in the report format's own keys, made a
+ * tile for the canvas. What /v1/ask answers with; read as a stored block is.
+ */
+export function askedTile(v: Yaml): Omit<Tile, 'id'> {
+  return tileOf(readBlock(v))
+}
+
 export function blockInput(b: Tile): ReportBlockInput {
   return {
     kind: b.kind, title: b.title, dataset: b.dataset,

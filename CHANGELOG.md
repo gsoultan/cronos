@@ -22,6 +22,14 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**Ask for a chart.** Where a model is configured (`CRONOS_AI_API_KEY`), the
+report builder's Add tab has a box: "revenue by month per region" adds that
+chart as an ordinary block, which the author can change. Only the dataset's
+visible fields and the question are sent, never rows, and the block is checked
+against the dataset before it is added. `POST /v1/ask`, audited as
+`dataset.ask`, on the explanations' limit. See "Asking for a chart" in
+[docs/explaining.md](docs/explaining.md).
+
 **The embed bundle's budget is 48 KB gzip**, up from 45, to carry the
 distribution charts; it is 45.1 KB with ridgelines and 46.0 KB with all six. A
 host that budgeted its page around 45 KB should allow for the rest.

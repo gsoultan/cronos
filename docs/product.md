@@ -109,7 +109,9 @@ Scope discipline matters more than feature count. cronos is **not**:
 - a spreadsheet replacement
 
 And explicitly out of v1: write-back, alerting and thresholds, natural-language query,
-cross-dataset joins in a report, mobile native apps.
+cross-dataset joins in a report, mobile native apps. Natural-language query has since
+arrived in one bounded form: an author asks for a chart in words and gets a block,
+checked against the dataset, that they can change (docs/explaining.md).
 
 ## 7. Product pillars
 

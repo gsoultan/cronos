@@ -64,6 +64,13 @@ func mountPreview(mux *http.ServeMux, d Deps, author Principals, limited func(ht
 		mux.Handle("/v1/preview", limited(preview))
 		mux.Handle("/v1/preview/document", limited(PreviewDocument{preview}))
 	}
+	// Asking for a chart in words, beside the preview that draws it, and on
+	// the explanation allowance: each one is a paid call to a provider.
+	if charts, ok := d.Explains.(Charting); ok {
+		mux.Handle("/v1/ask", NewLimited(NewAsk(d.Projects, author, charts, d.Log),
+			NewLimit(explainRate, explainBurst), "Too many questions. Try again in a minute.").
+			BehindProxy(d.BehindProxy).By(ByBearer))
+	}
 }
 
 // ServeHTTP handles POST /v1/preview.

@@ -2227,4 +2227,6 @@ unconditional, which is right for a repository that is the source of truth; see
 Deliberately excluded, to keep the first release finishable: cross-dataset
 joins in a report, alerting/thresholds, a drag-and-drop pixel designer,
 write-back, and natural-language query. The format leaves room for each — the
-dataset layer is the seam they will attach to.
+dataset layer is the seam they will attach to. Asking for a chart in words
+has since arrived in the builder: it writes an ordinary block of this format
+(see docs/explaining.md).
