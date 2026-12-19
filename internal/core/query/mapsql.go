@@ -57,7 +57,7 @@ func (b Builder) mapColumn(ds definition.Dataset, blk definition.Block,
 		col, err := column(ds, blk.Labels())
 		return col, true, err
 	case definition.GeometryCol:
-		col, err := column(ds, m.Geometry)
+		col, err := column(ds, m.GeometryField())
 		return col, true, err
 	case definition.LatCol:
 		col, err := column(ds, m.Lat)

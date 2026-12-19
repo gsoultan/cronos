@@ -1760,7 +1760,7 @@ authors ask, and a type per combination is a list nobody can hold.
 
 | Layer | Needs | Draws |
 | :--- | :--- | :--- |
-| `polygon` | `geometry` | Regions shaded by `y` — a choropleth |
+| `polygon` | `geometry` or `countries` | Regions shaded by `y` — a choropleth |
 | `line` | `geometry` | Routes, roads and pipelines, coloured by `y` |
 | `hexbin` | `lat`, `lon` | Points folded into hexagons, each shaded by the total inside it |
 | `heat` | `lat`, `lon` | Point values spread into a density field |
@@ -1775,10 +1775,31 @@ authors ask, and a type per combination is a list nobody can hold.
 depot a dot marks. `map.region` overrides it, so a block can group by a code and
 label with a name.
 
-Geometry is a **field**, not a bundled atlas: a column of GeoJSON, which is what
-`ST_AsGeoJSON` returns in PostGIS and in DuckDB's spatial extension. There is no
-world map to keep up to date and no list of the countries cronos knows about.
-One field serves both geometry layers: the polygon layer shades the Polygons
+**Countries need no geometry.** `countries:` names a field holding each row's
+country — its name, `France`, or its ISO 3166 code, `FR` or `FRA` — and the
+polygon layer shades it from the outlines cronos carries, Natural Earth's
+1:50,000,000 countries (public domain, 242 of them, small states included):
+
+```yaml
+- kind: chart
+  chart: map
+  title: Revenue by country
+  x: {field: country}
+  y: {field: revenue, aggregate: sum}
+  map: {countries: country}
+```
+
+Case, accents and punctuation do not matter, and the common other names are
+known — `USA`, `UK`, `Czech Republic`, `Ivory Coast`, `Türkiye`. Rows naming one
+country several ways are one outline with their values folded, drawn under the
+country's name when the row was labelled by its code. A name that is no country
+cronos knows is listed under the map, on screen and on paper, rather than left
+off it quietly. `countries` and `geometry` are one or the other, and countries
+take the polygon layer only: a country is an area.
+
+Anything else is a **field**: a column of GeoJSON, which is what
+`ST_AsGeoJSON` returns in PostGIS and in DuckDB's spatial extension — a
+country's provinces, sales territories, delivery zones. One field serves both geometry layers: the polygon layer shades the Polygons
 and MultiPolygons in it and the line layer strokes the LineStrings and
 MultiLineStrings, so a column holding districts and the roads between them is
 one block. A geometry no requested layer draws — a line under a polygon layer —

@@ -309,6 +309,9 @@ export interface TileMap {
   layers?: string[]
   /** The field carrying GeoJSON, read by the polygon and the line layer alike. */
   geometry?: string
+  /** In place of geometry: a field naming each row's country, by name or ISO
+   *  code, shaded from the outlines the server carries. */
+  countries?: string
   /**
    * Names each row in place of the block's x — group by a country code, label
    * with the country's name. The builder offers no control for it; it is read

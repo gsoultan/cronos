@@ -36,6 +36,10 @@ type GeoMap struct {
 	// an empty one.
 	Lines []Shape `json:"lines,omitempty"`
 	Hexes []Shape `json:"hexes,omitempty"`
+	// Land is the outlines of the countries in view that a countries map
+	// does not shade, drawn plain under it: paths only, with no label or
+	// value, because they are where the data is not.
+	Land []string `json:"land,omitempty"`
 	// Keys name the colours when points are coloured by category.
 	Keys []MapKey `json:"keys,omitempty"`
 	// Ramp is "diverging" when the shaded layers take two hues either side

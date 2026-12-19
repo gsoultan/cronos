@@ -53,7 +53,7 @@ export const MAX_HEX_KM = 5000
  */
 export function drawnLayers(map: TileMap): string[] {
   if (map.layers && map.layers.length > 0) return map.layers
-  if (map.geometry) return ['polygon']
+  if (map.geometry || map.countries) return ['polygon']
   if (map.lat && map.lon) return ['scatter']
   return []
 }
@@ -77,9 +77,10 @@ export const readsPoints = (layers: string[], cells?: string) =>
  * end of a name — `depot_lat` — with `to_`, `dest_` or `destination_` in front
  * for where a flow lands. A geometry is text named `geom`, `geometry`,
  * `shape`, `boundary`, `outline` or `geojson`, or `path` or `track` for
- * routes. Hidden fields count: coordinates usually are, being no use in a
- * table. Nothing recognised is nothing guessed — dots, and the map says which
- * field to name.
+ * routes. Without either, text named `country`, `country_code`,
+ * `country_name`, `iso2` or `iso3` shades the countries it names. Hidden
+ * fields count: coordinates usually are, being no use in a table. Nothing
+ * recognised is nothing guessed — dots, and the map says which field to name.
  */
 export function detectMap(fields: Field[]): TileMap {
   const find = (re: RegExp, text = false) =>
@@ -90,15 +91,17 @@ export function detectMap(fields: Field[]): TileMap {
   const toLon = find(/^(to|dest|destination)_(lon|lng|long|longitude)$/i)
   const area = find(/(^|_)(geom|geometry|shape|boundary|outline|geojson)$/i, true)
   const route = area ? undefined : find(/(^|_)(path|track)$/i, true)
+  const country = area || route ? undefined
+    : find(/^(.*_)?(country|country_code|country_name|iso2|iso3|iso_a2|iso_a3)$/i, true)
   const places = !!(lat && lon)
   const flows = places && !!(toLat && toLon)
   const layers = [
-    ...(area ? ['polygon'] : route ? ['line'] : []),
+    ...(area || country ? ['polygon'] : route ? ['line'] : []),
     ...(flows ? ['flow'] : []),
-    ...(places || !(area || route) ? ['scatter'] : []),
+    ...(places || !(area || route || country) ? ['scatter'] : []),
   ]
   return {
-    layers, geometry: area ?? route,
+    layers, geometry: area ?? route, countries: country,
     lat: places ? lat : undefined, lon: places ? lon : undefined,
     toLat: flows ? toLat : undefined, toLon: flows ? toLon : undefined,
   }

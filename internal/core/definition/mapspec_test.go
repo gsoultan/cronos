@@ -30,9 +30,13 @@ func drops() Block {
 
 func TestAMapReportValidates(t *testing.T) {
 	cases := map[string]func(*Block){
-		"points":         func(*Block) {},
-		"lines":          func(b *Block) { b.Map = &MapSpec{Layers: []MapLayer{LineLayer}, Geometry: "route"} },
-		"hexagons":       func(b *Block) { b.Map.Layers = []MapLayer{HexbinLayer}; b.Map.HexKm = 5 },
+		"points":    func(*Block) {},
+		"lines":     func(b *Block) { b.Map = &MapSpec{Layers: []MapLayer{LineLayer}, Geometry: "route"} },
+		"hexagons":  func(b *Block) { b.Map.Layers = []MapLayer{HexbinLayer}; b.Map.HexKm = 5 },
+		"countries": func(b *Block) { b.Map = &MapSpec{Countries: "country"} },
+		"countries and depots": func(b *Block) {
+			b.Map.Layers, b.Map.Countries = []MapLayer{PolygonLayer, ScatterLayer}, "country"
+		},
 		"clusters":       func(b *Block) { b.Map.Layers = []MapLayer{ClusterLayer} },
 		"by carrier":     func(b *Block) { b.Series = DimensionRef{Field: "carrier"} },
 		"openstreetmap":  func(b *Block) { b.Map.Basemap = &Basemap{Provider: OpenStreetMap} },
@@ -80,6 +84,12 @@ func TestAMapReportIsRefused(t *testing.T) {
 		{"hexagons over shaded regions", func(b *Block) {
 			b.Map.Layers, b.Map.Geometry = []MapLayer{PolygonLayer, HexbinLayer}, "zone"
 		}, "one legend cannot explain both"},
+		{"outlines from two places", func(b *Block) {
+			b.Map = &MapSpec{Geometry: "zone", Countries: "country"}
+		}, "keep one"},
+		{"countries drawn as lines", func(b *Block) {
+			b.Map = &MapSpec{Layers: []MapLayer{LineLayer}, Countries: "country"}
+		}, "which are areas"},
 		{"a hexagon width with no hexagons", func(b *Block) { b.Map.HexKm = 5 }, "draws no hexbin"},
 		{"a hexagon wider than a continent", func(b *Block) {
 			b.Map.Layers, b.Map.HexKm = []MapLayer{HexbinLayer}, MaxHexKm+1
