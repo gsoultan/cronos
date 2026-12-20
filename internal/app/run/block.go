@@ -78,6 +78,8 @@ type Block struct {
 	Segments []Segment `json:"segments,omitempty"`
 	// Step says a line or an area is drawn as steps.
 	Step bool `json:"step,omitempty"`
+	// Smooth says a line or an area is drawn as a monotone curve.
+	Smooth bool `json:"smooth,omitempty"`
 	// Forecast is a line's trend along its buckets and past the last one.
 	Forecast *Forecast `json:"forecast,omitempty"`
 	// Limits are a control chart's average and band, read against YAxis, and

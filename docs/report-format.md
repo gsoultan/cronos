@@ -1400,6 +1400,23 @@ Points, tooltips and stacking work as they do on any line or area.
   y: {field: sla_h, aggregate: avg}
 ```
 
+A `line` or an `area` chart takes `smooth: true` to draw a curve through its
+points rather than straight segments, for a trend read for its shape more than
+its corners. The curve is monotone: between two points it stays between their
+values, so it never shows a peak or a dip that no row has, which a plain spline
+does wherever the data turns sharply. Points, tooltips, stacking and the PDF
+work as they do on any line or area. A chart is smoothed or stepped, not both;
+asking for both is refused.
+
+```yaml
+- kind: chart
+  chart: area
+  title: Visits by week
+  smooth: true
+  x: {field: visited_at, grain: week}
+  y: {field: visits, aggregate: sum}
+```
+
 A `line` chart takes `forecast:`, a number of periods from 1 to 24. It fits
 a straight line through its points by least squares and draws that trend
 dashed along the data, then on for that many periods past the last one. Each

@@ -116,6 +116,9 @@ func (b Block) chartJSON(out map[string]any) {
 	if b.Step {
 		out["step"] = true
 	}
+	if b.Smooth {
+		out["smooth"] = true
+	}
 	if b.Forecast != nil {
 		out["forecast"] = b.Forecast
 	}

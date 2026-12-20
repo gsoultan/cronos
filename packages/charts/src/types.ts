@@ -796,6 +796,8 @@ export interface ChartBlock {
   segments?: Segment[]
   /** A line or an area drawn as steps. */
   step?: boolean
+  /** A line or an area drawn as a curve that never overshoots its points. */
+  smooth?: boolean
   /** A line's trend, and the periods past its data it runs through. */
   forecast?: Forecast
   /** A control chart's band, and the indexes of its points beyond it. */
