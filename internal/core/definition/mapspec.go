@@ -23,6 +23,11 @@ type MapSpec struct {
 	// layers — ST_AsGeoJSON in PostGIS, ST_AsGeoJSON in DuckDB's spatial
 	// extension, or a text column somebody stored it in.
 	Geometry string `json:"geometry,omitempty" yaml:"geometry,omitempty"`
+	// Countries names a field holding a country, by name or by ISO code —
+	// France, FR or FRA — for a polygon layer to shade from the atlas cronos
+	// carries, where Geometry would need a column of GeoJSON. One or the
+	// other: a map does not read its outlines from two places.
+	Countries string `json:"countries,omitempty" yaml:"countries,omitempty"`
 	// Region labels a polygon. Empty falls back to the block's x.
 	Region string `json:"region,omitempty" yaml:"region,omitempty"`
 
@@ -118,11 +123,18 @@ const MaxHexKm = 5000
 // larger than the numbers it is there to colour.
 const DefaultSimplify = 0.000001
 
+// CountriesSimplify is the default for the countries atlas: about eight
+// kilometres, which no country drawn whole on a page can show. At the
+// default for a geometry field, a world of them is megabytes of coastline.
+const CountriesSimplify = 0.0002
+
 // Tolerance is the simplification to actually apply.
 func (m MapSpec) Tolerance() float64 {
 	switch {
 	case m.Simplify < 0:
 		return 0
+	case m.Simplify == 0 && m.Countries != "":
+		return CountriesSimplify
 	case m.Simplify == 0:
 		return DefaultSimplify
 	}
@@ -146,7 +158,7 @@ func (m MapSpec) Resolved() []MapLayer {
 	if len(m.Layers) > 0 {
 		return m.Layers
 	}
-	if m.Geometry != "" {
+	if m.Geometry != "" || m.Countries != "" {
 		return []MapLayer{PolygonLayer}
 	}
 	if m.Lat != "" && m.Lon != "" {
@@ -160,7 +172,10 @@ func (m MapSpec) Validate(output string, i int) error {
 	layers := m.Resolved()
 	if len(layers) == 0 {
 		return fmt.Errorf("%w: %s map %d draws nothing — name a geometry field, "+
-			"lat and lon, or the layers to draw", ErrInvalid, output, i)
+			"a countries field, lat and lon, or the layers to draw", ErrInvalid, output, i)
+	}
+	if err := m.validateCountries(output, i); err != nil {
+		return err
 	}
 	for _, l := range layers {
 		if err := m.validateLayer(output, i, l); err != nil {
@@ -190,7 +205,7 @@ func (m MapSpec) validateLayer(output string, i int, l MapLayer) error {
 	case !l.Valid():
 		return fmt.Errorf("%w: %s map %d has layer %q, want one of %v",
 			ErrInvalid, output, i, l, MapLayerNames())
-	case l.Geometric() && m.Geometry == "":
+	case l.Geometric() && m.GeometryField() == "":
 		return fmt.Errorf("%w: %s map %d draws a %s layer but names no geometry field",
 			ErrInvalid, output, i, l)
 	case l.Points() && (m.Lat == "" || m.Lon == ""):
@@ -204,6 +219,32 @@ func (m MapSpec) validateLayer(output string, i int, l MapLayer) error {
 			"for where each one lands", ErrInvalid, output, i)
 	}
 	return nil
+}
+
+// validateCountries refuses a map that names its outlines twice, or asks the
+// atlas for something it does not hold: it has countries, which are areas.
+func (m MapSpec) validateCountries(output string, i int) error {
+	switch {
+	case m.Countries == "":
+		return nil
+	case m.Geometry != "":
+		return fmt.Errorf("%w: %s map %d names both a geometry field and a countries "+
+			"field — keep one: the countries' outlines come from cronos's own atlas",
+			ErrInvalid, output, i)
+	case m.Draws(LineLayer):
+		return fmt.Errorf("%w: %s map %d draws lines from its countries, which are "+
+			"areas — use a polygon layer", ErrInvalid, output, i)
+	}
+	return nil
+}
+
+// GeometryField is the field a geometry layer reads its outlines from: the
+// GeoJSON column, or the country each row names.
+func (m MapSpec) GeometryField() string {
+	if m.Geometry != "" {
+		return m.Geometry
+	}
+	return m.Countries
 }
 
 // validateHexes checks what a hexbin layer is combined with and how wide it

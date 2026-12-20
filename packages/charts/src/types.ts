@@ -479,6 +479,9 @@ export interface DrawOptions {
   /** Drawn in place, without the entrance: a screen redrawing figures that
    *  changed while it was being watched, rather than a chart arriving. */
   still?: boolean
+  /** The report's own series colours, first series first, in place of the
+   *  palette's. */
+  colors?: string[]
 }
 
 /** A report filter a click on a chart sets — see run.ChartPick — on its
@@ -605,6 +608,9 @@ export interface GeoMap {
   markers: Marker[]
   arcs: Arc[]
   legend: LegendStop[]
+  /** The countries in view that a countries map does not shade, as paths,
+   *  drawn plain under the ones it does. */
+  land?: string[]
   /** The line layer's routes and the hexbin layer's cells. */
   lines?: Shape[]
   hexes?: Shape[]
@@ -735,6 +741,8 @@ export interface ChartBlock {
   /** Which chart. A new type here is not a new block kind. */
   chart: string
   title: string
+  /** How much of its row the author gave it. Absent, the chart decides. */
+  width?: 'full' | 'half'
   /** Points in the order they should be drawn, for the types that draw one
    *  series. Always present — empty, not absent, on the types that carry their
    *  points in one of the fields below instead. */
@@ -855,6 +863,8 @@ export interface TextBlock {
   kind: 'text'
   title: string
   value: string
+  /** A heading over the blocks after it, or a note. Absent is a note. */
+  style?: 'heading' | 'note'
   coverage?: Coverage
 }
 
@@ -880,6 +890,8 @@ export interface ReportPayload {
   blocks: Block[]
   /** Seconds between checks for new figures while the report is on screen. */
   live?: number
+  /** The report's own series colours, when it sets them. */
+  colors?: string[]
 }
 
 /** What a host page sets to narrow the report. */

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Checkbox, MultiSelect, NumberInput, Select, TagsInput, TextInput } from '@mantine/core'
+import { Checkbox, MultiSelect, NumberInput, Select, TagsInput, Textarea, TextInput } from '@mantine/core'
 import { Field } from '../form/Field'
 import { BasemapKeys } from './BasemapKeys'
 import {
@@ -99,6 +99,11 @@ function rebind(
   }
 }
 
+/** The blocks that take no width: figures share a strip, and the rest take
+ *  their row. */
+const UNSIZED = ['stat', 'table', 'pivot', 'text']
+const WIDTHS = [{ value: 'half', label: 'Half the row' }, { value: 'full', label: 'The whole row' }]
+
 export function BlockInspector({
   block, fields, datasets, defaultDataset, onChange, part = 'data',
 }: Props) {
@@ -107,6 +112,7 @@ export function BlockInspector({
   const dimensions = visible.filter((f) => f.role === 'dimension')
   const dates = visible.filter((f) => f.type === 'date')
 
+  if (block.kind === 'text') return <TextInspector block={block} onChange={onChange} />
   if (part === 'look') return <BlockLook block={block} measures={measures} onChange={onChange} />
 
   return (
@@ -423,6 +429,13 @@ function BlockLook({ block, measures, onChange }: {
           <TextInput value={block.title} onChange={(e) => onChange({ title: e.currentTarget.value })} />
         </Field>
 
+        {/* A chart shares its row with the next one unless it is given the row. */}
+        {!(UNSIZED as string[]).includes(block.kind) && (
+          <Field label="Width" help="Half sits beside the next chart; full takes the row.">
+            <Select data={WIDTHS} value={block.width ?? 'half'} allowDeselect={false} data-testid="chart-width"
+              onChange={(v) => onChange({ width: v === 'full' ? 'full' : 'half' })} />
+          </Field>
+        )}
 
         {is(STACKABLE, block.kind) && block.series && (
           <Field label="Series drawn">
@@ -718,14 +731,7 @@ function MapFields({ block, dimensions, onChange }: {
           onChange={(v) => onChange(relayer(block, v))} />
       </Field>
 
-      {readsShapes(drawn) && (
-        <Field label="Shapes"
-          help="A field holding GeoJSON — ST_AsGeoJSON in PostGIS or DuckDB spatial. Regions and routes both read it.">
-          <Select data={opts(dimensions)} value={map.geometry ?? null} allowDeselect={false}
-            placeholder="Choose a field"
-            onChange={(v) => set({ geometry: v ?? undefined })} />
-        </Field>
-      )}
+      {readsShapes(drawn) && <ShapeFields map={map} drawn={drawn} dimensions={dimensions} onChange={set} />}
 
       {drawn.includes('h3') && <H3Fields map={map} dimensions={dimensions} onChange={set} />}
 
@@ -1145,4 +1151,66 @@ function replace(keys: Tile['sort'], at: number, key: NonNullable<Tile['sort']>[
 
 function without(keys: Tile['sort'], at: number) {
   return (keys ?? []).filter((_, i) => i !== at)
+}
+
+/*
+ * Where a map's outlines come from: the countries cronos carries, named by a
+ * field of names or codes, or a field of GeoJSON for anything else. Countries
+ * first, because a column of them is what most datasets have and GeoJSON is
+ * what most do not. Lines need GeoJSON: a country is an area.
+ */
+function ShapeFields({ map, drawn, dimensions, onChange }: {
+  map: TileMap
+  drawn: string[]
+  dimensions: FieldDef[]
+  onChange: (patch: Partial<TileMap>) => void
+}) {
+  const [from, setFrom] = useState<'countries' | 'geometry'>(
+    map.geometry || drawn.includes('line') ? 'geometry' : 'countries')
+  const field = from === 'countries' ? map.countries : map.geometry
+  return (
+    <>
+      <Field label="Outlines">
+        <Select value={from} allowDeselect={false} data-testid="map-outlines"
+          data={[
+            { value: 'countries', label: 'Countries, by name or code', disabled: drawn.includes('line') },
+            { value: 'geometry', label: 'A field of GeoJSON' },
+          ]}
+          onChange={(v) => {
+            const next = v === 'geometry' ? 'geometry' : 'countries'
+            setFrom(next)
+            onChange(next === 'geometry'
+              ? { geometry: map.countries, countries: undefined }
+              : { countries: map.geometry, geometry: undefined })
+          }} />
+      </Field>
+      <Field label={from === 'countries' ? 'Country' : 'Shapes'}
+        help={from === 'countries'
+          ? 'A field naming each row\'s country: France, FR or FRA. Names it cannot place are listed under the map.'
+          : 'A field holding GeoJSON — ST_AsGeoJSON in PostGIS or DuckDB spatial. Regions and routes both read it.'}>
+        <Select data={opts(dimensions)} value={field ?? null} allowDeselect={false}
+          placeholder="Choose a field" data-testid="map-shapes-field"
+          onChange={(v) => onChange(from === 'countries'
+            ? { countries: v ?? undefined, geometry: undefined }
+            : { geometry: v ?? undefined, countries: undefined })} />
+      </Field>
+    </>
+  )
+}
+
+/** A text block: its words, and whether they head a section or note something. */
+function TextInspector({ block, onChange }: { block: Tile; onChange: (patch: Partial<Tile>) => void }) {
+  return (
+    <div className="grid gap-4">
+      <Field label="Set as">
+        <Select allowDeselect={false} value={block.style ?? 'note'} data-testid="text-style"
+          data={[{ value: 'heading', label: 'A heading over a section' }, { value: 'note', label: 'A note' }]}
+          onChange={(v) => onChange({ style: v === 'heading' ? 'heading' : 'note' })} />
+      </Field>
+      <Field label="Text" help={block.style === 'heading' ? undefined : 'Line breaks are kept.'}>
+        <Textarea autosize minRows={block.style === 'heading' ? 1 : 4} value={block.text ?? ''}
+          data-testid="text-words" onChange={(e) => onChange({ text: e.currentTarget.value })} />
+      </Field>
+    </div>
+  )
 }

@@ -19,6 +19,8 @@ type Block struct {
 	Kind BlockKind `json:"kind" yaml:"kind"`
 	// Dataset overrides the report's default. Empty means the report's.
 	Dataset string `json:"dataset,omitempty" yaml:"dataset,omitempty"`
+	// Width is how much of its row a chart takes; see BlockWidth.
+	Width BlockWidth `json:"width,omitempty" yaml:"width,omitempty"`
 
 	// Text.
 	Style string `json:"style,omitempty" yaml:"style,omitempty"`

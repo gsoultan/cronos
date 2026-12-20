@@ -526,6 +526,8 @@ export interface ReportView {
   blocks: ReportBlock[]
   /** Seconds a view left open waits before asking again. */
   live?: number
+  /** The report's own series colours, when it sets them. */
+  colors?: string[]
 }
 
 /**

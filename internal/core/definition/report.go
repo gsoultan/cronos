@@ -24,6 +24,10 @@ type Report struct {
 	// Live is how often a view left open runs the report again and redraws,
 	// as "30s" or "2m"; DefaultLive when unset. See LiveEvery.
 	Live Duration `json:"live,omitempty" yaml:"live,omitempty"`
+	// Colors are the report's series colours, first series first, written
+	// #rrggbb; unset, the house palette's. They reach every chart the report
+	// draws, on screen and on paper. See validateColors.
+	Colors []string `json:"colors,omitempty" yaml:"colors,omitempty"`
 }
 
 // Output returns the named profile.

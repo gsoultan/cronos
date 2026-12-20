@@ -104,6 +104,7 @@ func onPaper(c *document.Chart, m *GeoMap, at func(x, y float64) [2]float64, til
 		shade, cell = tiledShade, tiledCell
 	}
 	keyed := len(m.Keys) > 0
+	land(c, m, at)
 	for _, layer := range m.Layers {
 		switch layer {
 		case "polygon":
@@ -467,3 +468,70 @@ county it sits in, which reads as the county's, rather than a blank that reads
 as missing.
 */
 func overTiles(c *document.Chart, b *Backdrop) { c.Backdrop = b.Image }
+
+// land prints the countries a countries map does not shade, plain, cut to the
+// map's box: on screen the view clips them, and on paper nothing would, so
+// Antarctica under a map of four countries ran down the page.
+func land(c *document.Chart, m *GeoMap, at func(x, y float64) [2]float64) {
+	same := func(x, y float64) [2]float64 { return [2]float64{x, y} }
+	for _, path := range m.Land {
+		for _, r := range ringsOf(path, same) {
+			cut := clipRing(r, m.Bounds)
+			if len(cut) < 3 {
+				continue
+			}
+			pts := make([][2]float64, len(cut))
+			for i, p := range cut {
+				pts[i] = at(p[0], p[1])
+			}
+			c.Marks = append(c.Marks, document.Mark{Kind: document.PolyMark, Points: pts, Tone: "frame"})
+		}
+	}
+}
+
+// clipRing cuts a ring to a box, edge by edge (Sutherland–Hodgman): exact for
+// a box, which is convex, whatever the ring is.
+func clipRing(ring [][2]float64, b Bounds) [][2]float64 {
+	edges := []func(p [2]float64) bool{
+		func(p [2]float64) bool { return p[0] >= b.MinX },
+		func(p [2]float64) bool { return p[0] <= b.MaxX },
+		func(p [2]float64) bool { return p[1] >= b.MinY },
+		func(p [2]float64) bool { return p[1] <= b.MaxY },
+	}
+	cross := []func(a, c [2]float64) [2]float64{
+		func(a, c [2]float64) [2]float64 { return atX(a, c, b.MinX) },
+		func(a, c [2]float64) [2]float64 { return atX(a, c, b.MaxX) },
+		func(a, c [2]float64) [2]float64 { return atY(a, c, b.MinY) },
+		func(a, c [2]float64) [2]float64 { return atY(a, c, b.MaxY) },
+	}
+	out := ring
+	for e, inside := range edges {
+		in := out
+		out = nil
+		for i, cur := range in {
+			prev := in[(i+len(in)-1)%len(in)]
+			switch {
+			case inside(cur) && !inside(prev):
+				out = append(out, cross[e](prev, cur), cur)
+			case inside(cur):
+				out = append(out, cur)
+			case inside(prev):
+				out = append(out, cross[e](prev, cur))
+			}
+		}
+		if len(out) == 0 {
+			return nil
+		}
+	}
+	return out
+}
+
+func atX(a, c [2]float64, x float64) [2]float64 {
+	t := (x - a[0]) / (c[0] - a[0])
+	return [2]float64{x, a[1] + t*(c[1]-a[1])}
+}
+
+func atY(a, c [2]float64, y float64) [2]float64 {
+	t := (y - a[1]) / (c[1] - a[1])
+	return [2]float64{a[0] + t*(c[0]-a[0]), y}
+}

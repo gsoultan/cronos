@@ -7,6 +7,8 @@ package run
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/gsoultan/cronos/internal/core/definition"
 	"github.com/gsoultan/cronos/internal/core/query"
@@ -67,6 +69,8 @@ type mapReader struct {
 	categories []string
 	// cut is whether the query had more rows than a map holds.
 	cut bool
+	// unplaced are the countries a row named that the atlas does not know.
+	unplaced []string
 	// cells gathers an h3 layer's cells; nil for a map without one.
 	cells *h3Cells
 	// timed gathers a timed map's periods, and now is the row's; nil and -1
@@ -109,11 +113,12 @@ func (r *mapReader) row(cells []any, out *GeoMap) error {
 	}
 
 	if _, ok := r.at[definition.GeometryCol]; ok {
-		if err := r.shape(cells, out, label, value); err != nil {
+		drawn, err := r.shape(cells, out, label, value)
+		if err != nil {
 			return err
 		}
-		if r.timed != nil {
-			r.timed.region(label, r.now, value, r.fold)
+		if r.timed != nil && drawn != "" {
+			r.timed.region(drawn, r.now, value, r.fold)
 		}
 	}
 	if _, ok := r.at[definition.LatCol]; ok {
@@ -125,29 +130,59 @@ func (r *mapReader) row(cells []any, out *GeoMap) error {
 	return nil
 }
 
-// shape adds or folds one polygon or line.
-func (r *mapReader) shape(cells []any, out *GeoMap, label string, value float64) error {
-	if i, seen := r.regions[label]; seen {
+// shape adds or folds one polygon or line, and returns the label it is drawn
+// under, which a timed map keys its periods by.
+func (r *mapReader) shape(cells []any, out *GeoMap, label string, value float64) (string, error) {
+	key, label, raw, ok := r.outline(cells, label)
+	if !ok {
+		return "", nil
+	}
+	if i, seen := r.regions[key]; seen {
 		// The same region again, because the query ran at point grain. Its
 		// geometry is already drawn; only the value has to catch up.
 		out.Shapes[i].Value = refold(r.fold, out.Shapes[i].Value, value)
-		return nil
+		return out.Shapes[i].Label, nil
 	}
-	if i, seen := r.lined[label]; seen {
+	if i, seen := r.lined[key]; seen {
 		out.Lines[i].Value = refold(r.fold, out.Lines[i].Value, value)
-		return nil
+		return out.Lines[i].Label, nil
 	}
-	raw := r.text(cells, definition.GeometryCol)
 	if raw == "" {
 		// A region with no geometry is a row the join did not match. Skipping
 		// it draws the map that does match rather than failing the block.
-		return nil
+		return "", nil
 	}
 	path, kind, err := geoPath(raw, r.blk.Map.Tolerance(), r.box)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return r.place(out, Shape{Label: label, Path: path, Value: value}, kind)
+	return label, r.place(out, key, Shape{Label: label, Path: path, Value: value}, kind)
+}
+
+/*
+outline is a row's geometry, the key its region is folded under and the label
+it is drawn with. For a geometry field all three are as the row has them.
+
+For a countries field the outline comes from the atlas and the key is the
+country: France, FR and FRA are one country, and three rows naming it are one
+outline with their values folded, not three drawn on each other. A row
+labelled by its code is drawn with the country's name. A name the atlas does
+not know is kept to be said under the map, and false skips the row.
+*/
+func (r *mapReader) outline(cells []any, label string) (key, named, raw string, ok bool) {
+	raw = r.text(cells, definition.GeometryCol)
+	if raw == "" || r.blk.Map.Countries == "" {
+		return label, label, raw, true
+	}
+	name, outline, found := countryOutline(raw)
+	if !found {
+		r.unplaced = append(r.unplaced, raw)
+		return "", "", "", false
+	}
+	if label == "" || label == raw {
+		label = name
+	}
+	return name, label, outline, true
 }
 
 // place files a shape under the layer that draws its kind of geometry.
@@ -156,17 +191,17 @@ func (r *mapReader) shape(cells []any, out *GeoMap, label string, value float64)
 // layer draws its own. A kind no requested layer draws is the author pointing
 // the block at the wrong column, which is worth a sentence rather than a map
 // with nothing on it.
-func (r *mapReader) place(out *GeoMap, s Shape, kind geoKind) error {
+func (r *mapReader) place(out *GeoMap, key string, s Shape, kind geoKind) error {
 	m := r.blk.Map
 	switch {
 	case kind == areaGeometry && m.Draws(definition.PolygonLayer):
-		r.regions[s.Label] = len(out.Shapes)
+		r.regions[key] = len(out.Shapes)
 		out.Shapes = append(out.Shapes, s)
 	case kind == lineGeometry && m.Draws(definition.LineLayer):
 		if r.lined == nil {
 			r.lined = map[string]int{}
 		}
-		r.lined[s.Label] = len(out.Lines)
+		r.lined[key] = len(out.Lines)
 		out.Lines = append(out.Lines, s)
 	case kind == areaGeometry:
 		return fmt.Errorf("%w: %q is an area, and this map draws lines from its "+
@@ -292,6 +327,9 @@ func (r *mapReader) finish(out *GeoMap) {
 		out.Hexes = r.cells.shapes(r.points, r.box)
 	}
 	out.Bounds = r.box.padded()
+	if m.Countries != "" && m.Basemap == nil && len(out.Shapes) > 0 {
+		out.Land = landAround(r.regions, out.Bounds, m.Tolerance())
+	}
 
 	shade(out, r.blk.Map)
 	r.paint(out)
@@ -316,6 +354,35 @@ func (r *mapReader) finish(out *GeoMap) {
 		out.Partial = partial(r.blk)
 		out.cut = true
 	}
+	out.Partial = strings.TrimSpace(out.Partial + " " + unplaced(r.unplaced))
+}
+
+/*
+unplaced is the sentence under a map whose rows named countries it could not
+find, naming the first few.
+
+Said rather than skipped quietly: a row that is not on the map is a figure
+missing from it, and "Untied States" reads as a country with no sales.
+*/
+func unplaced(names []string) string {
+	if len(names) == 0 {
+		return ""
+	}
+	shown := names[:min(len(names), 3)]
+	quoted := make([]string, len(shown))
+	for i, n := range shown {
+		quoted[i] = strconv.Quote(n)
+	}
+	more := ""
+	if len(names) > len(shown) {
+		more = fmt.Sprintf(" and %d more", len(names)-len(shown))
+	}
+	which := "which names"
+	if len(names) > 1 {
+		which = "which name"
+	}
+	return fmt.Sprintf("Not on this map: %s%s, %s no country cronos knows — "+
+		"use the country's name or its ISO code.", strings.Join(quoted, ", "), more, which)
 }
 
 // partial is the sentence under a map drawn from the first rows of more.

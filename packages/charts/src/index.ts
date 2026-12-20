@@ -58,6 +58,14 @@ import type { Block, ChartBlock, DrawOptions } from './types'
  * now do.
  */
 export function drawBlock(b: Block, opts: DrawOptions = {}): HTMLElement {
+  const node = blockOf(b, opts)
+  // On the block's own element, where it outranks the palette a stylesheet
+  // gives the host: a report that chose its colours is drawn in them.
+  opts.colors?.forEach((c, i) => node.style.setProperty(`--cr-series-${i + 1}`, c))
+  return node
+}
+
+function blockOf(b: Block, opts: DrawOptions): HTMLElement {
   switch (b.kind) {
     case 'stat':
       return statBlock(b)
@@ -79,9 +87,11 @@ export function drawBlock(b: Block, opts: DrawOptions = {}): HTMLElement {
  * for the same reason the one above does.
  */
 export function drawChart(b: ChartBlock, opts: DrawOptions = {}): HTMLElement {
-  if (b.chart === 'map') return mapBlock(b, opts)
-  const panel = drillable(chartOf(b, opts), b, opts)
-  return opts.still ? panel : arrive(panel)
+  const panel = b.chart === 'map' ? mapBlock(b, opts) : drillable(chartOf(b, opts), b, opts)
+  // The author's width, where they gave one, over the chart's own: most take
+  // the row and a pie or a gauge shares it.
+  if (b.width) panel.classList.toggle('wide', b.width === 'full')
+  return opts.still || b.chart === 'map' ? panel : arrive(panel)
 }
 
 function chartOf(b: ChartBlock, opts: DrawOptions): HTMLElement {

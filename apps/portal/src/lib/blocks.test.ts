@@ -1,5 +1,5 @@
 import { describe as group, expect, test } from 'bun:test'
-import { alternatives, build, convert, kin } from './blocks'
+import { alternatives, build, convert, kin, placeOfTile } from './blocks'
 import { describe, kindName } from './describe'
 import type { Field } from './types'
 
@@ -87,4 +87,10 @@ group('a combo read from a file', () => {
     const own = { ...combo, metrics: [{ field: 'cost', aggregate: 'sum' as const }] }
     expect(convert(own, 'treemap', 'Treemap', fields).field).toBe('cost')
   })
+})
+
+test('a chart given the whole row takes it, on the canvas as in the report', () => {
+  expect(placeOfTile({ kind: 'bar' })).toBe('shared')
+  expect(placeOfTile({ kind: 'bar', width: 'full' })).toBe('alone')
+  expect(placeOfTile({ kind: 'bar', width: 'half' })).toBe('shared')
 })

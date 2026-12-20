@@ -1,11 +1,13 @@
+import { useRef, type ReactNode } from 'react'
 import { StatTile } from './StatTile'
+import { ChartMenu } from './ChartMenu'
 import { ServerChart } from './ServerChart'
 import { DataTable, type ColumnMarks } from './DataTable'
 import { Panel } from './Panel'
 import { EmptyState } from './EmptyState'
 import { ReportLayout, sectionsOf, type Place } from './ReportLayout'
 import type { ReportBlock, ReportView } from '../lib/api'
-import type { Bar, DrawOptions, MapViewer, TableBlock } from '@cronos/charts'
+import type { Bar, ChartBlock, DrawOptions, MapViewer, TableBlock } from '@cronos/charts'
 import type { Field } from '../lib/types'
 
 /**
@@ -70,7 +72,7 @@ export function longestFigure(values: (string | undefined)[]): string | undefine
 /** Where a block from the server sits in the report. See sectionsOf. */
 export function placeOf(b: ReportBlock): Place {
   if (b.kind === 'stat') return 'stat'
-  if (b.kind === 'table' || (b.kind === 'chart' && b.facets)) return 'alone'
+  if (b.kind === 'table' || b.kind === 'text' || (b.kind === 'chart' && (b.facets || b.width === 'full'))) return 'alone'
   return 'shared'
 }
 
@@ -130,9 +132,9 @@ function Block({ block, view, applied, mapView, filter, rows }: {
      */
     return (
       <div className="flex flex-col">
-        <div className="min-h-0 flex-1">
-          <ServerChart block={block} mapView={mapView} filter={filter} rows={rows} />
-        </div>
+        <ChartFrame block={block}>
+          <ServerChart block={block} mapView={mapView} filter={filter} rows={rows} colors={view?.colors} />
+        </ChartFrame>
         {view && <Unaffected block={block} view={view} applied={applied} />}
       </div>
     )
@@ -158,9 +160,21 @@ function Block({ block, view, applied, mapView, filter, rows }: {
     )
   }
 
+  return <TextView block={block} />
+}
+
+/**
+ * A text block: a heading set over the blocks after it, or a note. The heading
+ * has no panel, because a box around a section's name reads as an empty block.
+ * Exported for the builder's canvas, which draws text without asking the server.
+ */
+export function TextView({ block }: { block: { title?: string; value?: string; style?: string } }) {
+  if (block.style === 'heading') {
+    return <h2 className="pt-2 text-title font-semibold text-ink" data-testid="text-heading">{block.value}</h2>
+  }
   return (
-    <Panel title={block.title}>
-      <p className="p-4 text-ink-secondary">{block.value}</p>
+    <Panel title={block.title ?? ''}>
+      <p className="p-4 whitespace-pre-line text-ink-secondary" data-testid="text-note">{block.value}</p>
     </Panel>
   )
 }
@@ -251,4 +265,14 @@ function rowObjects(block: TableBlock): Record<string, string>[] {
   })
 }
 
-
+/** A chart with its menu in the corner. The frame is what goes full screen,
+ *  so the chart is drawn at the screen's size with nothing else around it. */
+function ChartFrame({ block, children }: { block: ChartBlock; children: ReactNode }) {
+  const frame = useRef<HTMLDivElement>(null)
+  return (
+    <div ref={frame} className="relative min-h-0 flex-1">
+      {children}
+      <ChartMenu block={block} panel={frame} />
+    </div>
+  )
+}

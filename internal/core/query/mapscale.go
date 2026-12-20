@@ -253,7 +253,7 @@ func (b Builder) BuildMapRegions(ds definition.Dataset, blk definition.Block,
 	if err != nil {
 		return Plan{}, err
 	}
-	geometry, err := column(ds, blk.Map.Geometry)
+	geometry, err := column(ds, blk.Map.GeometryField())
 	if err != nil {
 		return Plan{}, err
 	}

@@ -212,7 +212,7 @@
 // The palette, by the names the marks use. The same hues as the viewer, so a
 // PDF and the screen it was read on do not disagree about which series is
 // which. Print is a light surface, so these are the light steps.
-#let palette = (
+#let house = (
   "series-1": rgb("#2a78d6"), "series-2": rgb("#eb6834"),
   "series-3": rgb("#1baf7a"), "series-4": rgb("#eda100"),
   "series-5": rgb("#e87ba4"), "series-6": rgb("#008300"),
@@ -238,6 +238,16 @@
   // lake inside a district. Typst's polygon has no holes of its own.
   "paper": rgb("#ffffff"),
 )
+
+// A report that sets its own colours has them here in place of the house's
+// series colours, first series first; the ramps and the signal colours stay.
+#let palette = {
+  let p = house
+  for (i, c) in data.at("colors", default: ()).enumerate() {
+    p.insert("series-" + str(i + 1), rgb(c))
+  }
+  p
+}
 
 // A tone name to a colour. An unknown one is the slot-1 blue rather than an
 // error: a document that fails to typeset because a future cronos sent a
