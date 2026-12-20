@@ -355,12 +355,15 @@ func readTable(blk definition.Block, ds definition.Dataset, rows Rows) ([]Column
 			row[i] = tableCell(formats[i], c)
 		}
 		out = append(out, row)
-		if len(blk.Bars) > 0 {
+		if len(blk.Bars) > 0 || len(blk.Heat) > 0 {
 			figures = append(figures, figuresOf(cells))
 		}
 	}
 	if len(blk.Bars) > 0 {
 		dataBars(cols, blk, figures)
+	}
+	if len(blk.Heat) > 0 {
+		heatCells(cols, blk, figures)
 	}
 	return cols, out, nil
 }
