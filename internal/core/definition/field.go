@@ -33,4 +33,7 @@ type Field struct {
 	// CurrencyField names the field carrying this measure's currency code, so
 	// a total is never formatted in a currency it was not billed in.
 	CurrencyField string `json:"currencyField,omitempty" yaml:"currencyField,omitempty"`
+	// Formula works the field out from two others rather than reading it
+	// from the query: a margin, a rate, a price with tax.
+	Formula *Formula `json:"formula,omitempty" yaml:"formula,omitempty"`
 }

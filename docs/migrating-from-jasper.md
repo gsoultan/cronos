@@ -92,7 +92,7 @@ definition.
 | Not carried | Why | The usual translation |
 | :--- | :--- | :--- |
 | **Subreports** | cronos has no nested report | A second dataset and a second block, or a join in this query |
-| **Java expressions in a column** | No computed column | Put the expression in the dataset's `SELECT` |
+| **Java expressions in a column** | Calculated fields take two operands | A `formula:` field for `a / b`, `a - b`; anything longer in the dataset's `SELECT` |
 | **Scriptlets** | No code execution in a definition | Usually becomes SQL |
 | **Images and logos** | Not a block | The paginated output's `header.template`, a Typst file |
 | **`printWhenExpression`** | No conditional block | Imported unconditionally — check it does not now show what it hid |

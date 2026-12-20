@@ -77,6 +77,12 @@ func (b Builder) BuildWith(ds definition.Dataset, in map[string]any, f Filters,
 	if err != nil {
 		return Plan{}, Coverage{}, err
 	}
+	// Every block wraps this in a subquery, where the semicolon an author
+	// naturally ends a statement with is a syntax error.
+	inner = trimStatement(inner)
+	if inner, err = withFormulas(ds, inner); err != nil {
+		return Plan{}, Coverage{}, err
+	}
 
 	// Row scope first, then the caller's filters. Both narrow, so the order
 	// does not change the result — but it fixes the placeholder numbering, and
