@@ -29,6 +29,9 @@ func (r *Registry) Location(name string) string {
 
 var mysqlTCP = regexp.MustCompile(`@tcp\(([^)]+)\)/([^?]*)`)
 
+// snowflakeAt reads gosnowflake's "user:password@account/database/schema".
+var snowflakeAt = regexp.MustCompile(`^[^@/]*@([^/?]+)/([^/?]*)`)
+
 // Locate is Location for a driver and DSN.
 func Locate(driver, dsn string) string {
 	if strings.Contains(dsn, "${") || dsn == "" {
@@ -36,6 +39,9 @@ func Locate(driver, dsn string) string {
 	}
 	if m := mysqlTCP.FindStringSubmatch(dsn); m != nil {
 		return join(driver, m[1], m[2])
+	}
+	if m := snowflakeAt.FindStringSubmatch(dsn); m != nil && driver == "snowflake" {
+		return join(driver, strings.ToLower(m[1]), m[2])
 	}
 	if u, err := url.Parse(dsn); err == nil && u.Host != "" {
 		db := strings.Trim(u.Path, "/")

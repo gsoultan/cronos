@@ -21,7 +21,8 @@ const DRIVERS: Record<string, string> = {
   postgres: 'postgres',
   mysql: 'mysql',
   clickhouse: 'clickhouse',
-  bigquery: 'postgres',
+  bigquery: 'bigquery',
+  snowflake: 'snowflake',
   objectstore: 'object-store',
   excel: 'object-store',
   api: 'object-store',
@@ -1088,10 +1089,10 @@ const KINDS: Record<string, string> = {
 /**
  * A datasource.
  *
- * The kind comes back as the driver, so a source the author created as
- * BigQuery reopens as Postgres — the file only ever recorded the wire
- * dialect, and inventing the original from it would be a guess. The file is
- * what runs, so the file is what the form shows.
+ * The kind comes back as the driver: the file records what runs, so the file
+ * is what the form shows. Where two picker cards write one driver — Excel and
+ * a bucket both write object-store — the one KINDS names is the one that
+ * reopens, since inventing the other from the file would be a guess.
  */
 export function readDataSource(text: string): Loaded<SourceInput> {
   return load(text, (meta, spec) => {

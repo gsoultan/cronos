@@ -119,6 +119,22 @@ test('a connection string is written in the form its driver reads', () => {
   expect(ch).toContain('clickhouse://reader:${secret:events_password|url}@ch:9000/events')
 })
 
+/* BigQuery was written as driver: postgres with a host and a port, which no
+   BigQuery has; the server refused it. Both warehouses are a connection string,
+   written as typed under their own driver, and reopen on their own card. */
+test('a warehouse is written under its own driver and reopens as itself', () => {
+  for (const [kind, dsn] of [
+    ['bigquery', 'bigquery://acme-prod/sales?location=EU&credentials=${secret:bq_key|url}'],
+    ['snowflake', 'report:${secret:sf_password}@acme-xy123/SALES/PUBLIC?warehouse=BI'],
+  ] as const) {
+    const yaml = dataSource({ name: 'Sales', slug: 'sales', kind, dsn })
+    expect(yaml).toContain(`driver: ${kind}`)
+    expect(yaml).toContain(dsn)
+    expect(readDataSource(yaml).input.kind).toBe(kind)
+    expect(readDataSource(yaml).input.dsn).toBe(dsn)
+  }
+})
+
 test('each form reads back into its parts and writes back the same', () => {
   for (const [driver, dsn] of [
     ['mysql', 'root:${secret:erp_password}@tcp(db:3306)/erp?parseTime=true'],

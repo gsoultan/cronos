@@ -81,7 +81,7 @@ reason. Without it, the page offers the SQL to copy and an "I applied it"
 button, and measures the queries after either way.
 
 `driver` is one of `postgres`, `mysql`, `sqlserver`, `clickhouse`, `sqlite`,
-`duckdb`, `object-store`, `google-sheets` or `synology-office`. `mssql` is accepted as another name for `sqlserver`,
+`duckdb`, `bigquery`, `snowflake`, `object-store`, `google-sheets` or `synology-office`. `mssql` is accepted as another name for `sqlserver`,
 and `pgx` for `postgres`.
 
 Postgres, MySQL (and MariaDB), SQL Server and ClickHouse are read through
@@ -114,6 +114,57 @@ Two things about it differ from the others, and both are deliberate:
 - **Dates are truncated with `DATEADD`/`DATEDIFF` rather than `DATETRUNC`.**
   `DATETRUNC` is SQL Server 2022 and later, and a great many of the servers a
   reporting tool meets are 2016 and 2019 — they are what sits behind an ERP.
+
+### BigQuery and Snowflake
+
+Both are a connection string, and both are read-only: the drivers refuse
+anything but a query.
+
+```yaml
+spec:
+  driver: bigquery
+  dsn: bigquery://acme-prod/sales?location=EU&maximumBytesBilled=10000000000&credentials=${secret:bq_key|url}
+```
+
+The host is the project and the path the dataset, which is where an unqualified
+table name is looked up. `location` is the dataset's region and
+`maximumBytesBilled` a cap on what one query may scan: over it, BigQuery fails
+the query instead of billing it, which is the answer you want from a dashboard
+that refreshes itself. `credentials` is a service account's JSON key,
+base64-encoded; keep it in a secret, referenced `|url` because base64 has
+characters a query string reads differently. Only a `service_account` key is
+accepted — other key types name a file or an address to fetch a token from, and
+whoever may publish a datasource should not choose what the server reads. With
+no `credentials`, cronos uses the credentials of the machine it runs on
+(Application Default Credentials). Nothing else may go in the query string; an
+unknown key is refused rather than ignored.
+
+A date filter reaches BigQuery as a `DATE` parameter, so it compares with `DATE`
+and `DATETIME` columns. BigQuery will not compare a `TIMESTAMP` with a `DATE`:
+give the dataset a `DATE(created_at)` field, or a `sql` dataset that does, and
+filter on that. Grouping by week starts the week on Monday (`ISOWEEK`), as
+everywhere else.
+
+```yaml
+spec:
+  driver: snowflake
+  dsn: report:${secret:sales_password}@acme-xy123/SALES/PUBLIC?warehouse=REPORTING&role=READER
+```
+
+This is gosnowflake's own form, `user:password@account/database/schema`, with
+its parameters after the `?`. Snowflake folds unquoted names to upper case and
+cronos writes field names in lower case, so a column that comes back entirely
+in capitals is read in lower case: `REVENUE` is the field `revenue`. Every query
+wakes the warehouse it names, so a small one with auto-suspend is the right
+choice for reports.
+
+A password, or an inline `credentials` key, is moved into the project's secrets
+on save, as for every other source.
+
+The two drivers bring Google's and Snowflake's client libraries with them, which
+takes cronosd from about 27 MB to about 75 MB. A deployment that reads neither
+can build without them: `go build -tags nowarehouse ./cmd/cronosd`. That binary
+still accepts the definitions and refuses to connect, naming the missing driver.
 
 Object storage and files use the same kind, which is how one report reaches SQL,
 big data and CSV without a second concept:

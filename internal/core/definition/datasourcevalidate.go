@@ -18,6 +18,8 @@ var drivers = map[string]bool{
 	// registers as; "mssql" is what most people type, and refusing it would be
 	// a definition rejected for using the other of two correct words.
 	"sqlserver": true, "mssql": true,
+	// The two warehouses, through their vendors' own clients.
+	"bigquery": true, "snowflake": true,
 	DriverGoogleSheets: true, DriverSynologyOffice: true,
 }
 
