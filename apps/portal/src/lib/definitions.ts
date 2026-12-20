@@ -523,6 +523,14 @@ export function tileOf(b: ReportBlockInput): Omit<Tile, 'id'> {
 /** A block of the builder's canvas, in the vocabulary a report is written
  *  in — translated in one place, so a save and a preview cannot write the
  *  same block two ways. */
+/**
+ * A block as the server writes one, in the report format's own keys, made a
+ * tile for the canvas. What /v1/ask answers with; read as a stored block is.
+ */
+export function askedTile(v: Yaml): Omit<Tile, 'id'> {
+  return tileOf(readBlock(v))
+}
+
 export function blockInput(b: Tile): ReportBlockInput {
   return {
     kind: b.kind, title: b.title, dataset: b.dataset, text: b.text, style: b.style,
@@ -934,6 +942,10 @@ export interface ScheduleInput {
   concurrency?: number
   retries?: number
   alert?: string
+  /** Send only when this stat, by its label, is below or above a line. */
+  whenStat?: string
+  whenBelow?: number
+  whenAbove?: number
 }
 
 /** A schedule. */
@@ -959,6 +971,10 @@ export function schedule(input: ScheduleInput): string {
     subject: input.subject || undefined,
     attach: { filename: input.filename || `${input.slug}-{{ .run.periodEnd }}.pdf` },
   }]
+
+  if (input.whenStat && (input.whenBelow !== undefined || input.whenAbove !== undefined)) {
+    spec.when = { stat: input.whenStat, below: input.whenBelow, above: input.whenAbove }
+  }
 
   if (input.retries || input.alert) {
     spec.onFailure = {
@@ -1474,6 +1490,7 @@ export function readSchedule(text: string): Loaded<ScheduleInput> {
     const burst = asMap(spec.burst)
     const deliver = asMap(asList(spec.deliver)[0])
     const onFailure = asMap(spec.onFailure)
+    const when = asMap(spec.when)
     const bind = Object.values(asMap(burst.bind)).map(str)
     return {
       name: str(meta.title) || str(meta.name),
@@ -1491,6 +1508,9 @@ export function readSchedule(text: string): Loaded<ScheduleInput> {
       concurrency: num(burst.concurrency),
       retries: num(onFailure.retries),
       alert: str(onFailure.alert) || undefined,
+      whenStat: str(when.stat) || undefined,
+      whenBelow: num(when.below),
+      whenAbove: num(when.above),
     }
   }, schedule)
 }
