@@ -651,6 +651,8 @@ func Routes(d Deps) http.Handler {
 			WithProjects(d.Projects).WithGrants(granting)
 		mux.Handle("/v1/definitions", handler)
 		mux.Handle("/v1/definitions/{kind}/{name}", handler)
+		mux.Handle("/v1/definitions/{kind}/{name}/versions", handler.History())
+		mux.Handle("/v1/definitions/{kind}/{name}/versions/{version}", handler.History())
 		mountPreview(mux, d, author, perReader)
 
 		// Both resolve their project per request. A deployment with no named
