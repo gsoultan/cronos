@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	cloud.google.com/go v0.123.0
 	cloud.google.com/go/bigquery v1.87.0
-	github.com/anthropics/anthropic-sdk-go/v2 v2.23.0
+	github.com/anthropics/anthropic-sdk-go/v2 v2.25.0
 	github.com/gsoultan/caduceus v0.3.0
 	github.com/marcboeker/go-duckdb/v2 v2.4.3
 	github.com/minio/minio-go/v7 v7.4.1
