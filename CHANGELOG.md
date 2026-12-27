@@ -22,6 +22,12 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+**A stat filtered to a period compares the whole period.** Filtered to
+October, a trended stat's change is October against September, rather than
+October's last day against the day before; with "same period last year" it is
+October against October 2025. A range of whole months compares with as many
+months before it, and any other range with as many days.
+
 **A dataset can carry calculated fields.** A field with `formula: {left,
 op, right}` is worked out from two numeric fields or a field and a number:
 add, subtract, multiply or divide. It is a column like any other, so blocks
