@@ -20,9 +20,16 @@ name: release
 # Tags only. check.yml runs on branches and deliberately not on tags, so the
 # suite does not run twice against the same commit — which means the tag being
 # built here has already been through it on the branch it came from.
+#
+# Also started by cut-release.yml, which names the version in CHANGELOG.md,
+# tags it and dispatches this on the tag — a tag pushed with a workflow's own
+# token starts nothing, so it cannot rely on the push. Dispatched on anything
+# but a v* tag, this refuses: the signature has to name the tag, because that
+# is the identity the in-app updater checks.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -57,6 +64,14 @@ jobs:
       # that is a bun build.
       - uses: oven-sh/setup-bun@v2
 
+      - name: started on a release tag
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          echo "Run this on a v* tag, not ${GITHUB_REF}: the signature names the"
+          echo "ref it was made on, and the updater accepts only a tag."
+          echo "To release from main, run the 'cut release' workflow instead."
+          exit 1
+
       # A tag on a commit whose CHANGELOG says nothing about it is a version an
       # operator can read off `cronosd -version` and then not look up. `make
       # release` checks this locally and nothing enforced it, so the check that
@@ -65,8 +80,11 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME}"
           grep -q "^## ${version} " CHANGELOG.md || {
-            echo "CHANGELOG.md has no '## ${version}' entry."
+            echo "::error::CHANGELOG.md has no '## ${version}' entry, so nothing was built."
             echo "A release an operator cannot look up is not a release."
+            echo "Cut releases with the 'cut release' workflow, which writes that"
+            echo "heading before it tags. A tag already pushed without one has to be"
+            echo "deleted and cut again, or followed by the next version."
             exit 1
           }
 

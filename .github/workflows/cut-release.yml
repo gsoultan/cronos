@@ -1,0 +1,95 @@
+# Cuts a release from main with one button: Actions → cut release → Run
+# workflow, and the version.
+#
+# It exists because the tag was the whole interface and the tag was not
+# enough. release.yml refuses a tag whose CHANGELOG has no "## vX" entry, and
+# every tag from v2.1.0 to v2.1.8 was cut from a commit whose notes still sat
+# under "Unreleased" — so each run stopped at that check, the GitHub Release
+# was left with no files, and nothing said so but a red cross nobody opened.
+#
+# So this does the three steps in the order they have to happen:
+#
+#   1. names the version in CHANGELOG.md (scripts/changelog-release.sh), and
+#      commits that to main;
+#   2. tags that commit;
+#   3. runs release.yml on the tag.
+#
+# Step 3 is a dispatch rather than the tag push, because a push made with the
+# workflow's own token starts no workflow. It is dispatched on the tag and not
+# on main because the signature is only worth anything if it names the tag:
+# the in-app updater accepts SHA256SUMS signed by release.yml@refs/tags/<tag>
+# and nothing else (internal/adapter/release/cosign).
+#
+# Pushing a tag by hand still works, provided the commit already names the
+# version — `RELEASE=vX make release` checks that.
+name: cut release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The version to release, e.g. v2.1.9'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Two at once would race for the same CHANGELOG line and the same main.
+concurrency:
+  group: cut-release
+  cancel-in-progress: false
+
+jobs:
+  cut:
+    name: cut ${{ inputs.version }}
+    runs-on: ubuntu-latest
+    # From main only. A release cut from a branch is a version main has never
+    # seen, and the next release from main would quietly not contain it.
+    if: github.ref == 'refs/heads/main'
+
+    permissions:
+      # To push the changelog commit and the tag.
+      contents: write
+      # To start release.yml on the tag.
+      actions: write
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: the tag is new
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/${VERSION}" >/dev/null; then
+            echo "${VERSION} is already tagged. Pick the next version."
+            exit 1
+          fi
+
+      - name: name the version in CHANGELOG.md
+        env:
+          VERSION: ${{ inputs.version }}
+        run: ./scripts/changelog-release.sh "${VERSION}"
+
+      - name: commit, tag and push
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -am "Release ${VERSION}"
+          git tag -a "${VERSION}" -m "${VERSION}"
+          # Atomic: a tag without its changelog commit on main, or the other
+          # way round, is the half-state this workflow exists to prevent.
+          git push --atomic origin HEAD:main "refs/tags/${VERSION}"
+
+      - name: build and publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh workflow run release.yml --ref "${VERSION}"
+          echo "release.yml is running on ${VERSION}:"
+          echo "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/release.yml"

@@ -152,12 +152,16 @@ release: ## Check a tag can be cut: VERSION=v0.5.1 make release
 	@test -n "$(RELEASE)" || { echo "usage: RELEASE=v0.5.1 make release" >&2; exit 1; }
 	@git diff --quiet || { echo "the tree is dirty — a tag would name a build nobody can rebuild" >&2; exit 1; }
 	@grep -q "^## $(RELEASE) " CHANGELOG.md || \
-		{ echo "CHANGELOG.md has no '## $(RELEASE)' entry — a version an operator cannot look up" >&2; exit 1; }
+		{ echo "CHANGELOG.md has no '## $(RELEASE)' entry — a version an operator cannot look up" >&2; \
+		  echo "scripts/changelog-release.sh $(RELEASE) writes it from the Unreleased section" >&2; exit 1; }
 	@echo "ready: git tag -a $(RELEASE) -m $(RELEASE) && git push origin $(RELEASE)"
 	@echo
 	@echo "Pushing the tag runs .github/workflows/release.yml, which builds the"
-	@echo "archives, writes an SBOM for each, signs SHA256SUMS and publishes the"
-	@echo "GitHub Release. Nothing below is needed for that."
+	@echo "archives and Linux packages, writes an SBOM for each, signs SHA256SUMS"
+	@echo "and publishes the GitHub Release. Nothing below is needed for that."
+	@echo
+	@echo "Or skip all of this: Actions → cut release → Run workflow names the"
+	@echo "version in CHANGELOG.md (scripts/changelog-release.sh), tags and releases."
 	@echo
 	@echo "local:  make dist    # the same artifacts, unsigned, to look at"
 	@echo "        make image   # the container image, which CI does not publish"
