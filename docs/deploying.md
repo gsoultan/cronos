@@ -1258,10 +1258,25 @@ deployment and cannot run your test suite.
 
 ## Cutting a release
 
+From GitHub: **Actions → cut release → Run workflow**, on `main`, with the
+version (`v2.1.9`). It renames the changelog's `## Unreleased` section to
+`## v2.1.9 — <date>`, commits that to `main`, tags it, and runs the release
+workflow on the tag. The Release appears once that run has verified what it
+built, with the archives, the `.deb`, `.rpm` and `.apk` packages, the SBOMs,
+`SHA256SUMS` and its signature.
+
+Do not create the Release in GitHub's "Draft a new release" form instead. That
+creates the tag from a commit whose changelog has no entry for it, the release
+workflow refuses it, and the Release is left with no files — which is what
+happened to every tag from v2.1.0 to v2.1.8.
+
+From a terminal, the same thing by hand:
+
 ```bash
-RELEASE=v0.5.1 make release       # checks the tree and the changelog, then says what to run
+scripts/changelog-release.sh v0.5.1   # Unreleased becomes "## v0.5.1 — <today>"; commit it to main
+RELEASE=v0.5.1 make release           # checks the tree and the changelog, then says what to run
 git tag -a v0.5.1 -m v0.5.1
-git push origin v0.5.1            # and the release workflow does the rest
+git push origin v0.5.1                # and the release workflow does the rest
 ```
 
 **The artifacts are built by CI, not on your laptop.** Pushing a `v*` tag runs
