@@ -51,7 +51,14 @@ func (s *Service) trended(ctx context.Context, blk definition.Block, ds definiti
 	out.Trend = points[max(0, len(points)-trendMost):]
 	nf := formatOf(ds, blk.Value.Field)
 	out.Delta = deltaOf(out.Trend, blk.Trend.Lower(), nf)
-	if comparisonFrom(ctx) == CompareYear {
+	if within, ok := filteredSpan(filters, ds, blk.Trend.Field); ok {
+		// The reader picked the period: the change is that period's figure
+		// against the one before it, or the same one a year before.
+		out.Delta, err = s.spanDelta(ctx, blk, ds, engine, out.figure, within, params, filters, pr)
+		if err != nil {
+			return Block{}, err
+		}
+	} else if comparisonFrom(ctx) == CompareYear {
 		// Against the same period a year before, or nothing where that
 		// cannot be said: a change against the month before, labelled as
 		// if it were last year, is the wrong answer to the question asked.

@@ -1457,6 +1457,15 @@ compare with" rather than a change against the month before. `previous`, the
 period before, is the default; any other value is refused. The portal offers
 the choice above a report with a trended stat.
 
+Where the reader has filtered the trend's date to a range, the change is that
+range taken whole: its figure against the same figure over the range before it,
+as long — October against September, the third quarter against the second,
+ten days against the ten before — or, with `"compare": "year"`, against the
+same range a year before. Its last day against the day before, which is what
+the line's last two points are once a month is drawn by day, is noise. The
+earlier figure is the tile's own statement run again over the earlier range, so
+an average or a distinct count is that range's own.
+
 A `stat` also takes a `target:`, as a gauge does: a fixed `value`, or a
 `field` folded over the same rows as the figure, in the same statement. The
 tile then draws a bar to the target under its figure and says how far along it

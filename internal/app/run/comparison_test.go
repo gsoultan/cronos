@@ -105,25 +105,42 @@ func TestAStatComparesWithThePeriodBefore(t *testing.T) {
 	}
 }
 
-// Asked for last year, October is compared with the October before — even
-// with the reader's period filtered to 2026, which leaves 2025 out of what
-// they see — and only with the October their row scope lets them read.
+// Asked for last year, October is compared with the October before, and
+// only with the October their row scope lets them read.
 func TestAStatComparesWithTheSamePeriodLastYear(t *testing.T) {
-	period := map[string]query.FilterValue{
-		"period": {Op: query.Between, Values: []any{"2026-01-01", "2026-12-31"}}}
+	d := takingsDelta(t, run.Request{Compare: run.CompareYear})
+	if d == nil || d.Value != "+100.0%" || d.Label != "vs Oct 2025" || !d.Good {
+		t.Fatalf("delta %+v, want +100.0%% vs Oct 2025 — shop b's 9,000 must not be in it", d)
+	}
+}
+
+// A period the reader picked is compared whole: the figure over it against
+// the figure over the period before it, as long — or the same period a year
+// before — never its last day against the day before.
+func TestAFilteredPeriodIsComparedWhole(t *testing.T) {
+	between := func(from, to string) map[string]query.FilterValue {
+		return map[string]query.FilterValue{"period": {Op: query.Between, Values: []any{from, to}}}
+	}
 	for _, c := range []struct {
-		req  run.Request
-		want string
+		req         run.Request
+		value, want string
 	}{
-		{run.Request{Compare: run.CompareYear}, "vs Oct 2025"},
-		// Two months of 2026 are too few for a monthly line, so the tile
-		// trends by day: Monday 5 October against Monday 6 October 2025.
-		{run.Request{Compare: run.CompareYear, Filters: period}, "vs 6 Oct 2025"},
+		// October, 200, against September, 150.
+		{run.Request{Filters: between("2026-10-01", "2026-10-31")}, "+33.3%", "vs Sep 2026"},
+		// The two months to October, 350, against the two before, nothing.
+		{run.Request{Filters: between("2026-09-01", "2026-10-31")}, "", "Nothing in Jul – Aug 2026 to compare with"},
+		// 2026, 350, against 2025, 100 — shop b's 9,000 not in it.
+		{run.Request{Compare: run.CompareYear, Filters: between("2026-01-01", "2026-12-31")}, "+250.0%", "vs 2025"},
+		// Ten days, 200 on the 5th, against the ten before, nothing.
+		{run.Request{Filters: between("2026-10-01", "2026-10-10")}, "", "Nothing in 21 – 30 Sep 2026 to compare with"},
 	} {
 		d := takingsDelta(t, c.req)
-		if d == nil || d.Value != "+100.0%" || d.Label != c.want || !d.Good {
-			t.Fatalf("filters %v: delta %+v, want +100.0%% %s — shop b's 9,000 must not be in it",
-				c.req.Filters, d, c.want)
+		want := "vs"
+		if c.value == "" {
+			want = "none"
+		}
+		if d == nil || d.Value != c.value || d.Label != c.want || (want == "none") != (d.Dir == "none") {
+			t.Errorf("filters %v compare %q: delta %+v, want %q %q", c.req.Filters, c.req.Compare, d, c.value, c.want)
 		}
 	}
 }
@@ -133,7 +150,7 @@ func TestAStatComparesWithTheSamePeriodLastYear(t *testing.T) {
 func TestNoYearBeforeIsSaidSo(t *testing.T) {
 	d := takingsDelta(t, run.Request{Compare: run.CompareYear, Filters: map[string]query.FilterValue{
 		"period": {Op: query.Between, Values: []any{"2026-09-01", "2026-09-30"}}}})
-	if d == nil || d.Dir != "none" || d.Value != "" || d.Label != "Nothing in 11 Sep 2025 to compare with" {
+	if d == nil || d.Dir != "none" || d.Value != "" || d.Label != "Nothing in Sep 2025 to compare with" {
 		t.Fatalf("delta %+v, want nothing to compare with", d)
 	}
 	s, _ := takings(t)
