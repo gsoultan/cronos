@@ -22,6 +22,8 @@ needs a deployment to act says so under **Upgrading**.
 
 ## Unreleased
 
+## v2.1.9 — 2026-12-29
+
 **A stat filtered to a period compares the whole period.** Filtered to
 October, a trended stat's change is October against September, rather than
 October's last day against the day before; with "same period last year" it is
